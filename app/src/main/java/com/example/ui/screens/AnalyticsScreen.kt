@@ -24,10 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.MonitorWeight
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -35,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,11 +52,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.AiDietReportCard
+import com.example.ui.components.BiweeklyWeighInScheduleCard
 import com.example.ui.components.BmiSpectrumBar
 import com.example.ui.components.CalorieBarPoint
 import com.example.ui.components.CalorieHistoryBarChart
-import com.example.ui.components.JalaliDatePickerDialog
-import com.example.ui.components.PersianNumericField
+import com.example.ui.components.SamsungHealthWeightDialog
 import com.example.ui.components.SectionTitle
 import com.example.ui.components.SoftCard
 import com.example.ui.components.WeeklyReportCard
@@ -78,6 +75,7 @@ import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningContainer
 import com.example.ui.theme.WarningCrimson
+import com.example.utils.BiweeklyWeighInSchedule
 import com.example.utils.ForecastStatus
 import com.example.utils.JalaliCalendar
 import com.example.utils.PersianTextUtils
@@ -93,6 +91,12 @@ import kotlin.math.roundToInt
 @Composable
 fun AnalyticsScreen(
     uiState: KaloriYarUiState,
+    biweeklySchedule: BiweeklyWeighInSchedule = BiweeklyWeighInSchedule(),
+    needsNotificationRuntimePermission: Boolean = false,
+    onSelectWeighInWeekday: (Int) -> Unit = {},
+    onToggleWeighInEnabled: (Boolean) -> Unit = {},
+    onNotificationPermissionResult: (Boolean) -> Unit = {},
+    onSendTestWeightNotification: () -> Unit = {},
     onLogWeight: (String, Double, String) -> Unit,
     onDeleteWeight: (Long) -> Unit,
     onOpenDateInDashboard: (String) -> Unit,
@@ -159,7 +163,21 @@ fun AnalyticsScreen(
                 AiDietReportCard(
                     uiState = uiState,
                     todayKey = todayKey,
+                    weighInSchedule = biweeklySchedule,
                     onShowMessage = onShowMessage
+                )
+            }
+
+            // 0.75 Biweekly Mandatory Weigh-In Day Picker & Notification Reminder Card
+            item {
+                BiweeklyWeighInScheduleCard(
+                    schedule = biweeklySchedule,
+                    needsNotificationRuntimePermission = needsNotificationRuntimePermission,
+                    onSelectWeekday = onSelectWeighInWeekday,
+                    onToggleEnabled = onToggleWeighInEnabled,
+                    onNotificationPermissionResult = onNotificationPermissionResult,
+                    onSendTestNotification = onSendTestWeightNotification,
+                    onOpenLogWeight = { showAddWeightDialog = true }
                 )
             }
 
@@ -609,9 +627,16 @@ fun AnalyticsScreen(
     }
 
     if (showAddWeightDialog) {
-        AddWeightDialog(
-            initialWeight = currentWeight,
+        val sortedWeightsForDialog = uiState.weightEntries.sortedBy { it.dateKey }
+        val latestW = sortedWeightsForDialog.lastOrNull()?.weightKg ?: currentWeight
+        SamsungHealthWeightDialog(
+            initialWeightKg = latestW,
+            previousWeightKg = sortedWeightsForDialog.lastOrNull()?.weightKg,
+            targetWeightKg = targetWeight,
+            heightCm = profile?.heightCm ?: 168.0,
             initialDateKey = todayKey,
+            isMandatory = false,
+            scheduledWeekdayLabel = biweeklySchedule.persianWeekdayName,
             onDismiss = { showAddWeightDialog = false },
             onSave = { dateKey, weight, note ->
                 onLogWeight(dateKey, weight, note)
@@ -685,103 +710,5 @@ private fun LegendDot(label: String, color: Color) {
         )
         Spacer(modifier = Modifier.width(5.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = InkMuted)
-    }
-}
-
-@Composable
-private fun AddWeightDialog(
-    initialWeight: Double,
-    initialDateKey: String,
-    onDismiss: () -> Unit,
-    onSave: (String, Double, String) -> Unit
-) {
-    var weightText by remember { mutableStateOf(initialWeight.toString().removeSuffix(".0")) }
-    var selectedDateKey by remember { mutableStateOf(initialDateKey) }
-    var note by remember { mutableStateOf("") }
-    var showDatePicker by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = PureWhiteSurface,
-        shape = RoundedCornerShape(22.dp),
-        title = { Text("ثبت وزن جدید", fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(
-                    color = SoftCreamVariant,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { showDatePicker = true }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text("تاریخ شمسی", style = MaterialTheme.typography.labelSmall, color = InkMuted)
-                            Text(
-                                text = JalaliCalendar.formatFullPersianDate(selectedDateKey),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Icon(Icons.Rounded.CalendarMonth, contentDescription = "تغییر تاریخ", tint = EmeraldPrimary)
-                    }
-                }
-
-                PersianNumericField(
-                    value = weightText,
-                    onValueChange = { weightText = it },
-                    label = "وزن جدید",
-                    suffix = "کیلوگرم",
-                    allowDecimal = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("weight_dialog_input")
-                )
-
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("یادداشت (اختیاری)") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val w = PersianTextUtils.parseDoubleOrNull(weightText)
-                    if (w != null && w in 25.0..300.0) {
-                        onSave(selectedDateKey, w, note)
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
-                modifier = Modifier.testTag("weight_dialog_save_button")
-            ) {
-                Text("ذخیره وزن")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("انصراف", color = InkMuted) }
-        }
-    )
-
-    if (showDatePicker) {
-        JalaliDatePickerDialog(
-            initialDateKey = selectedDateKey,
-            onDismiss = { showDatePicker = false },
-            onDateSelected = { picked ->
-                selectedDateKey = picked
-                showDatePicker = false
-            }
-        )
     }
 }

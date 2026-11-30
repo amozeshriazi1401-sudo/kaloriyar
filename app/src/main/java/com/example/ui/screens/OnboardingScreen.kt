@@ -89,7 +89,8 @@ fun OnboardingScreen(
         currentWeightKg: Double,
         targetWeightKg: Double,
         weeklyPace: WeeklyPace,
-        activityLevel: ActivityLevel
+        activityLevel: ActivityLevel,
+        weighInWeekday: Int
     ) -> Unit
 ) {
     var step by remember { mutableIntStateOf(0) }
@@ -101,6 +102,7 @@ fun OnboardingScreen(
     var targetWeightText by remember { mutableStateOf("64") }
     var weeklyPace by remember { mutableStateOf(WeeklyPace.MODERATE) }
     var activityLevel by remember { mutableStateOf(ActivityLevel.LIGHT) }
+    var weighInWeekday by remember { mutableIntStateOf(0) } // Default: Saturday (شنبه)
 
     val age = (PersianTextUtils.parseIntOrNull(ageText) ?: 28).coerceIn(12, 100)
     val heightCm = (PersianTextUtils.parseDoubleOrNull(heightText) ?: 165.0).coerceIn(110.0, 230.0)
@@ -568,6 +570,54 @@ fun OnboardingScreen(
                                     }
                                 }
                             }
+
+                            // Biweekly Mandatory Weigh-In Weekday Picker
+                            SoftCard(borderColor = EmeraldPrimary.copy(alpha = 0.3f)) {
+                                Column(
+                                    modifier = Modifier.padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = "روز وزن‌کشی دوهفتگی (${JalaliCalendar.WEEKDAY_NAMES[weighInWeekday]})",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = EmeraldPrimary
+                                    )
+                                    Text(
+                                        text = "هر دو هفته یک‌بار در این روز با اعلان یادآور وزن جدیدتان را ثبت می‌کنید تا نمودار پیشرفت و گزارش هوش مصنوعی دقیق باشد.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = InkMuted
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        JalaliCalendar.WEEKDAY_SHORT.forEachIndexed { idx, shortDay ->
+                                            val selected = weighInWeekday == idx
+                                            Surface(
+                                                color = if (selected) EmeraldPrimary else SoftCreamVariant,
+                                                shape = CircleShape,
+                                                border = BorderStroke(1.dp, if (selected) EmeraldPrimary else WarmBorder),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(44.dp)
+                                                    .clip(CircleShape)
+                                                    .clickable { weighInWeekday = idx }
+                                                    .testTag("onboarding_weighin_day_$idx")
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Text(
+                                                        text = shortDay,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (selected) PureWhiteSurface else MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -609,7 +659,8 @@ fun OnboardingScreen(
                                 currentWeight,
                                 targetWeight,
                                 weeklyPace,
-                                activityLevel
+                                activityLevel,
+                                weighInWeekday
                             )
                         }
                     },

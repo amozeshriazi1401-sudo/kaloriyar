@@ -289,4 +289,182 @@ class ExampleUnitTest {
         assertEquals(false, com.example.utils.AppLanguage.EN.isRtl)
         assertTrue(com.example.utils.AppLanguage.EN.isEnglish)
     }
+
+    @Test
+    fun biweeklyWeighInSchedulingAndAiWeightReportWork() {
+        // 2026-11-28 is Saturday (Persian weekday index 0 = شنبه)
+        assertEquals(0, JalaliCalendar.getPersianWeekdayIndex("2026-11-28"))
+
+        // Exact +14 days when reference is already on the chosen weekday (Saturday)
+        val nextSat = com.example.utils.BiweeklyWeightScheduler.computeNextBiweeklyDueDate(0, "2026-11-28")
+        assertEquals("2026-12-12", nextSat)
+        assertEquals(0, JalaliCalendar.getPersianWeekdayIndex(nextSat))
+
+        // Weighing in 1 day late (Sunday 2026-11-29) still snaps cleanly back to Saturday 2026-12-12 (+13d)
+        val snappedSat = com.example.utils.BiweeklyWeightScheduler.computeNextBiweeklyDueDate(0, "2026-11-29")
+        assertEquals("2026-12-12", snappedSat)
+        assertEquals(0, JalaliCalendar.getPersianWeekdayIndex(snappedSat))
+
+        // Mandatory check-in gate logic
+        val oldEntries = listOf(
+            com.example.data.WeightEntryEntity(id = 1, dateKey = "2026-11-28", weightKg = 80.0, note = "وزن شروع")
+        )
+        assertEquals(
+            false,
+            com.example.utils.BiweeklyWeightScheduler.isMandatoryCheckInDue(
+                enabled = true,
+                nextDueDateKey = "2026-12-12",
+                weightEntries = oldEntries,
+                todayKey = "2026-12-11"
+            )
+        )
+        assertEquals(
+            true,
+            com.example.utils.BiweeklyWeightScheduler.isMandatoryCheckInDue(
+                enabled = true,
+                nextDueDateKey = "2026-12-12",
+                weightEntries = oldEntries,
+                todayKey = "2026-12-12"
+            )
+        )
+
+        // Once logged on due date, mandatory gate clears
+        val updatedEntries = oldEntries + com.example.data.WeightEntryEntity(
+            id = 2,
+            dateKey = "2026-12-12",
+            weightKg = 79.1,
+            note = "ثبت وزن دوهفتگی"
+        )
+        assertEquals(
+            false,
+            com.example.utils.BiweeklyWeightScheduler.isMandatoryCheckInDue(
+                enabled = true,
+                nextDueDateKey = "2026-12-12",
+                weightEntries = updatedEntries,
+                todayKey = "2026-12-12"
+            )
+        )
+
+        // Verify AI diet report contains biweekly schedule & detailed weight log history
+        val profile = UserProfileEntity(
+            name = "مریم",
+            gender = Gender.FEMALE.key,
+            age = 29,
+            heightCm = 165.0,
+            currentWeightKg = 79.1,
+            startWeightKg = 80.0,
+            targetWeightKg = 68.0,
+            weeklyPace = WeeklyPace.MODERATE.key,
+            activityLevel = ActivityLevel.LIGHT.key,
+            onboardingCompleted = true
+        )
+        val uiState = com.example.viewmodel.KaloriYarUiState(
+            isLoading = false,
+            profile = profile,
+            targets = NutritionCalculator.calculateTargets(profile, "2026-12-12"),
+            selectedDateKey = "2026-12-12",
+            weightEntries = updatedEntries
+        )
+        val schedule = com.example.utils.BiweeklyWeighInSchedule(
+            enabled = true,
+            weekdayIndex = 0,
+            nextDueDateKey = "2026-12-26",
+            isDueNow = false,
+            daysUntilNext = 14
+        )
+        val report = com.example.utils.DietReportGenerator.generate(
+            uiState = uiState,
+            period = com.example.utils.ReportPeriod.MONTH_1,
+            endDateKey = "2026-12-12",
+            weighInSchedule = schedule
+        )
+        assertTrue(report.formattedText.contains("برنامه وزن‌کشی دوهفتگی"))
+        assertTrue(report.formattedText.contains("شنبه"))
+        assertTrue(report.formattedText.contains("جدول تاریخچه وزن‌های ثبت‌شده"))
+        assertTrue(report.formattedText.contains("ثبت وزن دوهفتگی"))
+    }
+
+    @Test
+    fun movementAnalyzerDetectsWalkingVsRunningAndCalculatesCalories() {
+        val walk = com.example.utils.MovementAnalyzer.analyzeFromSteps(
+            steps = 5000,
+            durationMinutes = 55,
+            weightKg = 70.0,
+            heightCm = 170.0
+        )
+        assertEquals(com.example.utils.MovementType.WALKING, walk.type)
+        assertTrue(walk.distanceKm > 3.0)
+        assertTrue(walk.caloriesBurned > 100)
+
+        val brisk = com.example.utils.MovementAnalyzer.analyzeFromSteps(
+            steps = 5000,
+            durationMinutes = 40,
+            weightKg = 70.0,
+            heightCm = 170.0
+        )
+        assertEquals(com.example.utils.MovementType.BRISK_WALKING, brisk.type)
+
+        val run = com.example.utils.MovementAnalyzer.analyzeFromSteps(
+            steps = 5000,
+            durationMinutes = 32,
+            weightKg = 70.0,
+            heightCm = 170.0
+        )
+        assertEquals(com.example.utils.MovementType.RUNNING, run.type)
+        assertTrue(run.caloriesBurned > walk.caloriesBurned)
+
+        val walkByDist = com.example.utils.MovementAnalyzer.analyzeFromDistance(
+            distanceKm = 5.0,
+            durationMinutes = 60,
+            weightKg = 70.0,
+            heightCm = 170.0
+        )
+        assertEquals(com.example.utils.MovementType.WALKING, walkByDist.type)
+        assertTrue(walkByDist.steps > 5000)
+
+        val runByDist = com.example.utils.MovementAnalyzer.analyzeFromDistance(
+            distanceKm = 5.0,
+            durationMinutes = 30,
+            weightKg = 70.0,
+            heightCm = 170.0
+        )
+        assertEquals(com.example.utils.MovementType.RUNNING, runByDist.type)
+        assertTrue(runByDist.estimatedMet > walkByDist.estimatedMet)
+        assertTrue(runByDist.caloriesBurned > walkByDist.caloriesBurned)
+
+        assertEquals(
+            com.example.utils.MovementType.RUNNING,
+            com.example.utils.MovementAnalyzer.classifyLiveCadence(stepsDelta = 30, elapsedSeconds = 12.0)
+        )
+        assertEquals(
+            com.example.utils.MovementType.WALKING,
+            com.example.utils.MovementAnalyzer.classifyLiveCadence(stepsDelta = 20, elapsedSeconds = 12.0)
+        )
+
+        val autoWalkOnly = com.example.utils.MovementAnalyzer.calculateAutoStepsTotalCalories(
+            walkingSteps = 3000,
+            walkingDurationSeconds = 1800,
+            runningSteps = 0,
+            runningDurationSeconds = 0,
+            weightKg = 70.0,
+            heightCm = 170.0
+        )
+        val autoRunOnly = com.example.utils.MovementAnalyzer.calculateAutoStepsTotalCalories(
+            walkingSteps = 0,
+            walkingDurationSeconds = 0,
+            runningSteps = 3000,
+            runningDurationSeconds = 1200,
+            weightKg = 70.0,
+            heightCm = 170.0
+        )
+        assertTrue(autoWalkOnly > 0)
+        assertTrue(autoRunOnly > autoWalkOnly)
+
+        val durationFa = com.example.utils.MovementAnalyzer.formatDurationReadable(
+            totalSeconds = 4500,
+            lang = com.example.utils.AppLanguage.FA
+        )
+        assertTrue(durationFa.contains("ساعت"))
+        assertTrue(durationFa.contains("دقیقه"))
+    }
 }

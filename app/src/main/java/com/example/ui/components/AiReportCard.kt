@@ -65,6 +65,7 @@ import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WaterColor
 import com.example.ui.theme.WaterContainer
+import com.example.utils.BiweeklyWeighInSchedule
 import com.example.utils.DietReportGenerator
 import com.example.utils.LocalAppLanguage
 import com.example.utils.PersianTextUtils
@@ -85,6 +86,7 @@ import kotlinx.coroutines.delay
 fun AiDietReportCard(
     uiState: KaloriYarUiState,
     todayKey: String,
+    weighInSchedule: BiweeklyWeighInSchedule? = null,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -107,10 +109,11 @@ fun AiDietReportCard(
         uiState.allActivityLogs,
         uiState.allWaterLogs,
         uiState.weightEntries,
+        weighInSchedule,
         selectedPeriod,
         todayKey
     ) {
-        DietReportGenerator.generate(uiState, selectedPeriod, todayKey)
+        DietReportGenerator.generate(uiState, selectedPeriod, todayKey, weighInSchedule)
     }
 
     SoftCard(modifier = modifier.testTag("ai_diet_report_card")) {

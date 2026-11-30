@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ fun CalorieRingCard(
     proteinGoalGrams: Int,
     carbsGoalGrams: Int,
     fatGoalGrams: Int,
+    onBurnedCaloriesClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isOverLimit = summary.remainingCalories < 0
@@ -237,10 +239,12 @@ fun CalorieRingCard(
                     color = InkMuted
                 )
                 FormulaMetricPill(
-                    label = if (addExerciseToGoal) tr("ورزش", "Exercise") else tr("ورزش (جدا)", "Exercise (off)"),
+                    label = if (addExerciseToGoal) tr("ورزش ▾", "Exercise ▾") else tr("ورزش (جدا) ▾", "Exercise ▾"),
                     value = fmtInt(summary.burnedCalories),
                     accentColor = ExerciseColor,
-                    badgeBg = ExerciseContainer
+                    badgeBg = ExerciseContainer,
+                    onClick = onBurnedCaloriesClick,
+                    modifier = Modifier.testTag("dashboard_burned_calories_pill")
                 )
                 Text(
                     text = "−",
@@ -342,9 +346,17 @@ private fun FormulaMetricPill(
     label: String,
     value: String,
     accentColor: Color,
-    badgeBg: Color
+    badgeBg: Color,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 4.dp, vertical = 2.dp)
+    ) {
         Surface(
             color = badgeBg,
             shape = RoundedCornerShape(10.dp)
@@ -361,7 +373,8 @@ private fun FormulaMetricPill(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = InkMuted,
+            color = if (onClick != null) accentColor else InkMuted,
+            fontWeight = if (onClick != null) FontWeight.SemiBold else FontWeight.Normal,
             textAlign = TextAlign.Center
         )
     }

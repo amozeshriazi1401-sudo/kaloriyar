@@ -57,6 +57,7 @@ import com.example.data.ActivityLevel
 import com.example.data.Gender
 import com.example.data.UserProfileEntity
 import com.example.data.WeeklyPace
+import com.example.ui.components.BiweeklyWeighInScheduleCard
 import com.example.ui.components.PersianNumericField
 import com.example.ui.components.SectionTitle
 import com.example.ui.components.SoftCard
@@ -71,6 +72,7 @@ import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningContainer
 import com.example.ui.theme.WarningCrimson
 import com.example.utils.AppLanguage
+import com.example.utils.BiweeklyWeighInSchedule
 import com.example.utils.NutritionCalculator
 import com.example.utils.PersianTextUtils
 import com.example.utils.fmtDec
@@ -83,6 +85,13 @@ import com.example.viewmodel.KaloriYarUiState
 fun SettingsScreen(
     uiState: KaloriYarUiState,
     currentLanguage: AppLanguage = AppLanguage.FA,
+    biweeklySchedule: BiweeklyWeighInSchedule = BiweeklyWeighInSchedule(),
+    needsNotificationRuntimePermission: Boolean = false,
+    onSelectWeighInWeekday: (Int) -> Unit = {},
+    onToggleWeighInEnabled: (Boolean) -> Unit = {},
+    onNotificationPermissionResult: (Boolean) -> Unit = {},
+    onSendTestWeightNotification: () -> Unit = {},
+    onOpenLogWeight: () -> Unit = {},
     onSelectLanguage: (AppLanguage) -> Unit = {},
     onReplayGuidedTour: () -> Unit = {},
     onSaveProfile: (UserProfileEntity) -> Unit,
@@ -253,6 +262,19 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            // 0.5 Biweekly Mandatory Weigh-In Day & Notification Reminder Settings
+            item {
+                BiweeklyWeighInScheduleCard(
+                    schedule = biweeklySchedule,
+                    needsNotificationRuntimePermission = needsNotificationRuntimePermission,
+                    onSelectWeekday = onSelectWeighInWeekday,
+                    onToggleEnabled = onToggleWeighInEnabled,
+                    onNotificationPermissionResult = onNotificationPermissionResult,
+                    onSendTestNotification = onSendTestWeightNotification,
+                    onOpenLogWeight = onOpenLogWeight
+                )
             }
 
             // 1. Body Profile Form

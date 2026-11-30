@@ -117,6 +117,8 @@ class KaloriYarRepository(
     suspend fun upsertAutoStepsLog(
         dateKey: String,
         steps: Int,
+        minutes: Int = 0,
+        met: Double = 3.5,
         caloriesBurned: Int,
         name: String
     ) {
@@ -127,7 +129,9 @@ class KaloriYarRepository(
                 dao.updateActivityLog(
                     existing.copy(
                         name = name,
+                        minutes = minutes,
                         steps = steps,
+                        met = met,
                         caloriesBurned = caloriesBurned,
                         timestamp = System.currentTimeMillis()
                     )
@@ -138,9 +142,9 @@ class KaloriYarRepository(
                         dateKey = dateKey,
                         activityId = AUTO_STEP_ACTIVITY_ID,
                         name = name,
-                        minutes = 0,
+                        minutes = minutes,
                         steps = steps,
-                        met = 0.0,
+                        met = met,
                         caloriesBurned = caloriesBurned,
                         isCustom = false
                     )

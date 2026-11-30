@@ -51,7 +51,8 @@ object DietReportGenerator {
     fun generate(
         uiState: KaloriYarUiState,
         period: ReportPeriod,
-        endDateKey: String = JalaliCalendar.getTodayDateKey()
+        endDateKey: String = JalaliCalendar.getTodayDateKey(),
+        weighInSchedule: BiweeklyWeighInSchedule? = null
     ): DietReportSummary {
         val dateKeys = JalaliCalendar.getLastNDaysKeys(period.days, endDateKey)
         val startDateKey = dateKeys.first()
@@ -224,9 +225,11 @@ object DietReportGenerator {
             totalStepsAll = totalStepsAll,
             avgDailyBurnedAllPeriod = avgDailyBurnedAllPeriod,
             topActivities = topActivities,
+            allWeightsSorted = allWeightsSorted,
             periodWeights = periodWeights,
             periodWeightChange = periodWeightChange,
-            weightForecast = weightForecast
+            weightForecast = weightForecast,
+            weighInSchedule = weighInSchedule
         )
 
         return DietReportSummary(
@@ -293,9 +296,11 @@ object DietReportGenerator {
         totalStepsAll: Int,
         avgDailyBurnedAllPeriod: Int,
         topActivities: List<Triple<String, Int, Int>>,
+        allWeightsSorted: List<com.example.data.WeightEntryEntity>,
         periodWeights: List<com.example.data.WeightEntryEntity>,
         periodWeightChange: Double?,
-        weightForecast: WeightForecast
+        weightForecast: WeightForecast,
+        weighInSchedule: BiweeklyWeighInSchedule?
     ): String {
         val sb = StringBuilder()
         val fmtInt = PersianTextUtils::formatInt
@@ -409,11 +414,24 @@ object DietReportGenerator {
         }
         sb.appendLine()
 
-        // 8. Weight Trajectory & 7-Day Forecast
-        sb.appendLine("۸) روند تغییر وزن و پیش‌بینی رسیدن به هدف:")
-        sb.appendLine("- تعداد ثبت وزن در این بازه: ${fmtInt(periodWeights.size)} بار")
+        // 8. Weight Trajectory, Biweekly Weigh-In Schedule & Detailed Weight History
+        sb.appendLine("۸) روند تغییر وزن، برنامه وزن‌کشی و پیش‌بینی رسیدن به هدف:")
+        if (weighInSchedule != null && weighInSchedule.enabled) {
+            val nextDueStr = if (weighInSchedule.nextDueDateKey.isNotBlank()) {
+                JalaliCalendar.formatFullPersianDate(weighInSchedule.nextDueDateKey)
+            } else "-"
+            sb.appendLine("- برنامه وزن‌کشی دوهفتگی (الزامی): هر دو هفته یک‌بار روز ${weighInSchedule.persianWeekdayName} | موعد بعدی: $nextDueStr")
+        }
+        val totalSinceStart = latestWeight - profile.startWeightKg
+        sb.appendLine("- تغییر وزن کل از شروع رژیم: ${PersianTextUtils.formatSignedWeightDelta(totalSinceStart)} (از ${fmtDec(profile.startWeightKg)} به ${fmtDec(latestWeight)} ک‌گ)")
+        sb.appendLine("- تعداد ثبت وزن در این بازه: ${fmtInt(periodWeights.size)} بار (کل ثبت‌های تاریخچه: ${fmtInt(allWeightsSorted.size)} بار)")
         if (periodWeightChange != null) {
             sb.appendLine("- تغییر وزن در این بازه: ${PersianTextUtils.formatSignedWeightDelta(periodWeightChange)} (از ${fmtDec(periodWeights.first().weightKg)} به ${fmtDec(periodWeights.last().weightKg)} ک‌گ)")
+        }
+        if (periodWeights.size >= 2) {
+            val minW = periodWeights.minBy { it.weightKg }
+            val maxW = periodWeights.maxBy { it.weightKg }
+            sb.appendLine("- کمترین و بیشترین وزن در بازه: کمترین ${fmtDec(minW.weightKg)} ک‌گ (${JalaliCalendar.formatShortPersianDate(minW.dateKey)}) | بیشترین ${fmtDec(maxW.weightKg)} ک‌گ (${JalaliCalendar.formatShortPersianDate(maxW.dateKey)})")
         }
         when (weightForecast.status) {
             ForecastStatus.ON_TRACK -> {
@@ -425,11 +443,17 @@ object DietReportGenerator {
             ForecastStatus.STABLE_NO_TREND -> sb.appendLine("- روند وزن ۷ روز اخیر: تقریباً ثابت (استپ وزنی).")
             ForecastStatus.INSUFFICIENT_DATA -> sb.appendLine("- روند ۷ روز اخیر: داده کافی برای محاسبه نرخ تغییر وجود ندارد.")
         }
-        if (periodWeights.isNotEmpty()) {
-            val recentWeightsStr = periodWeights.takeLast(12).joinToString(" ← ") {
-                "${JalaliCalendar.formatShortPersianDate(it.dateKey)}: ${fmtDec(it.weightKg)} ک‌گ"
+        val historyForReport = if (periodWeights.size >= 2) periodWeights.takeLast(14) else allWeightsSorted.takeLast(14)
+        if (historyForReport.isNotEmpty()) {
+            val headerNote = if (periodWeights.size >= 2) "جدول تاریخچه وزن‌های ثبت‌شده در بازه:" else "جدول آخرین وزن‌های ثبت‌شده:"
+            sb.appendLine("- $headerNote")
+            historyForReport.forEachIndexed { idx, entry ->
+                val deltaStr = if (idx > 0) {
+                    " (${PersianTextUtils.formatSignedWeightDelta(entry.weightKg - historyForReport[idx - 1].weightKg)})"
+                } else ""
+                val noteStr = if (entry.note.isNotBlank()) " — ${entry.note}" else ""
+                sb.appendLine("  • ${JalaliCalendar.formatFullPersianDate(entry.dateKey)}: ${fmtDec(entry.weightKg)} ک‌گ$deltaStr$noteStr")
             }
-            sb.appendLine("- تاریخچه وزن‌ها: $recentWeightsStr")
         }
         sb.appendLine()
 

@@ -69,9 +69,12 @@ import com.example.data.FoodLogEntity
 import com.example.data.FoodUnit
 import com.example.data.MealType
 import com.example.ui.components.CalorieRingCard
+import com.example.ui.components.DailyBurnedBreakdownDialog
+import com.example.ui.components.DashboardWeightQuickCard
 import com.example.ui.components.JalaliDatePickerDialog
 import com.example.ui.components.MealSuggestionCard
 import com.example.ui.components.PersianNumericField
+import com.example.ui.components.SamsungHealthWeightDialog
 import com.example.ui.components.SectionTitle
 import com.example.ui.components.SoftCard
 import com.example.ui.components.WeeklyReportCard
@@ -89,8 +92,10 @@ import com.example.ui.theme.WarningCrimson
 import com.example.ui.theme.WaterColor
 import com.example.ui.theme.WaterContainer
 import com.example.utils.AutoStepState
+import com.example.utils.BiweeklyWeighInSchedule
 import com.example.utils.JalaliCalendar
 import com.example.utils.LocalAppLanguage
+import com.example.utils.MovementAnalyzer
 import com.example.utils.NutritionCalculator
 import com.example.utils.PersianTextUtils
 import com.example.utils.WeeklyReportAnalyzer
@@ -106,12 +111,15 @@ import com.example.viewmodel.KaloriYarUiState
 fun DashboardScreen(
     uiState: KaloriYarUiState,
     autoStepState: AutoStepState = AutoStepState(),
+    biweeklySchedule: BiweeklyWeighInSchedule = BiweeklyWeighInSchedule(),
     onShiftDate: (Int) -> Unit,
     onSelectDate: (String) -> Unit,
     onJumpToday: () -> Unit,
     onAdjustWater: (Int) -> Unit,
     onOpenFoodLogger: (MealType) -> Unit,
     onOpenActivityLogger: () -> Unit,
+    onOpenWeightChart: () -> Unit = {},
+    onLogWeight: (String, Double, String) -> Unit = { _, _, _ -> },
     onQuickLogFood: (FoodItem, MealType, FoodUnit, Double) -> Unit,
     onEditFoodLog: (FoodLogEntity, Double, MealType) -> Unit,
     onDeleteFoodLog: (Long) -> Unit,
@@ -121,6 +129,8 @@ fun DashboardScreen(
     val todayKey = remember { JalaliCalendar.getTodayDateKey() }
     val yesterdayKey = remember { JalaliCalendar.addDays(todayKey, -1) }
     var showDatePicker by remember { mutableStateOf(false) }
+    var showWeightDialog by remember { mutableStateOf(false) }
+    var showBurnBreakdownDialog by remember { mutableStateOf(false) }
     var editingLog by remember { mutableStateOf<FoodLogEntity?>(null) }
 
     val mealBudgets = remember(summary.effectiveGoalCalories) {
@@ -262,15 +272,29 @@ fun DashboardScreen(
                     addExerciseToGoal = uiState.profile?.addExerciseToGoal ?: true,
                     proteinGoalGrams = uiState.targets.proteinGrams,
                     carbsGoalGrams = uiState.targets.carbsGrams,
-                    fatGoalGrams = uiState.targets.fatGrams
+                    fatGoalGrams = uiState.targets.fatGrams,
+                    onBurnedCaloriesClick = { showBurnBreakdownDialog = true }
                 )
             }
 
             // Live Auto Step Counter Quick Strip (when viewing Today & phone has step sensor)
             if (uiState.selectedDateKey == todayKey && autoStepState.hasHardwareSensor) {
                 item {
+                    val lang = LocalAppLanguage.current
                     val weightKg = uiState.profile?.currentWeightKg ?: 70.0
-                    val burned = NutritionCalculator.calculateStepsCalories(autoStepState.todaySteps, weightKg)
+                    val heightCm = uiState.profile?.heightCm ?: 170.0
+                    val burned = MovementAnalyzer.calculateAutoStepsTotalCalories(
+                        walkingSteps = autoStepState.walkingSteps,
+                        walkingDurationSeconds = autoStepState.walkingDurationSeconds,
+                        runningSteps = autoStepState.runningSteps,
+                        runningDurationSeconds = autoStepState.runningDurationSeconds,
+                        weightKg = weightKg,
+                        heightCm = heightCm
+                    )
+                    val durationText = MovementAnalyzer.formatDurationReadable(
+                        autoStepState.activeDurationSeconds,
+                        lang
+                    )
                     SoftCard(
                         borderColor = EmeraldPrimary.copy(alpha = 0.25f),
                         modifier = Modifier
@@ -294,7 +318,11 @@ fun DashboardScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.DirectionsWalk,
+                                        imageVector = if (autoStepState.currentMovementType.isRunning) {
+                                            Icons.Rounded.DirectionsRun
+                                        } else {
+                                            Icons.Rounded.DirectionsWalk
+                                        },
                                         contentDescription = null,
                                         tint = EmeraldPrimary,
                                         modifier = Modifier.size(21.dp)
@@ -311,7 +339,10 @@ fun DashboardScreen(
                                         text = if (!autoStepState.hasPermission) {
                                             tr("برای فعال‌سازی مجوز ضربه بزنید", "Tap to grant permission & activate")
                                         } else if (autoStepState.isEnabled) {
-                                            tr("${fmtInt(autoStepState.todaySteps)} قدم • +${fmtInt(burned)} کالری", "${fmtInt(autoStepState.todaySteps)} steps • +${fmtInt(burned)} kcal")
+                                            tr(
+                                                "${fmtInt(autoStepState.todaySteps)} قدم • $durationText • ${fmtInt(burned)} کالری",
+                                                "${fmtInt(autoStepState.todaySteps)} steps • $durationText • ${fmtInt(burned)} kcal"
+                                            )
                                         } else {
                                             tr("موقتاً غیرفعال • برای روشن کردن لمس کنید", "Paused • Tap to resume")
                                         },
@@ -374,6 +405,24 @@ fun DashboardScreen(
                         Text(tr("ثبت ورزش", "Log Workout"), fontWeight = FontWeight.Bold)
                     }
                 }
+            }
+
+            // Samsung Health-Style Quick Weight & Next Biweekly Weigh-In Card
+            item {
+                val sortedWeights = remember(uiState.weightEntries) {
+                    uiState.weightEntries.sortedBy { it.dateKey }
+                }
+                val latestW = sortedWeights.lastOrNull()?.weightKg ?: uiState.profile?.currentWeightKg ?: 70.0
+                val prevW = if (sortedWeights.size >= 2) sortedWeights[sortedWeights.size - 2].weightKg else null
+                val targetW = uiState.profile?.targetWeightKg ?: latestW
+                DashboardWeightQuickCard(
+                    latestWeightKg = latestW,
+                    previousWeightKg = prevW,
+                    targetWeightKg = targetW,
+                    schedule = biweeklySchedule,
+                    onLogWeightClick = { showWeightDialog = true },
+                    onOpenChartClick = onOpenWeightChart
+                )
             }
 
             // Smart Meal Suggestions based on Remaining Daily Calories & Per-Meal Calorie Budget
@@ -449,10 +498,22 @@ fun DashboardScreen(
                                 "Total burned: ${fmtInt(summary.burnedCalories)} kcal"
                             ),
                             trailing = {
-                                TextButton(onClick = onOpenActivityLogger) {
-                                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(tr("ثبت", "Log"), fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(
+                                        onClick = { showBurnBreakdownDialog = true },
+                                        modifier = Modifier.testTag("dashboard_activity_breakdown_button")
+                                    ) {
+                                        Text(
+                                            tr("جزئیات", "Details"),
+                                            fontWeight = FontWeight.Bold,
+                                            color = ExerciseColor
+                                        )
+                                    }
+                                    TextButton(onClick = onOpenActivityLogger) {
+                                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(tr("ثبت", "Log"), fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         )
@@ -488,6 +549,37 @@ fun DashboardScreen(
                 onSelectDate(picked)
                 showDatePicker = false
             }
+        )
+    }
+
+    if (showWeightDialog) {
+        val sortedWeights = uiState.weightEntries.sortedBy { it.dateKey }
+        val latestW = sortedWeights.lastOrNull()?.weightKg ?: uiState.profile?.currentWeightKg ?: 70.0
+        SamsungHealthWeightDialog(
+            initialWeightKg = latestW,
+            previousWeightKg = sortedWeights.lastOrNull()?.weightKg,
+            targetWeightKg = uiState.profile?.targetWeightKg ?: latestW,
+            heightCm = uiState.profile?.heightCm ?: 168.0,
+            initialDateKey = todayKey,
+            isMandatory = false,
+            scheduledWeekdayLabel = biweeklySchedule.persianWeekdayName,
+            onDismiss = { showWeightDialog = false },
+            onSave = { dateKey, weight, note ->
+                onLogWeight(dateKey, weight, note)
+                showWeightDialog = false
+            }
+        )
+    }
+
+    if (showBurnBreakdownDialog) {
+        DailyBurnedBreakdownDialog(
+            dateKey = uiState.selectedDateKey,
+            activityLogs = summary.activityLogs,
+            autoStepState = autoStepState,
+            weightKg = uiState.profile?.currentWeightKg ?: 70.0,
+            heightCm = uiState.profile?.heightCm ?: 170.0,
+            onDeleteActivityLog = onDeleteActivityLog,
+            onDismiss = { showBurnBreakdownDialog = false }
         )
     }
 

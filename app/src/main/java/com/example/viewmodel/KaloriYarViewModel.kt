@@ -23,7 +23,12 @@ import com.example.data.WeightEntryEntity
 import com.example.utils.AppLanguage
 import com.example.utils.AutoStepCounterManager
 import com.example.utils.AutoStepState
+import com.example.utils.BiweeklyWeighInSchedule
+import com.example.utils.BiweeklyWeightReminderManager
+import com.example.utils.BiweeklyWeightScheduler
 import com.example.utils.JalaliCalendar
+import com.example.utils.MovementAnalysis
+import com.example.utils.MovementAnalyzer
 import com.example.utils.NutritionCalculator
 import com.example.utils.NutritionTargets
 import com.example.utils.PersianTextUtils
@@ -152,11 +157,14 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val autoStepManager = AutoStepCounterManager(
         context = application,
-        onTodayStepsUpdated = { dateKey, steps ->
-            syncAutoStepsToDatabase(dateKey, steps)
+        onTodayStepsUpdated = { stepState ->
+            syncAutoStepsToDatabase(stepState)
         }
     )
     val autoStepState: StateFlow<AutoStepState> = autoStepManager.state
+
+    private val weightReminderManager = BiweeklyWeightReminderManager(application)
+    private val _rawBiweeklySchedule: StateFlow<BiweeklyWeighInSchedule> = weightReminderManager.schedule
 
     private val _selectedDateKey = MutableStateFlow(JalaliCalendar.getTodayDateKey())
     private val _catalogState = MutableStateFlow(CatalogState())
@@ -224,6 +232,29 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         initialValue = KaloriYarUiState(isLoading = true)
     )
 
+    val biweeklySchedule: StateFlow<BiweeklyWeighInSchedule> = combine(
+        _rawBiweeklySchedule,
+        repository.weightEntriesFlow
+    ) { sched, weights ->
+        val todayKey = JalaliCalendar.getTodayDateKey()
+        val isDue = BiweeklyWeightScheduler.isMandatoryCheckInDue(
+            enabled = sched.enabled,
+            nextDueDateKey = sched.nextDueDateKey,
+            weightEntries = weights,
+            todayKey = todayKey
+        )
+        val daysUntil = BiweeklyWeightScheduler.daysUntilNextWeighIn(sched.nextDueDateKey, todayKey)
+        sched.copy(
+            hasNotificationPermission = weightReminderManager.isNotificationPermissionGranted(),
+            isDueNow = isDue,
+            daysUntilNext = daysUntil
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = _rawBiweeklySchedule.value
+    )
+
     init {
         autoStepManager.refreshPermissionAndStart()
         viewModelScope.launch {
@@ -236,8 +267,9 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
             )
             val initialSteps = autoStepManager.state.value
             if (initialSteps.hasHardwareSensor && initialSteps.hasPermission && initialSteps.isEnabled && initialSteps.todaySteps > 0) {
-                syncAutoStepsToDatabase(initialSteps.dateKey, initialSteps.todaySteps)
+                syncAutoStepsToDatabase(initialSteps)
             }
+            weightReminderManager.initializeScheduleIfNeeded(uiState.value.weightEntries)
         }
     }
 
@@ -246,19 +278,39 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         super.onCleared()
     }
 
-    private fun syncAutoStepsToDatabase(dateKey: String, steps: Int) {
-        if (steps <= 0) return
+    private fun syncAutoStepsToDatabase(stepState: AutoStepState) {
+        if (stepState.todaySteps <= 0) return
         viewModelScope.launch {
             val weight = uiState.value.profile?.currentWeightKg ?: 70.0
-            val burned = NutritionCalculator.calculateStepsCalories(steps, weight)
-            val label = trLang(
-                _language.value,
-                "قدم‌شمار خودکار (${PersianTextUtils.formatInt(steps)} قدم)",
-                "Auto Step Counter ($steps steps)"
+            val height = uiState.value.profile?.heightCm ?: 170.0
+            val burned = MovementAnalyzer.calculateAutoStepsTotalCalories(
+                walkingSteps = stepState.walkingSteps,
+                walkingDurationSeconds = stepState.walkingDurationSeconds,
+                runningSteps = stepState.runningSteps,
+                runningDurationSeconds = stepState.runningDurationSeconds,
+                weightKg = weight,
+                heightCm = height
             )
+            val activeMinutes = stepState.activeDurationMinutes
+            val hasRunning = stepState.runningSteps > 0
+            val label = if (hasRunning) {
+                trLang(
+                    _language.value,
+                    "پیاده‌روی و دویدن خودکار (${PersianTextUtils.formatInt(stepState.todaySteps)} قدم)",
+                    "Auto Walk & Run (${stepState.todaySteps} steps)"
+                )
+            } else {
+                trLang(
+                    _language.value,
+                    "پیاده‌روی خودکار (${PersianTextUtils.formatInt(stepState.todaySteps)} قدم)",
+                    "Auto Walking (${stepState.todaySteps} steps)"
+                )
+            }
             repository.upsertAutoStepsLog(
-                dateKey = dateKey,
-                steps = steps,
+                dateKey = stepState.dateKey,
+                steps = stepState.todaySteps,
+                minutes = activeMinutes,
+                met = if (stepState.runningSteps > stepState.walkingSteps) 8.5 else 3.8,
                 caloriesBurned = burned,
                 name = label
             )
@@ -276,7 +328,7 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         if (granted) {
             val cur = autoStepManager.state.value
             if (cur.todaySteps > 0) {
-                syncAutoStepsToDatabase(cur.dateKey, cur.todaySteps)
+                syncAutoStepsToDatabase(cur)
             }
             emitToast(
                 trLang(
@@ -303,6 +355,70 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 trLang(_language.value, "قدم‌شمار خودکار روشن شد", "Auto step counter turned on")
             } else {
                 trLang(_language.value, "قدم‌شمار خودکار موقتاً متوقف شد", "Auto step counter paused")
+            }
+        )
+    }
+
+    fun needsNotificationRuntimePermission(): Boolean =
+        weightReminderManager.needsNotificationRuntimePermission()
+
+    fun setBiweeklyWeighInWeekday(weekdayIndex: Int) {
+        val weights = uiState.value.weightEntries
+        weightReminderManager.setWeekday(weekdayIndex, weights)
+        val updated = weightReminderManager.schedule.value
+        val dayName = if (_language.value.isEnglish) updated.englishWeekdayName else updated.persianWeekdayName
+        val nextDate = if (updated.nextDueDateKey.isNotBlank()) {
+            JalaliCalendar.formatShortPersianDate(updated.nextDueDateKey)
+        } else ""
+        emitToast(
+            trLang(
+                _language.value,
+                "روز وزن‌کشی دوهفتگی روی «$dayName» تنظیم شد (موعد بعدی: $nextDate)",
+                "Biweekly weigh-in day set to $dayName"
+            )
+        )
+    }
+
+    fun setBiweeklyWeighInEnabled(enabled: Boolean) {
+        weightReminderManager.setEnabled(enabled, uiState.value.weightEntries)
+        emitToast(
+            if (enabled) {
+                trLang(_language.value, "یادآور و ثبت اجباری دوهفتگی وزن فعال شد", "Biweekly mandatory weigh-in enabled")
+            } else {
+                trLang(_language.value, "یادآور دوهفتگی وزن غیرفعال شد", "Biweekly weigh-in reminder paused")
+            }
+        )
+    }
+
+    fun onNotificationPermissionResult(granted: Boolean) {
+        weightReminderManager.refreshState(uiState.value.weightEntries)
+        if (granted) {
+            weightReminderManager.rescheduleFromPrefs()
+            emitToast(
+                trLang(
+                    _language.value,
+                    "مجوز اعلان فعال شد! هر دو هفته یادآور ثبت وزن دریافت می‌کنید.",
+                    "Notifications enabled! You'll receive biweekly weigh-in reminders."
+                )
+            )
+        } else {
+            emitToast(
+                trLang(
+                    _language.value,
+                    "مجوز نوتیفیکیشن داده نشد؛ ثبت اجباری داخل برنامه همچنان فعال است.",
+                    "Notification permission denied. In-app biweekly check-in remains active."
+                )
+            )
+        }
+    }
+
+    fun sendTestWeightNotification() {
+        val sent = weightReminderManager.showReminderNotificationNow(isTest = true)
+        emitToast(
+            if (sent) {
+                trLang(_language.value, "اعلان تست یادآور وزن ارسال شد!", "Test weigh-in notification sent!")
+            } else {
+                trLang(_language.value, "لطفاً ابتدا مجوز اعلان‌ها را در تنظیمات گوشی فعال کنید.", "Please grant notification permission first.")
             }
         )
     }
@@ -360,9 +476,11 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         currentWeightKg: Double,
         targetWeightKg: Double,
         weeklyPace: WeeklyPace,
-        activityLevel: ActivityLevel
+        activityLevel: ActivityLevel,
+        weighInWeekday: Int = 0
     ) {
         viewModelScope.launch {
+            val todayKey = JalaliCalendar.getTodayDateKey()
             val profile = UserProfileEntity(
                 id = 1,
                 name = name.trim(),
@@ -379,10 +497,11 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
             )
             repository.saveProfile(profile)
             repository.addWeightEntry(
-                dateKey = JalaliCalendar.getTodayDateKey(),
+                dateKey = todayKey,
                 weightKg = profile.currentWeightKg,
                 note = "وزن شروع"
             )
+            weightReminderManager.configureOnOnboarding(weighInWeekday, todayKey)
             // Always start first launch & initial guided tour in Persian as requested
             prefs.edit()
                 .putString(KEY_LANGUAGE, AppLanguage.FA.code)
@@ -552,21 +671,49 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun logSteps(steps: Int) {
         if (steps <= 0) return
+        val weight = uiState.value.profile?.currentWeightKg ?: 70.0
+        val height = uiState.value.profile?.heightCm ?: 170.0
+        val analysis = MovementAnalyzer.analyzeFromSteps(steps, 0, weight, height)
+        logManualMovement(analysis, enteredByDistance = false)
+    }
+
+    fun logManualMovement(analysis: MovementAnalysis, enteredByDistance: Boolean) {
+        if (analysis.caloriesBurned <= 0) return
         viewModelScope.launch {
-            val weight = uiState.value.profile?.currentWeightKg ?: 70.0
-            val burned = NutritionCalculator.calculateStepsCalories(steps, weight)
+            val lang = _language.value
+            val typeLabel = analysis.type.label(lang)
+            val detailStr = if (enteredByDistance) {
+                trLang(
+                    lang,
+                    "${PersianTextUtils.formatDecimal(analysis.distanceKm, 1)} ک‌م • ${PersianTextUtils.formatInt(analysis.durationMinutes)} دقیقه",
+                    "${String.format(java.util.Locale.US, "%.1f", analysis.distanceKm)} km • ${analysis.durationMinutes} min"
+                )
+            } else {
+                trLang(
+                    lang,
+                    "${PersianTextUtils.formatInt(analysis.steps)} قدم • ${PersianTextUtils.formatInt(analysis.durationMinutes)} دقیقه",
+                    "${analysis.steps} steps • ${analysis.durationMinutes} min"
+                )
+            }
+            val actId = if (analysis.type.isRunning) "manual-run-${UUID.randomUUID()}" else "manual-walk-${UUID.randomUUID()}"
             val entry = ActivityLogEntity(
                 dateKey = _selectedDateKey.value,
-                activityId = "daily-steps",
-                name = "قدم‌های روزانه (${PersianTextUtils.formatInt(steps)} قدم)",
-                minutes = 0,
-                steps = steps,
-                met = 0.0,
-                caloriesBurned = burned,
+                activityId = actId,
+                name = "$typeLabel ($detailStr)",
+                minutes = analysis.durationMinutes,
+                steps = analysis.steps,
+                met = (analysis.estimatedMet * 10.0).roundToInt() / 10.0,
+                caloriesBurned = analysis.caloriesBurned,
                 isCustom = false
             )
             repository.addActivityLog(entry)
-            emitToast("${PersianTextUtils.formatInt(steps)} قدم ثبت شد (${PersianTextUtils.formatInt(burned)} کالری)")
+            emitToast(
+                trLang(
+                    lang,
+                    "$typeLabel ثبت شد (${PersianTextUtils.formatInt(analysis.caloriesBurned)} کالری سوزانده شد)",
+                    "$typeLabel logged (${analysis.caloriesBurned} kcal burned)"
+                )
+            )
         }
     }
 
@@ -609,7 +756,15 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         if (weightKg < 25.0 || weightKg > 300.0) return
         viewModelScope.launch {
             repository.addWeightEntry(dateKey, weightKg, note.trim())
-            emitToast("وزن ${PersianTextUtils.formatDecimal(weightKg)} کیلوگرم ثبت شد")
+            val syntheticEntry = WeightEntryEntity(dateKey = dateKey, weightKg = weightKg, note = note.trim())
+            weightReminderManager.onWeightLogged(dateKey, uiState.value.weightEntries + syntheticEntry)
+            emitToast(
+                trLang(
+                    _language.value,
+                    "وزن ${PersianTextUtils.formatDecimal(weightKg)} کیلوگرم ثبت شد و نمودار پیشرفت به‌روز شد!",
+                    "Weight ${String.format(java.util.Locale.US, "%.1f", weightKg)} kg saved!"
+                )
+            )
         }
     }
 
@@ -625,10 +780,15 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
             val prevWeight = uiState.value.profile?.currentWeightKg
             repository.saveProfile(profile.copy(id = 1, onboardingCompleted = true))
             if (prevWeight != null && kotlin.math.abs(prevWeight - profile.currentWeightKg) >= 0.05) {
+                val todayKey = JalaliCalendar.getTodayDateKey()
                 repository.addWeightEntry(
-                    dateKey = JalaliCalendar.getTodayDateKey(),
+                    dateKey = todayKey,
                     weightKg = profile.currentWeightKg,
                     note = "به‌روزرسانی از تنظیمات"
+                )
+                weightReminderManager.onWeightLogged(
+                    todayKey,
+                    uiState.value.weightEntries + WeightEntryEntity(dateKey = todayKey, weightKg = profile.currentWeightKg)
                 )
             }
             emitToast("تنظیمات و مشخصات بدنی ذخیره شد")
@@ -658,6 +818,7 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
             _language.value = AppLanguage.FA
             _showGuidedTour.value = false
             autoStepManager.resetStoredCounters()
+            weightReminderManager.clearAll()
             _selectedDateKey.value = JalaliCalendar.getTodayDateKey()
             _activeTab.value = AppTab.DASHBOARD
             emitToast("تمامی داده‌ها پاک شدند")

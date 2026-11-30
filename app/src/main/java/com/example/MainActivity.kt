@@ -57,9 +57,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.components.GuidedTourOverlay
+import com.example.ui.components.SamsungHealthWeightDialog
 import com.example.ui.screens.ActivityScreen
 import com.example.ui.screens.AnalyticsScreen
 import com.example.ui.screens.DashboardScreen
@@ -74,6 +77,8 @@ import com.example.ui.theme.InkMuted
 import com.example.ui.theme.KaloriYarTheme
 import com.example.ui.theme.PureWhiteSurface
 import com.example.utils.AppLanguage
+import com.example.utils.BiweeklyWeightReminderManager
+import com.example.utils.JalaliCalendar
 import com.example.utils.localizedLabel
 import com.example.utils.tr
 import com.example.utils.trLang
@@ -85,8 +90,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val launchedFromWeightNotification =
+            intent?.getBooleanExtra(BiweeklyWeightReminderManager.EXTRA_OPEN_WEIGH_IN, false) == true
         setContent {
-            KaloriYarApp()
+            KaloriYarApp(launchedFromWeightNotification = launchedFromWeightNotification)
         }
     }
 }
@@ -107,7 +114,8 @@ private val navItems = listOf(
 
 @Composable
 fun KaloriYarApp(
-    viewModel: KaloriYarViewModel = viewModel()
+    viewModel: KaloriYarViewModel = viewModel(),
+    launchedFromWeightNotification: Boolean = false
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
@@ -115,6 +123,8 @@ fun KaloriYarApp(
     val language by viewModel.language.collectAsStateWithLifecycle()
     val showGuidedTour by viewModel.showGuidedTour.collectAsStateWithLifecycle()
     val autoStepState by viewModel.autoStepState.collectAsStateWithLifecycle()
+    val biweeklySchedule by viewModel.biweeklySchedule.collectAsStateWithLifecycle()
+    var showManualWeightDialog by remember { mutableStateOf(launchedFromWeightNotification) }
 
     // Ensure onboarding is always strictly Persian & RTL on first open
     val activeThemeLanguage = if (uiState.needsOnboarding) AppLanguage.FA else language
@@ -195,7 +205,7 @@ fun KaloriYarApp(
 
         if (uiState.needsOnboarding) {
             OnboardingScreen(
-                onComplete = { name, gender, age, height, currentWeight, targetWeight, pace, activity ->
+                onComplete = { name, gender, age, height, currentWeight, targetWeight, pace, activity, weighInWeekday ->
                     viewModel.completeOnboarding(
                         name = name,
                         gender = gender,
@@ -204,7 +214,8 @@ fun KaloriYarApp(
                         currentWeightKg = currentWeight,
                         targetWeightKg = targetWeight,
                         weeklyPace = pace,
-                        activityLevel = activity
+                        activityLevel = activity,
+                        weighInWeekday = weighInWeekday
                     )
                 }
             )
@@ -342,12 +353,15 @@ fun KaloriYarApp(
                             AppTab.DASHBOARD -> DashboardScreen(
                                 uiState = uiState,
                                 autoStepState = autoStepState,
+                                biweeklySchedule = biweeklySchedule,
                                 onShiftDate = viewModel::shiftDate,
                                 onSelectDate = viewModel::selectDate,
                                 onJumpToday = viewModel::jumpToToday,
                                 onAdjustWater = viewModel::adjustWater,
                                 onOpenFoodLogger = viewModel::openFoodLoggerForMeal,
                                 onOpenActivityLogger = { viewModel.selectTab(AppTab.ACTIVITY) },
+                                onOpenWeightChart = { viewModel.selectTab(AppTab.ANALYTICS) },
+                                onLogWeight = viewModel::logWeight,
                                 onQuickLogFood = viewModel::logFood,
                                 onEditFoodLog = viewModel::updateFoodLogQuantity,
                                 onDeleteFoodLog = viewModel::deleteFoodLog,
@@ -373,13 +387,19 @@ fun KaloriYarApp(
                                 onStepPermissionResult = viewModel::onStepPermissionResult,
                                 onToggleAutoSteps = viewModel::setAutoStepsEnabled,
                                 onLogActivity = viewModel::logActivity,
-                                onLogSteps = viewModel::logSteps,
+                                onLogManualMovement = viewModel::logManualMovement,
                                 onLogCustomActivity = viewModel::logCustomActivity,
                                 onDeleteActivityLog = viewModel::deleteActivityLog
                             )
 
                             AppTab.ANALYTICS -> AnalyticsScreen(
                                 uiState = uiState,
+                                biweeklySchedule = biweeklySchedule,
+                                needsNotificationRuntimePermission = viewModel.needsNotificationRuntimePermission(),
+                                onSelectWeighInWeekday = viewModel::setBiweeklyWeighInWeekday,
+                                onToggleWeighInEnabled = viewModel::setBiweeklyWeighInEnabled,
+                                onNotificationPermissionResult = viewModel::onNotificationPermissionResult,
+                                onSendTestWeightNotification = viewModel::sendTestWeightNotification,
                                 onLogWeight = viewModel::logWeight,
                                 onDeleteWeight = viewModel::deleteWeightEntry,
                                 onOpenDateInDashboard = { dateKey ->
@@ -392,6 +412,13 @@ fun KaloriYarApp(
                             AppTab.SETTINGS -> SettingsScreen(
                                 uiState = uiState,
                                 currentLanguage = language,
+                                biweeklySchedule = biweeklySchedule,
+                                needsNotificationRuntimePermission = viewModel.needsNotificationRuntimePermission(),
+                                onSelectWeighInWeekday = viewModel::setBiweeklyWeighInWeekday,
+                                onToggleWeighInEnabled = viewModel::setBiweeklyWeighInEnabled,
+                                onNotificationPermissionResult = viewModel::onNotificationPermissionResult,
+                                onSendTestWeightNotification = viewModel::sendTestWeightNotification,
+                                onOpenLogWeight = { showManualWeightDialog = true },
                                 onSelectLanguage = viewModel::setLanguage,
                                 onReplayGuidedTour = viewModel::replayGuidedTour,
                                 onSaveProfile = viewModel::updateProfile,
@@ -414,6 +441,36 @@ fun KaloriYarApp(
             GuidedTourOverlay(
                 onPreviewTab = viewModel::selectTab,
                 onFinish = viewModel::dismissGuidedTour
+            )
+        }
+
+        // Mandatory Biweekly Weigh-In Gate (Samsung Health-style interactive ruler dialog, non-dismissible when due)
+        val shouldShowMandatoryWeighIn = !showGuidedTour && biweeklySchedule.isDueNow
+        if (shouldShowMandatoryWeighIn || (!showGuidedTour && showManualWeightDialog)) {
+            val sortedWeights = remember(uiState.weightEntries) {
+                uiState.weightEntries.sortedBy { it.dateKey }
+            }
+            val latestW = sortedWeights.lastOrNull()?.weightKg ?: uiState.profile?.currentWeightKg ?: 70.0
+            val targetW = uiState.profile?.targetWeightKg ?: latestW
+            val heightCm = uiState.profile?.heightCm ?: 168.0
+            val scheduledDayLabel = if (language.isEnglish) {
+                biweeklySchedule.englishWeekdayName
+            } else {
+                biweeklySchedule.persianWeekdayName
+            }
+            SamsungHealthWeightDialog(
+                initialWeightKg = latestW,
+                previousWeightKg = sortedWeights.lastOrNull()?.weightKg,
+                targetWeightKg = targetW,
+                heightCm = heightCm,
+                initialDateKey = JalaliCalendar.getTodayDateKey(),
+                isMandatory = shouldShowMandatoryWeighIn,
+                scheduledWeekdayLabel = scheduledDayLabel,
+                onDismiss = { showManualWeightDialog = false },
+                onSave = { dateKey, weightKg, note ->
+                    viewModel.logWeight(dateKey, weightKg, note)
+                    showManualWeightDialog = false
+                }
             )
         }
     }
