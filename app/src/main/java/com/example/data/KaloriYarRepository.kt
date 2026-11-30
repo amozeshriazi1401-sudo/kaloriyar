@@ -1,0 +1,205 @@
+package com.example.data
+
+import android.content.Context
+import androidx.room.withTransaction
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+
+class KaloriYarRepository(
+    private val context: Context,
+    private val database: KaloriYarDatabase
+) {
+    private val dao = database.dao()
+
+    private val moshi: Moshi = Moshi.Builder()
+        .addLast(KotlinJsonAdapterFactory())
+        .build()
+
+    val profileFlow: Flow<UserProfileEntity?> = dao.observeProfile()
+    val foodLogsFlow: Flow<List<FoodLogEntity>> = dao.observeAllFoodLogs()
+    val customFoodsFlow: Flow<List<CustomFoodEntity>> = dao.observeCustomFoods()
+    val favoritesFlow: Flow<List<FavoriteFoodEntity>> = dao.observeFavorites()
+    val activityLogsFlow: Flow<List<ActivityLogEntity>> = dao.observeAllActivityLogs()
+    val waterLogsFlow: Flow<List<WaterLogEntity>> = dao.observeAllWaterLogs()
+    val weightEntriesFlow: Flow<List<WeightEntryEntity>> = dao.observeAllWeightEntries()
+
+    suspend fun loadBuiltInFoods(): List<FoodItem> = withContext(Dispatchers.IO) {
+        try {
+            val json = context.assets.open("foods.json").bufferedReader().use { it.readText() }
+            val listType = Types.newParameterizedType(List::class.java, FoodItem::class.java)
+            val adapter = moshi.adapter<List<FoodItem>>(listType)
+            adapter.fromJson(json).orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    suspend fun loadBuiltInActivities(): List<ActivityCatalogItem> = withContext(Dispatchers.IO) {
+        try {
+            val json = context.assets.open("activities.json").bufferedReader().use { it.readText() }
+            val listType = Types.newParameterizedType(List::class.java, ActivityCatalogItem::class.java)
+            val adapter = moshi.adapter<List<ActivityCatalogItem>>(listType)
+            adapter.fromJson(json).orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun customFoodEntityToFoodItem(entity: CustomFoodEntity): FoodItem {
+        val units = buildList {
+            if (entity.defaultUnit == "گرم") {
+                add(FoodUnit("گرم", 1.0))
+            } else {
+                add(FoodUnit(entity.defaultUnit, entity.defaultUnitGrams.coerceAtLeast(1.0)))
+                add(FoodUnit("گرم", 1.0))
+            }
+        }
+        return FoodItem(
+            id = entity.id,
+            name = entity.name,
+            category = entity.category,
+            per100g = MacroPer100g(
+                calories = entity.caloriesPer100g,
+                protein = entity.proteinPer100g,
+                carbs = entity.carbsPer100g,
+                fat = entity.fatPer100g,
+                sugar = entity.sugarPer100g,
+                salt = entity.saltPer100g,
+                transFat = entity.transFatPer100g
+            ),
+            defaultUnit = entity.defaultUnit,
+            units = units,
+            isCustom = true
+        )
+    }
+
+    suspend fun saveProfile(profile: UserProfileEntity) = dao.upsertProfile(profile)
+
+    suspend fun addFoodLog(log: FoodLogEntity) = dao.insertFoodLog(log)
+
+    suspend fun updateFoodLog(log: FoodLogEntity) = dao.updateFoodLog(log)
+
+    suspend fun deleteFoodLog(id: Long) = dao.deleteFoodLogById(id)
+
+    suspend fun copyMealFromDate(fromDateKey: String, toDateKey: String, mealType: MealType?): Int {
+        val sourceLogs = dao.getFoodLogsForDateOnce(fromDateKey)
+            .filter { mealType == null || it.mealType == mealType.key }
+        if (sourceLogs.isEmpty()) return 0
+        val copied = sourceLogs.map {
+            it.copy(id = 0, dateKey = toDateKey, timestamp = System.currentTimeMillis())
+        }
+        dao.insertFoodLogs(copied)
+        return copied.size
+    }
+
+    suspend fun saveCustomFood(food: CustomFoodEntity) = dao.upsertCustomFood(food)
+
+    suspend fun deleteCustomFood(id: String) = dao.deleteCustomFoodById(id)
+
+    suspend fun toggleFavorite(foodId: String, currentlyFavorite: Boolean) {
+        if (currentlyFavorite) {
+            dao.removeFavorite(foodId)
+        } else {
+            dao.addFavorite(FavoriteFoodEntity(foodId = foodId))
+        }
+    }
+
+    suspend fun addActivityLog(log: ActivityLogEntity) = dao.insertActivityLog(log)
+
+    suspend fun updateActivityLog(log: ActivityLogEntity) = dao.updateActivityLog(log)
+
+    suspend fun deleteActivityLog(id: Long) = dao.deleteActivityLogById(id)
+
+    suspend fun setWaterGlasses(dateKey: String, glasses: Int) {
+        dao.upsertWaterLog(WaterLogEntity(dateKey = dateKey, glasses = glasses.coerceIn(0, 30)))
+    }
+
+    suspend fun addWeightEntry(dateKey: String, weightKg: Double, note: String = "") {
+        database.withTransaction {
+            val existing = dao.getAllWeightEntriesOnce().filter { it.dateKey == dateKey }
+            existing.forEach { dao.deleteWeightEntryById(it.id) }
+            dao.insertWeightEntry(
+                WeightEntryEntity(
+                    dateKey = dateKey,
+                    weightKg = weightKg,
+                    note = note
+                )
+            )
+            // Update current weight in profile if this is the latest entry
+            val allAfter = dao.getAllWeightEntriesOnce()
+            val latest = allAfter.maxByOrNull { it.dateKey }
+            val profile = dao.getProfileOnce()
+            if (profile != null && latest != null) {
+                dao.upsertProfile(profile.copy(currentWeightKg = latest.weightKg))
+            }
+        }
+    }
+
+    suspend fun deleteWeightEntry(id: Long) {
+        database.withTransaction {
+            dao.deleteWeightEntryById(id)
+            val latest = dao.getAllWeightEntriesOnce().maxByOrNull { it.dateKey }
+            val profile = dao.getProfileOnce()
+            if (profile != null && latest != null) {
+                dao.upsertProfile(profile.copy(currentWeightKg = latest.weightKg))
+            }
+        }
+    }
+
+    suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
+        val payload = BackupPayload(
+            version = 1,
+            exportedAt = System.currentTimeMillis(),
+            profile = dao.getProfileOnce(),
+            foodLogs = dao.getAllFoodLogsOnce(),
+            customFoods = dao.getCustomFoodsOnce(),
+            favorites = dao.getFavoritesOnce(),
+            activityLogs = dao.getAllActivityLogsOnce(),
+            waterLogs = dao.getAllWaterLogsOnce(),
+            weightEntries = dao.getAllWeightEntriesOnce()
+        )
+        moshi.adapter(BackupPayload::class.java).indent("  ").toJson(payload)
+    }
+
+    suspend fun importBackupJson(json: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val adapter = moshi.adapter(BackupPayload::class.java)
+            val payload = adapter.fromJson(json)
+                ?: return@withContext Result.failure(IllegalArgumentException("فایل پشتیبان نامعتبر است"))
+
+            database.withTransaction {
+                clearAllInternal()
+                payload.profile?.let { dao.upsertProfile(it.copy(id = 1)) }
+                if (payload.customFoods.isNotEmpty()) dao.insertCustomFoods(payload.customFoods)
+                if (payload.favorites.isNotEmpty()) dao.insertFavorites(payload.favorites)
+                if (payload.foodLogs.isNotEmpty()) dao.insertFoodLogs(payload.foodLogs.map { it.copy(id = 0) })
+                if (payload.activityLogs.isNotEmpty()) dao.insertActivityLogs(payload.activityLogs.map { it.copy(id = 0) })
+                if (payload.waterLogs.isNotEmpty()) dao.insertWaterLogs(payload.waterLogs)
+                if (payload.weightEntries.isNotEmpty()) dao.insertWeightEntries(payload.weightEntries.map { it.copy(id = 0) })
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun clearAllData() {
+        database.withTransaction {
+            clearAllInternal()
+        }
+    }
+
+    private suspend fun clearAllInternal() {
+        dao.clearProfile()
+        dao.clearFoodLogs()
+        dao.clearCustomFoods()
+        dao.clearFavorites()
+        dao.clearActivityLogs()
+        dao.clearWaterLogs()
+        dao.clearWeightEntries()
+    }
+}

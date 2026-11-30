@@ -1,0 +1,6 @@
+{
+  "name": "کالری‌یار",
+  "description": "اپلیکیشن هوشمند شمارش کالری، ردیابی ماکروها، ورزش و وزن مخصوص غذاهای ایرانی با تقویم شمسی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

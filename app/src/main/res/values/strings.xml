@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">کالری‌یار</string>
+    <string name="nav_dashboard">امروز</string>
+    <string name="nav_food">ثبت غذا</string>
+    <string name="nav_activity">ورزش</string>
+    <string name="nav_analytics">گزارش‌ها</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="cd_back">بازگشت</string>
+    <string name="cd_next_day">روز بعد</string>
+    <string name="cd_prev_day">روز قبل</string>
+    <string name="cd_calendar">انتخاب تاریخ شمسی</string>
+    <string name="cd_add_water">افزودن یک لیوان آب</string>
+    <string name="cd_remove_water">کاهش یک لیوان آب</string>
+    <string name="cd_favorite">علاقه‌مندی</string>
+    <string name="cd_delete">حذف</string>
+    <string name="cd_edit">ویرایش</string>
+    <string name="cd_close">بستن</string>
+</resources>

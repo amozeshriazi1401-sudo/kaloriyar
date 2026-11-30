@@ -1,0 +1,1103 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.RestaurantMenu
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.data.CustomFoodInput
+import com.example.data.FOOD_CATEGORIES
+import com.example.data.FoodItem
+import com.example.data.FoodUnit
+import com.example.data.MealType
+import com.example.ui.components.PersianNumericField
+import com.example.ui.components.SoftCard
+import com.example.ui.theme.CarbsColor
+import com.example.ui.theme.EmeraldContainer
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.FatColor
+import com.example.ui.theme.InkMuted
+import com.example.ui.theme.ProteinColor
+import com.example.ui.theme.PureWhiteSurface
+import com.example.ui.theme.SaffronAccent
+import com.example.ui.theme.SaffronContainer
+import com.example.ui.theme.SoftCreamVariant
+import com.example.ui.theme.WarmBorder
+import com.example.ui.theme.WarningCrimson
+import com.example.utils.PersianTextUtils
+import com.example.viewmodel.KaloriYarUiState
+import kotlin.math.roundToInt
+
+private enum class FoodSubTab(val label: String) {
+    ALL("همه غذاها"),
+    RECENT("اخیر"),
+    FAVORITES("محبوب‌ها ⭐"),
+    MINE("غذاهای من")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FoodLoggerScreen(
+    uiState: KaloriYarUiState,
+    selectedMeal: MealType,
+    onSelectMeal: (MealType) -> Unit,
+    onLogFood: (FoodItem, MealType, FoodUnit, Double) -> Unit,
+    onLogQuickAdd: (String, MealType, Int, Double, Double, Double) -> Unit,
+    onSaveCustomFood: (CustomFoodInput) -> Unit,
+    onDeleteCustomFood: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onCopyFromYesterday: (MealType?) -> Unit
+) {
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("همه") }
+    var activeSubTab by remember { mutableStateOf(FoodSubTab.ALL) }
+    var activeFoodForModal by remember { mutableStateOf<FoodItem?>(null) }
+    var showQuickAddDialog by remember { mutableStateOf(false) }
+    var showCustomFoodDialog by remember { mutableStateOf(false) }
+    var showCopyDialog by remember { mutableStateOf(false) }
+
+    val filteredFoods = remember(
+        uiState.allFoods,
+        uiState.recentFoodIds,
+        uiState.favoriteFoodIds,
+        searchQuery,
+        selectedCategory,
+        activeSubTab
+    ) {
+        val baseList = when (activeSubTab) {
+            FoodSubTab.ALL -> uiState.allFoods
+            FoodSubTab.RECENT -> {
+                val map = uiState.allFoods.associateBy { it.id }
+                uiState.recentFoodIds.mapNotNull { map[it] }
+            }
+            FoodSubTab.FAVORITES -> uiState.allFoods.filter { uiState.favoriteFoodIds.contains(it.id) }
+            FoodSubTab.MINE -> uiState.customFoods
+        }
+
+        val normalizedQuery = PersianTextUtils.normalizePersian(searchQuery)
+        baseList.filter { food ->
+            val catOk = selectedCategory == "همه" || food.category == selectedCategory
+            val queryOk = normalizedQuery.isEmpty() ||
+                PersianTextUtils.normalizePersian(food.name).contains(normalizedQuery) ||
+                PersianTextUtils.normalizePersian(food.category).contains(normalizedQuery)
+            catOk && queryOk
+        }
+    }
+
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 680.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Header & Utility Actions
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "ثبت غذای ایرانی",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = EmeraldPrimary
+                )
+                Text(
+                    text = "${PersianTextUtils.formatInt(uiState.allFoods.size)} غذا",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = InkMuted
+                )
+            }
+
+            // Meal Selector Bar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                MealType.entries.forEach { meal ->
+                    val active = meal == selectedMeal
+                    Surface(
+                        color = if (active) EmeraldPrimary else PureWhiteSurface,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, if (active) EmeraldPrimary else WarmBorder),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelectMeal(meal) }
+                            .testTag("food_meal_selector_${meal.key}")
+                    ) {
+                        Text(
+                            text = meal.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(vertical = 10.dp)
+                        )
+                    }
+                }
+            }
+
+            // Quick Action Pills: Quick Add, Custom Food, Copy Yesterday
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                UtilityPillButton(
+                    label = "ثبت سریع",
+                    icon = Icons.Rounded.Bolt,
+                    onClick = { showQuickAddDialog = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("food_quick_add_button")
+                )
+                UtilityPillButton(
+                    label = "غذای سفارشی",
+                    icon = Icons.Rounded.Add,
+                    onClick = { showCustomFoodDialog = true },
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .testTag("food_custom_create_button")
+                )
+                UtilityPillButton(
+                    label = "کپی دیروز",
+                    icon = Icons.Rounded.ContentCopy,
+                    onClick = { showCopyDialog = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("food_copy_yesterday_button")
+                )
+            }
+
+            // Search Bar with Persian Normalization
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("جستجوی غذا (مثلاً قورمه‌سبزی، کباب، سنگک...)") },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = EmeraldPrimary) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Rounded.Close, contentDescription = "پاک کردن جستجو")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = EmeraldPrimary,
+                    unfocusedBorderColor = WarmBorder,
+                    focusedContainerColor = PureWhiteSurface,
+                    unfocusedContainerColor = PureWhiteSurface
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("food_search_input")
+            )
+
+            // Sub-tabs: All / Recent / Favorites / My Foods
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                FoodSubTab.entries.forEach { tab ->
+                    val selected = activeSubTab == tab
+                    Surface(
+                        color = if (selected) SaffronContainer else SoftCreamVariant.copy(alpha = 0.7f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, if (selected) SaffronAccent else WarmBorder),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { activeSubTab = tab }
+                    ) {
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) SaffronAccent else MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            // Category Filter Chips
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 2.dp)
+            ) {
+                items(FOOD_CATEGORIES) { category ->
+                    val selected = selectedCategory == category
+                    FilterChip(
+                        selected = selected,
+                        onClick = { selectedCategory = category },
+                        label = {
+                            Text(
+                                text = category,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = EmeraldContainer,
+                            selectedLabelColor = EmeraldPrimary
+                        )
+                    )
+                }
+            }
+
+            // Food List
+            if (filteredFoods.isEmpty()) {
+                SoftCard(modifier = Modifier.padding(top = 8.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.RestaurantMenu,
+                            contentDescription = null,
+                            tint = InkMuted,
+                            modifier = Modifier.size(36.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "غذایی مطابق فیلتر شما یافت نشد",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "می‌توانید عبارت دیگری جستجو کنید یا از «غذای سفارشی» و «ثبت سریع» استفاده کنید.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkMuted,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp)
+                ) {
+                    items(filteredFoods, key = { it.id }) { food ->
+                        val isFav = uiState.favoriteFoodIds.contains(food.id)
+                        val defaultUnit = food.units.firstOrNull { it.label == food.defaultUnit } ?: food.units.first()
+                        val isGramDefault = defaultUnit.label == "گرم"
+                        val displayCals = if (isGramDefault) {
+                            food.per100g.calories.roundToInt()
+                        } else {
+                            ((food.per100g.calories * defaultUnit.grams) / 100.0).roundToInt()
+                        }
+                        val subtitleUnit = if (isGramDefault) {
+                            "${food.category} • هر ۱۰۰ گرم"
+                        } else {
+                            "${food.category} • هر ۱ ${defaultUnit.label} (${PersianTextUtils.formatDecimal(defaultUnit.grams, 0)} گرم)"
+                        }
+
+                        SoftCard(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(22.dp))
+                                .clickable { activeFoodForModal = food }
+                                .testTag("food_item_${food.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = food.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = subtitleUnit,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = InkMuted
+                                    )
+                                }
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(
+                                        color = EmeraldContainer,
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text(
+                                            text = "${PersianTextUtils.formatInt(displayCals)} کالری",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = EmeraldPrimary,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                        )
+                                    }
+
+                                    IconButton(onClick = { onToggleFavorite(food.id) }) {
+                                        Icon(
+                                            imageVector = if (isFav) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                            contentDescription = "علاقه‌مندی",
+                                            tint = if (isFav) SaffronAccent else InkMuted
+                                        )
+                                    }
+
+                                    if (food.isCustom) {
+                                        IconButton(onClick = { onDeleteCustomFood(food.id) }) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.DeleteOutline,
+                                                contentDescription = "حذف غذای سفارشی",
+                                                tint = WarningCrimson
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Food Detail & Unit Quantity Logging ModalBottomSheet
+    activeFoodForModal?.let { food ->
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { activeFoodForModal = null },
+            sheetState = sheetState,
+            containerColor = PureWhiteSurface
+        ) {
+            FoodLogDetailSheetContent(
+                food = food,
+                initialMeal = selectedMeal,
+                isFavorite = uiState.favoriteFoodIds.contains(food.id),
+                onToggleFavorite = { onToggleFavorite(food.id) },
+                onConfirm = { meal, unit, qty ->
+                    onLogFood(food, meal, unit, qty)
+                    activeFoodForModal = null
+                }
+            )
+        }
+    }
+
+    if (showQuickAddDialog) {
+        QuickAddCalorieDialog(
+            initialMeal = selectedMeal,
+            onDismiss = { showQuickAddDialog = false },
+            onConfirm = { title, meal, cals, p, c, f ->
+                onLogQuickAdd(title, meal, cals, p, c, f)
+                showQuickAddDialog = false
+            }
+        )
+    }
+
+    if (showCustomFoodDialog) {
+        CreateCustomFoodDialog(
+            onDismiss = { showCustomFoodDialog = false },
+            onSave = { input ->
+                onSaveCustomFood(input)
+                showCustomFoodDialog = false
+            }
+        )
+    }
+
+    if (showCopyDialog) {
+        AlertDialog(
+            onDismissRequest = { showCopyDialog = false },
+            containerColor = PureWhiteSurface,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("کپی وعده از روز قبل", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "کدام وعده از روز قبل به این روز کپی شود؟",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkMuted
+                    )
+                    MealType.entries.forEach { meal ->
+                        Surface(
+                            color = SoftCreamVariant,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    onCopyFromYesterday(meal)
+                                    showCopyDialog = false
+                                }
+                        ) {
+                            Text(
+                                text = "کپی وعده ${meal.label} دیروز",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    }
+                    Surface(
+                        color = EmeraldContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                onCopyFromYesterday(null)
+                                showCopyDialog = false
+                            }
+                    ) {
+                        Text(
+                            text = "کپی تمام وعده‌های دیروز",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = EmeraldPrimary,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showCopyDialog = false }) {
+                    Text("بستن", color = InkMuted)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun UtilityPillButton(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = PureWhiteSurface,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, WarmBorder),
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun FoodLogDetailSheetContent(
+    food: FoodItem,
+    initialMeal: MealType,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onConfirm: (MealType, FoodUnit, Double) -> Unit
+) {
+    var meal by remember { mutableStateOf(initialMeal) }
+    var selectedUnit by remember {
+        mutableStateOf(food.units.firstOrNull { it.label == food.defaultUnit } ?: food.units.first())
+    }
+    var qtyText by remember { mutableStateOf(if (selectedUnit.label == "گرم") "100" else "1") }
+
+    val qty = (PersianTextUtils.parseDoubleOrNull(qtyText) ?: 0.0).coerceAtLeast(0.0)
+    val totalGrams = selectedUnit.grams * qty
+    val factor = totalGrams / 100.0
+    val previewCals = (food.per100g.calories * factor).roundToInt()
+    val previewP = food.per100g.protein * factor
+    val previewC = food.per100g.carbs * factor
+    val previewF = food.per100g.fat * factor
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(food.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                Text(food.category, style = MaterialTheme.typography.bodySmall, color = InkMuted)
+            }
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    contentDescription = "علاقه‌مندی",
+                    tint = if (isFavorite) SaffronAccent else InkMuted
+                )
+            }
+        }
+
+        // Meal Selection
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            MealType.entries.forEach { m ->
+                val active = meal == m
+                Surface(
+                    color = if (active) EmeraldPrimary else SoftCreamVariant,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { meal = m }
+                ) {
+                    Text(
+                        text = m.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 9.dp)
+                    )
+                }
+            }
+        }
+
+        // Unit Selection
+        Text("انتخاب واحد اندازه‌گیری", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(food.units) { unit ->
+                val active = selectedUnit.label == unit.label
+                FilterChip(
+                    selected = active,
+                    onClick = {
+                        selectedUnit = unit
+                        qtyText = if (unit.label == "گرم") "100" else "1"
+                    },
+                    label = {
+                        Text(
+                            text = if (unit.label == "گرم") "گرم" else "${unit.label} (${PersianTextUtils.formatDecimal(unit.grams, 0)} گرم)"
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = EmeraldContainer,
+                        selectedLabelColor = EmeraldPrimary
+                    )
+                )
+            }
+        }
+
+        // Quantity Stepper + Decimal Input
+        val step = if (selectedUnit.label == "گرم") 25.0 else 0.5
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                color = SoftCreamVariant,
+                shape = CircleShape,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        val next = (qty - step).coerceAtLeast(if (selectedUnit.label == "گرم") 10.0 else 0.5)
+                        qtyText = next.toString().removeSuffix(".0")
+                    }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Remove, contentDescription = "کاهش مقدار")
+                }
+            }
+
+            PersianNumericField(
+                value = qtyText,
+                onValueChange = { qtyText = it },
+                label = "مقدار (${selectedUnit.label})",
+                allowDecimal = true,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("food_sheet_quantity_input")
+            )
+
+            Surface(
+                color = EmeraldPrimary,
+                shape = CircleShape,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        val next = qty + step
+                        qtyText = next.toString().removeSuffix(".0")
+                    }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Add, contentDescription = "افزایش مقدار", tint = PureWhiteSurface)
+                }
+            }
+        }
+
+        // Real-time Macro Preview Card
+        Surface(
+            color = SoftCreamVariant.copy(alpha = 0.7f),
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("پیش‌نمایش تغذیه‌ای (${PersianTextUtils.formatDecimal(totalGrams, 0)} گرم)", style = MaterialTheme.typography.labelMedium, color = InkMuted)
+                    Text(
+                        text = "${PersianTextUtils.formatInt(previewCals)} کیلوکالری",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = EmeraldPrimary
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    PreviewMacroPill("پروتئین", previewP, ProteinColor)
+                    PreviewMacroPill("کربوهیدرات", previewC, CarbsColor)
+                    PreviewMacroPill("چربی", previewF, FatColor)
+                }
+
+                val previewSugar = food.per100g.sugar * factor
+                val previewSalt = food.per100g.salt * factor
+                val previewTrans = food.per100g.transFat * factor
+                if (food.per100g.sugar > 0.0 || food.per100g.salt > 0.0 || food.per100g.transFat > 0.0) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        if (food.per100g.sugar > 0.0) {
+                            PreviewMacroPill("قند", previewSugar, SaffronAccent)
+                        }
+                        if (food.per100g.salt > 0.0) {
+                            PreviewMacroPill("نمک", previewSalt, InkMuted)
+                        }
+                        if (food.per100g.transFat > 0.0) {
+                            PreviewMacroPill("چربی ترانس", previewTrans, WarningCrimson)
+                        }
+                    }
+                }
+            }
+        }
+
+        Button(
+            onClick = { if (qty > 0.0) onConfirm(meal, selectedUnit, qty) },
+            enabled = qty > 0.0,
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .testTag("food_sheet_confirm_button")
+        ) {
+            Text(
+                text = "ثبت در ${meal.label}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun PreviewMacroPill(label: String, grams: Double, color: androidx.compose.ui.graphics.Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = "${PersianTextUtils.formatDecimal(grams, 1)} گرم",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = color
+        )
+        Text(label, style = MaterialTheme.typography.labelSmall, color = InkMuted)
+    }
+}
+
+@Composable
+private fun QuickAddCalorieDialog(
+    initialMeal: MealType,
+    onDismiss: () -> Unit,
+    onConfirm: (String, MealType, Int, Double, Double, Double) -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var caloriesText by remember { mutableStateOf("") }
+    var proteinText by remember { mutableStateOf("") }
+    var carbsText by remember { mutableStateOf("") }
+    var fatText by remember { mutableStateOf("") }
+    var meal by remember { mutableStateOf(initialMeal) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = PureWhiteSurface,
+        shape = RoundedCornerShape(22.dp),
+        title = { Text("ثبت سریع کالری", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "مناسب برای خوراکی‌های بسته‌بندی‌شده یا ثبت مستقیم عدد کالری",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkMuted
+                )
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("عنوان (مثلاً بیسکویت ساقه‌طلایی)") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                PersianNumericField(
+                    value = caloriesText,
+                    onValueChange = { caloriesText = it },
+                    label = "مقدار کالری *",
+                    suffix = "کالری",
+                    allowDecimal = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PersianNumericField(
+                        value = proteinText,
+                        onValueChange = { proteinText = it },
+                        label = "پروتئین",
+                        allowDecimal = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PersianNumericField(
+                        value = carbsText,
+                        onValueChange = { carbsText = it },
+                        label = "کربو",
+                        allowDecimal = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PersianNumericField(
+                        value = fatText,
+                        onValueChange = { fatText = it },
+                        label = "چربی",
+                        allowDecimal = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MealType.entries.forEach { m ->
+                        val active = meal == m
+                        Surface(
+                            color = if (active) EmeraldPrimary else SoftCreamVariant,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { meal = m }
+                        ) {
+                            Text(
+                                text = m.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val cal = PersianTextUtils.parseIntOrNull(caloriesText) ?: 0
+                    if (cal > 0) {
+                        onConfirm(
+                            title,
+                            meal,
+                            cal,
+                            PersianTextUtils.parseDoubleOrNull(proteinText) ?: 0.0,
+                            PersianTextUtils.parseDoubleOrNull(carbsText) ?: 0.0,
+                            PersianTextUtils.parseDoubleOrNull(fatText) ?: 0.0
+                        )
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+            ) {
+                Text("ثبت کالری")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("انصراف", color = InkMuted) }
+        }
+    )
+}
+
+@Composable
+private fun CreateCustomFoodDialog(
+    onDismiss: () -> Unit,
+    onSave: (CustomFoodInput) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("دسر و شیرینی") }
+    var caloriesPer100g by remember { mutableStateOf("") }
+    var proteinPer100g by remember { mutableStateOf("") }
+    var carbsPer100g by remember { mutableStateOf("") }
+    var fatPer100g by remember { mutableStateOf("") }
+    var sugarPer100g by remember { mutableStateOf("") }
+    var saltPer100g by remember { mutableStateOf("") }
+    var transFatPer100g by remember { mutableStateOf("") }
+    var customUnitLabel by remember { mutableStateOf("") }
+    var customUnitGrams by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = PureWhiteSurface,
+        shape = RoundedCornerShape(22.dp),
+        title = {
+            Column {
+                Text("افزودن ماده غذایی جدید", fontWeight = FontWeight.Bold)
+                Text(
+                    text = "مقادیر روی جدول ارزش غذایی (در ۱۰۰ گرم) را وارد کنید",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkMuted
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("نام ماده غذایی * (مثلاً بیسکویت ساقه‌طلایی)") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("custom_food_name_input")
+                )
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(FOOD_CATEGORIES.drop(1)) { cat ->
+                        FilterChip(
+                            selected = category == cat,
+                            onClick = { category = cat },
+                            label = { Text(cat, style = MaterialTheme.typography.labelSmall) }
+                        )
+                    }
+                }
+
+                PersianNumericField(
+                    value = caloriesPer100g,
+                    onValueChange = { caloriesPer100g = it },
+                    label = "کالری در ۱۰۰ گرم *",
+                    suffix = "کالری",
+                    allowDecimal = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("custom_food_calories_input")
+                )
+
+                Text(
+                    text = "ارزش‌های غذایی اختیاری در ۱۰۰ گرم (در صورت خالی بودن صفر ثبت می‌شود):",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkMuted,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PersianNumericField(
+                        value = proteinPer100g,
+                        onValueChange = { proteinPer100g = it },
+                        label = "پروتئین (گ)",
+                        allowDecimal = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PersianNumericField(
+                        value = carbsPer100g,
+                        onValueChange = { carbsPer100g = it },
+                        label = "کربو (گ)",
+                        allowDecimal = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PersianNumericField(
+                        value = fatPer100g,
+                        onValueChange = { fatPer100g = it },
+                        label = "چربی (گ)",
+                        allowDecimal = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PersianNumericField(
+                        value = sugarPer100g,
+                        onValueChange = { sugarPer100g = it },
+                        label = "قند (گ)",
+                        allowDecimal = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PersianNumericField(
+                        value = saltPer100g,
+                        onValueChange = { saltPer100g = it },
+                        label = "نمک (گ)",
+                        allowDecimal = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PersianNumericField(
+                        value = transFatPer100g,
+                        onValueChange = { transFatPer100g = it },
+                        label = "ترانس (گ)",
+                        allowDecimal = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Text(
+                    text = "واحد مصرف دلخواه (اختیاری — پیش‌فرض: گرم):",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkMuted,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = customUnitLabel,
+                        onValueChange = { customUnitLabel = it },
+                        label = { Text("واحد (عدد/بسته)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    PersianNumericField(
+                        value = customUnitGrams,
+                        onValueChange = { customUnitGrams = it },
+                        label = "وزن ۱ واحد (گ)",
+                        allowDecimal = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val calVal = PersianTextUtils.parseDoubleOrNull(caloriesPer100g) ?: 0.0
+                    if (name.isNotBlank() && calVal > 0.0) {
+                        onSave(
+                            CustomFoodInput(
+                                name = name,
+                                category = category,
+                                caloriesPer100g = calVal,
+                                proteinPer100g = PersianTextUtils.parseDoubleOrNull(proteinPer100g) ?: 0.0,
+                                carbsPer100g = PersianTextUtils.parseDoubleOrNull(carbsPer100g) ?: 0.0,
+                                fatPer100g = PersianTextUtils.parseDoubleOrNull(fatPer100g) ?: 0.0,
+                                sugarPer100g = PersianTextUtils.parseDoubleOrNull(sugarPer100g) ?: 0.0,
+                                saltPer100g = PersianTextUtils.parseDoubleOrNull(saltPer100g) ?: 0.0,
+                                transFatPer100g = PersianTextUtils.parseDoubleOrNull(transFatPer100g) ?: 0.0,
+                                customUnitLabel = customUnitLabel,
+                                customUnitGrams = PersianTextUtils.parseDoubleOrNull(customUnitGrams) ?: 0.0
+                            )
+                        )
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                modifier = Modifier.testTag("custom_food_save_button")
+            ) {
+                Text("ذخیره دائمی")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("انصراف", color = InkMuted) }
+        }
+    )
+}

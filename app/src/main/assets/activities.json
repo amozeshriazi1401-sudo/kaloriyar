@@ -1,0 +1,170 @@
+[
+  {
+    "id": "walking-slow",
+    "name": "پیاده‌روی آرام",
+    "category": "روزمره و پیاده‌روی",
+    "met": 3.0,
+    "description": "سرعت حدود ۴ کیلومتر در ساعت"
+  },
+  {
+    "id": "walking-brisk",
+    "name": "پیاده‌روی تند",
+    "category": "روزمره و پیاده‌روی",
+    "met": 4.8,
+    "description": "سرعت حدود ۶ کیلومتر در ساعت"
+  },
+  {
+    "id": "jogging",
+    "name": "دویدن آرام (جاگینگ)",
+    "category": "هوازی",
+    "met": 7.5,
+    "description": "سرعت ملایم حدود ۸ کیلومتر در ساعت"
+  },
+  {
+    "id": "running-fast",
+    "name": "دویدن سریع",
+    "category": "هوازی",
+    "met": 10.5,
+    "description": "سرعت بالا بیش از ۱۰ کیلومتر در ساعت"
+  },
+  {
+    "id": "cycling-moderate",
+    "name": "دوچرخه‌سواری تفریحی",
+    "category": "هوازی",
+    "met": 6.0,
+    "description": "دوچرخه‌سواری با سرعت متوسط در شهر یا پارک"
+  },
+  {
+    "id": "cycling-vigorous",
+    "name": "دوچرخه‌سواری سریع / اسپینینگ",
+    "category": "هوازی",
+    "met": 9.5,
+    "description": "دوچرخه‌سواری پرتحرک یا کلاس اسپینینگ"
+  },
+  {
+    "id": "swimming",
+    "name": "شنا",
+    "category": "هوازی",
+    "met": 7.0,
+    "description": "شنای قورباغه یا کرال با سرعت متوسط"
+  },
+  {
+    "id": "weightlifting",
+    "name": "بدنسازی و تمرین با وزنه",
+    "category": "قدرتی",
+    "met": 5.0,
+    "description": "تمرین مقاومتی در باشگاه یا منزل"
+  },
+  {
+    "id": "bodyweight-hiit",
+    "name": "تمرینات اینتروال (HIIT) / کراس‌فیت",
+    "category": "قدرتی",
+    "met": 8.5,
+    "description": "تمرینات پرفشار با وزن بدن"
+  },
+  {
+    "id": "football-futsal",
+    "name": "فوتبال / فوتسال",
+    "category": "ورزش‌های گروهی",
+    "met": 8.0,
+    "description": "بازی فوتبال یا فوتسال سالنی"
+  },
+  {
+    "id": "volleyball",
+    "name": "والیبال",
+    "category": "ورزش‌های گروهی",
+    "met": 4.5,
+    "description": "والیبال تفریحی یا سالنی"
+  },
+  {
+    "id": "basketball",
+    "name": "بسکتبال",
+    "category": "ورزش‌های گروهی",
+    "met": 6.5,
+    "description": "بازی بسکتبال با شدت متوسط"
+  },
+  {
+    "id": "hiking-mountain",
+    "name": "کوهنوردی و کوه‌پیمایی",
+    "category": "طبیعت‌گردی",
+    "met": 7.3,
+    "description": "صعود در مسیرهای کوهستانی با شیب"
+  },
+  {
+    "id": "jump-rope",
+    "name": "طناب زدن",
+    "category": "هوازی",
+    "met": 11.0,
+    "description": "طناب زدن با ریتم متوسط تا تند"
+  },
+  {
+    "id": "yoga",
+    "name": "یوگا",
+    "category": "انعطاف و آرامش",
+    "met": 3.0,
+    "description": "حرکات یوگا، تنفس و تعادل"
+  },
+  {
+    "id": "pilates",
+    "name": "پیلاتس",
+    "category": "انعطاف و آرامش",
+    "met": 3.8,
+    "description": "تمرینات تقویتی میان‌تنه و پیلاتس"
+  },
+  {
+    "id": "aerobics-dance",
+    "name": "ایروبیک و زومبا",
+    "category": "هوازی",
+    "met": 6.8,
+    "description": "ورزش موزون هوازی"
+  },
+  {
+    "id": "badminton",
+    "name": "بدمینتون",
+    "category": "ورزش‌های راکتی",
+    "met": 5.5,
+    "description": "بازی بدمینتون دو نفره"
+  },
+  {
+    "id": "table-tennis",
+    "name": "تنیس روی میز (پینگ‌پنگ)",
+    "category": "ورزش‌های راکتی",
+    "met": 4.0,
+    "description": "بازی پینگ‌پنگ با سرعت معمولی"
+  },
+  {
+    "id": "stair-climbing",
+    "name": "بالا رفتن از پله",
+    "category": "روزمره و پیاده‌روی",
+    "met": 8.0,
+    "description": "پله‌نوردی پیوسته"
+  },
+  {
+    "id": "house-cleaning",
+    "name": "کارهای منزل و نظافت",
+    "category": "روزمره و پیاده‌روی",
+    "met": 3.3,
+    "description": "جارو کشیدن، گردگیری و مرتب‌سازی خانه"
+  },
+  {
+    "id": "gardening",
+    "name": "باغبانی و آبیاری",
+    "category": "روزمره و پیاده‌روی",
+    "met": 3.8,
+    "description": "رسیدگی به باغچه و گلدان‌ها"
+  },
+  {
+    "id": "cooking-standing",
+    "name": "آشپزی و ایستادن در آشپزخانه",
+    "category": "روزمره و پیاده‌روی",
+    "met": 2.3,
+    "description": "آماده‌سازی غذا و شستشوی ظروف"
+  },
+  {
+    "id": "stretching",
+    "name": "حرکات کششی و نرمش صبحگاهی",
+    "category": "انعطاف و آرامش",
+    "met": 2.5,
+    "description": "نرمش سبک و کشش عضلات"
+  }
+]

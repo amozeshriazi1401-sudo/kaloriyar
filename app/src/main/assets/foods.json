@@ -1,0 +1,1338 @@
+[
+  {
+    "id": "white-rice-cooked",
+    "name": "برنج سفید پخته (چلو ساده)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 130, "protein": 2.7, "carbs": 28.2, "fat": 0.3 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 110 },
+      { "label": "قاشق غذاخوری", "grams": 18 },
+      { "label": "پرس کامل", "grams": 280 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "white-rice-oiled",
+    "name": "برنج سفید پخته با روغن (مجلسی)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 158, "protein": 2.6, "carbs": 27.5, "fat": 4.2 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 115 },
+      { "label": "قاشق غذاخوری", "grams": 18 },
+      { "label": "پرس کامل", "grams": 300 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "tahdig-rice",
+    "name": "ته‌دیگ برنجی (زعفرانی)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 265, "protein": 3.5, "carbs": 38.0, "fat": 11.0 },
+    "defaultUnit": "تکه متوسط",
+    "units": [
+      { "label": "تکه متوسط", "grams": 45 },
+      { "label": "تکه کوچک", "grams": 25 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "chelo-kabab-koobideh",
+    "name": "چلوکباب کوبیده (کامل با برنج و گوجه)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 188, "protein": 9.8, "carbs": 18.5, "fat": 8.4 },
+    "defaultUnit": "پرس (۲ سیخ)",
+    "units": [
+      { "label": "پرس (۲ سیخ)", "grams": 480 },
+      { "label": "پرس (۱ سیخ)", "grams": 360 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kabab-koobideh",
+    "name": "کباب کوبیده (بدون برنج)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 255, "protein": 17.5, "carbs": 2.5, "fat": 19.5 },
+    "defaultUnit": "سیخ",
+    "units": [
+      { "label": "سیخ", "grams": 100 },
+      { "label": "سیخ بزرگ رستورانی", "grams": 130 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "joojeh-kabab",
+    "name": "جوجه‌کباب زعفرانی (بدون برنج)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 172, "protein": 24.5, "carbs": 1.2, "fat": 7.5 },
+    "defaultUnit": "سیخ",
+    "units": [
+      { "label": "سیخ", "grams": 180 },
+      { "label": "تکه", "grams": 30 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "chelo-joojeh",
+    "name": "چلو جوجه‌کباب کامل",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 162, "protein": 12.2, "carbs": 18.0, "fat": 4.5 },
+    "defaultUnit": "پرس",
+    "units": [
+      { "label": "پرس", "grams": 450 },
+      { "label": "نیم‌پرس", "grams": 225 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kabab-barg",
+    "name": "کباب برگ راسته گوسفندی (بدون برنج)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 215, "protein": 26.0, "carbs": 0.8, "fat": 12.0 },
+    "defaultUnit": "سیخ",
+    "units": [
+      { "label": "سیخ", "grams": 160 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kabab-chenjeh",
+    "name": "کباب چنجه (بدون برنج)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 225, "protein": 24.5, "carbs": 1.0, "fat": 13.5 },
+    "defaultUnit": "سیخ",
+    "units": [
+      { "label": "سیخ", "grams": 160 },
+      { "label": "تکه", "grams": 25 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "zereshk-polo-ba-morgh",
+    "name": "زرشک‌پلو با مرغ (کامل)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 168, "protein": 11.4, "carbs": 19.2, "fat": 5.2 },
+    "defaultUnit": "پرس",
+    "units": [
+      { "label": "پرس", "grams": 420 },
+      { "label": "نیم‌پرس", "grams": 210 },
+      { "label": "کفگیر (فقط زرشک‌پلو)", "grams": 115 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "morgh-abpaz-sorkh",
+    "name": "ران یا سینه مرغ پخته با سس زعفرانی",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 185, "protein": 23.0, "carbs": 2.0, "fat": 9.5 },
+    "defaultUnit": "تکه (ران متوسط)",
+    "units": [
+      { "label": "تکه (ران متوسط)", "grams": 160 },
+      { "label": "تکه (نصف سینه)", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "adas-polo",
+    "name": "عدس‌پلو با کشمش و گوشت چرخ‌کرده",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 164, "protein": 6.8, "carbs": 24.5, "fat": 4.4 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "پرس", "grams": 320 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "loobia-polo",
+    "name": "لوبیاپلو با گوشت",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 162, "protein": 6.5, "carbs": 23.0, "fat": 4.8 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "پرس", "grams": 320 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "baghali-polo-mahiche",
+    "name": "باقالی‌پلو با ماهیچه",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 176, "protein": 11.8, "carbs": 18.0, "fat": 6.4 },
+    "defaultUnit": "پرس",
+    "units": [
+      { "label": "پرس", "grams": 450 },
+      { "label": "نیم‌پرس", "grams": 225 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "baghali-polo-plain",
+    "name": "باقالی‌پلو (بدون گوشت)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 148, "protein": 4.2, "carbs": 26.0, "fat": 3.0 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 115 },
+      { "label": "قاشق غذاخوری", "grams": 18 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "sabzi-polo-ba-mahi",
+    "name": "سبزی‌پلو با ماهی سرخ‌شده",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 170, "protein": 12.0, "carbs": 18.5, "fat": 5.5 },
+    "defaultUnit": "پرس",
+    "units": [
+      { "label": "پرس", "grams": 400 },
+      { "label": "کفگیر (فقط سبزی‌پلو)", "grams": 115 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "mahi-sorkh",
+    "name": "ماهی قزل‌آلا سرخ‌شده یا گریل",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 195, "protein": 22.0, "carbs": 1.5, "fat": 11.2 },
+    "defaultUnit": "تکه متوسط",
+    "units": [
+      { "label": "تکه متوسط", "grams": 150 },
+      { "label": "عدد کامل", "grams": 260 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "estanboli-polo",
+    "name": "استانبولی‌پلو (دمپخت گوجه‌فرنگی)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 154, "protein": 4.8, "carbs": 24.0, "fat": 4.2 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "پرس", "grams": 320 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "mash-polo",
+    "name": "ماش‌پلو",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 145, "protein": 5.5, "carbs": 25.0, "fat": 2.6 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "پرس", "grams": 300 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "tahchin-morgh",
+    "name": "ته‌چین مرغ زعفرانی",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 192, "protein": 10.5, "carbs": 21.5, "fat": 7.2 },
+    "defaultUnit": "برش متوسط",
+    "units": [
+      { "label": "برش متوسط", "grams": 220 },
+      { "label": "پرس رستورانی", "grams": 350 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "makaroni-irani",
+    "name": "ماکارونی ایرانی (دم‌کشیده با گوشت)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 175, "protein": 7.2, "carbs": 24.5, "fat": 5.4 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 120 },
+      { "label": "پرس", "grams": 320 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kuku-sabzi",
+    "name": "کوکو سبزی",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 205, "protein": 8.5, "carbs": 7.0, "fat": 16.0 },
+    "defaultUnit": "برش متوسط",
+    "units": [
+      { "label": "برش متوسط", "grams": 85 },
+      { "label": "برش کوچک", "grams": 55 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kuku-sibzamini",
+    "name": "کوکو سیب‌زمینی",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 218, "protein": 5.5, "carbs": 21.0, "fat": 12.5 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 70 },
+      { "label": "عدد کوچک", "grams": 45 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kotlet-goosht",
+    "name": "کتلت گوشت و سیب‌زمینی",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 245, "protein": 13.0, "carbs": 14.5, "fat": 15.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 65 },
+      { "label": "عدد بزرگ", "grams": 90 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "shami-kabab",
+    "name": "شامی کباب",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 235, "protein": 15.0, "carbs": 12.0, "fat": 14.0 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 70 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "mirza-ghasemi",
+    "name": "میرزاقاسمی",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 142, "protein": 4.8, "carbs": 7.5, "fat": 10.5 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 25 },
+      { "label": "کاسه متوسط", "grams": 200 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kashk-bademjan",
+    "name": "کشک بادمجان",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 168, "protein": 6.2, "carbs": 8.0, "fat": 12.5 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 25 },
+      { "label": "کاسه متوسط", "grams": 200 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "salad-olivieh",
+    "name": "سالاد الویه خانگی",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 215, "protein": 8.5, "carbs": 14.0, "fat": 14.0 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 25 },
+      { "label": "پرس (یک بشقاب کوچک)", "grams": 180 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "chicken-sandwich",
+    "name": "ساندویچ مرغ خانگی (با نان باگت)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 212, "protein": 14.5, "carbs": 23.0, "fat": 6.8 },
+    "defaultUnit": "عدد کامل",
+    "units": [
+      { "label": "عدد کامل", "grams": 240 },
+      { "label": "نصف ساندویچ", "grams": 120 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "ghormeh-sabzi-stew",
+    "name": "خورشت قورمه‌سبزی (بدون برنج)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 145, "protein": 7.5, "carbs": 6.0, "fat": 10.0 },
+    "defaultUnit": "ملاقه",
+    "units": [
+      { "label": "ملاقه", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "کاسه متوسط", "grams": 250 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "gheymeh-sibzamini",
+    "name": "خورشت قیمه سیب‌زمینی (بدون برنج)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 152, "protein": 8.0, "carbs": 11.5, "fat": 8.2 },
+    "defaultUnit": "ملاقه",
+    "units": [
+      { "label": "ملاقه", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "کاسه متوسط", "grams": 250 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "gheymeh-bademjan",
+    "name": "خورشت قیمه بادمجان (بدون برنج)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 158, "protein": 7.5, "carbs": 9.8, "fat": 9.8 },
+    "defaultUnit": "ملاقه",
+    "units": [
+      { "label": "ملاقه", "grams": 125 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "کاسه متوسط", "grams": 250 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fesenjan-stew",
+    "name": "خورشت فسنجان با مرغ (بدون برنج)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 225, "protein": 9.2, "carbs": 10.5, "fat": 16.5 },
+    "defaultUnit": "ملاقه",
+    "units": [
+      { "label": "ملاقه", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 22 },
+      { "label": "کاسه متوسط", "grams": 240 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "karafs-stew",
+    "name": "خورشت کرفس (بدون برنج)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 125, "protein": 7.2, "carbs": 5.2, "fat": 8.2 },
+    "defaultUnit": "ملاقه",
+    "units": [
+      { "label": "ملاقه", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "کاسه متوسط", "grams": 240 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "bademjan-stew",
+    "name": "خورشت بادمجان (بدون برنج)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 148, "protein": 6.8, "carbs": 7.5, "fat": 10.2 },
+    "defaultUnit": "ملاقه",
+    "units": [
+      { "label": "ملاقه", "grams": 125 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "کاسه متوسط", "grams": 240 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "aloo-esfenaj-stew",
+    "name": "خورشت آلو اسفناج (بدون برنج)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 136, "protein": 7.5, "carbs": 10.8, "fat": 7.0 },
+    "defaultUnit": "ملاقه",
+    "units": [
+      { "label": "ملاقه", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "کاسه متوسط", "grams": 240 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "bamieh-stew",
+    "name": "خورشت بامیه (بدون برنج)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 118, "protein": 6.8, "carbs": 7.2, "fat": 6.8 },
+    "defaultUnit": "ملاقه",
+    "units": [
+      { "label": "ملاقه", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "کاسه متوسط", "grams": 240 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kadoo-stew",
+    "name": "خورشت کدو (بدون برنج)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 115, "protein": 6.5, "carbs": 7.0, "fat": 6.6 },
+    "defaultUnit": "ملاقه",
+    "units": [
+      { "label": "ملاقه", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "کاسه متوسط", "grams": 240 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "gharch-stew",
+    "name": "خورشت قارچ با مرغ (بدون برنج)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 128, "protein": 9.8, "carbs": 5.5, "fat": 7.4 },
+    "defaultUnit": "ملاقه",
+    "units": [
+      { "label": "ملاقه", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "کاسه متوسط", "grams": 240 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "abgoosht-dizi",
+    "name": "آبگوشت و دیزی (گوشت‌کوبیده و آبگوشت، بدون نان)",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 146, "protein": 8.4, "carbs": 10.5, "fat": 7.8 },
+    "defaultUnit": "پرس (یک دیزی کامل)",
+    "units": [
+      { "label": "پرس (یک دیزی کامل)", "grams": 450 },
+      { "label": "کاسه متوسط", "grams": 250 },
+      { "label": "ملاقه", "grams": 120 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "abgoosht-tarid",
+    "name": "دیزی کامل با ترید نان سنگک",
+    "category": "خورشت‌ها",
+    "per100g": { "calories": 172, "protein": 8.6, "carbs": 19.5, "fat": 6.6 },
+    "defaultUnit": "پرس کامل",
+    "units": [
+      { "label": "پرس کامل", "grams": 540 },
+      { "label": "نیم‌پرس", "grams": 270 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "ash-reshteh",
+    "name": "آش رشته (با کشک و پیازداغ)",
+    "category": "آش و سوپ",
+    "per100g": { "calories": 118, "protein": 4.8, "carbs": 16.5, "fat": 3.6 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 280 },
+      { "label": "ملاقه", "grams": 110 },
+      { "label": "کاسه بزرگ", "grams": 400 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "ash-doogh",
+    "name": "آش دوغ اردبیلی",
+    "category": "آش و سوپ",
+    "per100g": { "calories": 78, "protein": 3.5, "carbs": 10.5, "fat": 2.2 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 280 },
+      { "label": "ملاقه", "grams": 110 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "ash-jow",
+    "name": "آش جو",
+    "category": "آش و سوپ",
+    "per100g": { "calories": 95, "protein": 4.2, "carbs": 14.5, "fat": 2.2 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 280 },
+      { "label": "ملاقه", "grams": 110 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "ash-shole-ghalamkar",
+    "name": "آش شله‌قلمکار",
+    "category": "آش و سوپ",
+    "per100g": { "calories": 135, "protein": 7.0, "carbs": 16.0, "fat": 4.8 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 280 },
+      { "label": "ملاقه", "grams": 110 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "haleem-gandom",
+    "name": "حلیم گندم و گوشت (با شکر و دارچین و روغن)",
+    "category": "آش و سوپ",
+    "per100g": { "calories": 148, "protein": 6.5, "carbs": 19.5, "fat": 4.8 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 280 },
+      { "label": "قاشق غذاخوری", "grams": 22 },
+      { "label": "کاسه بزرگ", "grams": 400 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kalle-pache",
+    "name": "کله‌پاچه (مخلوط گوشت و آبگوشت، بدون نان)",
+    "category": "آش و سوپ",
+    "per100g": { "calories": 215, "protein": 16.5, "carbs": 1.0, "fat": 16.0 },
+    "defaultUnit": "پرس متوسط",
+    "units": [
+      { "label": "پرس متوسط", "grams": 320 },
+      { "label": "کاسه کوچک", "grams": 200 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "adasi",
+    "name": "عدسی گرم",
+    "category": "آش و سوپ",
+    "per100g": { "calories": 105, "protein": 6.8, "carbs": 15.2, "fat": 1.8 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 250 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "khorak-loobia",
+    "name": "خوراک لوبیا چیتی",
+    "category": "آش و سوپ",
+    "per100g": { "calories": 122, "protein": 6.5, "carbs": 17.5, "fat": 2.8 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 250 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "soup-jow",
+    "name": "سوپ جو با مرغ و هویج",
+    "category": "آش و سوپ",
+    "per100g": { "calories": 72, "protein": 4.0, "carbs": 10.2, "fat": 1.6 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 250 },
+      { "label": "ملاقه", "grams": 100 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "soup-vermicelli",
+    "name": "سوپ ورمیشل (رشته فرنگی)",
+    "category": "آش و سوپ",
+    "per100g": { "calories": 65, "protein": 3.2, "carbs": 10.0, "fat": 1.4 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 250 },
+      { "label": "ملاقه", "grams": 100 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "omelet-tomato",
+    "name": "املت گوجه‌فرنگی ایرانی",
+    "category": "صبحانه",
+    "per100g": { "calories": 148, "protein": 7.5, "carbs": 4.2, "fat": 11.2 },
+    "defaultUnit": "پرس (۲ تخم‌مرغ)",
+    "units": [
+      { "label": "پرس (۲ تخم‌مرغ)", "grams": 220 },
+      { "label": "قاشق غذاخوری", "grams": 25 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nimroo",
+    "name": "نیمرو (تخم‌مرغ سرخ‌شده با روغن)",
+    "category": "صبحانه",
+    "per100g": { "calories": 196, "protein": 13.6, "carbs": 0.8, "fat": 15.2 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 55 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "boiled-egg",
+    "name": "تخم‌مرغ آب‌پز",
+    "category": "صبحانه",
+    "per100g": { "calories": 155, "protein": 12.6, "carbs": 1.1, "fat": 10.6 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 50 },
+      { "label": "سفیده (۱ عدد)", "grams": 33 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nargesi-esfenaj",
+    "name": "نرگسی اسفناج",
+    "category": "صبحانه",
+    "per100g": { "calories": 138, "protein": 7.8, "carbs": 4.0, "fat": 10.2 },
+    "defaultUnit": "پرس",
+    "units": [
+      { "label": "پرس", "grams": 220 },
+      { "label": "قاشق غذاخوری", "grams": 25 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "walnut",
+    "name": "مغز گردو",
+    "category": "صبحانه",
+    "per100g": { "calories": 654, "protein": 15.2, "carbs": 13.7, "fat": 65.2 },
+    "defaultUnit": "عدد کامل",
+    "units": [
+      { "label": "عدد کامل", "grams": 5 },
+      { "label": "نیمه گردو", "grams": 2.5 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "butter",
+    "name": "کره پاستوریزه",
+    "category": "صبحانه",
+    "per100g": { "calories": 717, "protein": 0.9, "carbs": 0.1, "fat": 81.1 },
+    "defaultUnit": "قاشق چای‌خوری",
+    "units": [
+      { "label": "قاشق چای‌خوری", "grams": 5 },
+      { "label": "بسته کوچک ۱۰ گرمی", "grams": 10 },
+      { "label": "قاشق غذاخوری", "grams": 14 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "honey",
+    "name": "عسل طبیعی",
+    "category": "صبحانه",
+    "per100g": { "calories": 304, "protein": 0.3, "carbs": 82.4, "fat": 0.0 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 21 },
+      { "label": "قاشق چای‌خوری", "grams": 7 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "jam-fruit",
+    "name": "مربای میوه (هویج، آلبالو، توت‌فرنگی)",
+    "category": "صبحانه",
+    "per100g": { "calories": 278, "protein": 0.4, "carbs": 69.0, "fat": 0.1 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "قاشق چای‌خوری", "grams": 7 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "khameh-sobhane",
+    "name": "خامه صبحانه",
+    "category": "صبحانه",
+    "per100g": { "calories": 292, "protein": 2.4, "carbs": 3.2, "fat": 30.0 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 15 },
+      { "label": "قاشق چای‌خوری", "grams": 5 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "ardeh-shireh",
+    "name": "ارده و شیره انگور",
+    "category": "صبحانه",
+    "per100g": { "calories": 445, "protein": 9.5, "carbs": 44.0, "fat": 26.5 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "قاشق چای‌خوری", "grams": 7 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-sangak",
+    "name": "نان سنگک سبوس‌دار",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 258, "protein": 8.8, "carbs": 52.0, "fat": 1.4 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 30 },
+      { "label": "یک عدد کامل", "grams": 450 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-barbari",
+    "name": "نان بربری",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 265, "protein": 8.4, "carbs": 54.5, "fat": 1.2 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 32 },
+      { "label": "یک عدد کامل", "grams": 420 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-lavash",
+    "name": "نان لواش",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 275, "protein": 8.5, "carbs": 56.5, "fat": 1.1 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 15 },
+      { "label": "یک عدد کامل", "grams": 95 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-taftoon",
+    "name": "نان تافتون",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 268, "protein": 8.6, "carbs": 55.0, "fat": 1.2 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 22 },
+      { "label": "یک عدد کامل", "grams": 160 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-toast",
+    "name": "نان تست (سفید یا سبوس‌دار)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 262, "protein": 9.0, "carbs": 49.0, "fat": 3.2 },
+    "defaultUnit": "برش",
+    "units": [
+      { "label": "برش", "grams": 28 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "white-cheese",
+    "name": "پنیر سفید ایرانی (فیتا / لیقوان)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 264, "protein": 14.2, "carbs": 4.1, "fat": 21.3 },
+    "defaultUnit": "قوطی کبریت",
+    "units": [
+      { "label": "قوطی کبریت", "grams": 30 },
+      { "label": "نصف قوطی کبریت", "grams": 15 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "yogurt-lowfat",
+    "name": "ماست کم‌چرب (۱.۵٪)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 58, "protein": 4.2, "carbs": 5.5, "fat": 1.6 },
+    "defaultUnit": "کاسه کوچک",
+    "units": [
+      { "label": "کاسه کوچک", "grams": 150 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "لیوان", "grams": 240 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "yogurt-fullfat",
+    "name": "ماست پرچرب (سنتی)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 82, "protein": 3.8, "carbs": 4.8, "fat": 5.0 },
+    "defaultUnit": "کاسه کوچک",
+    "units": [
+      { "label": "کاسه کوچک", "grams": 150 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "yogurt-strained",
+    "name": "ماست چکیده (موسیر یا ساده)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 115, "protein": 8.5, "carbs": 4.5, "fat": 7.0 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 25 },
+      { "label": "کاسه کوچک", "grams": 120 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "milk-lowfat",
+    "name": "شیر کم‌چرب",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 46, "protein": 3.4, "carbs": 4.9, "fat": 1.5 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 240 },
+      { "label": "نصف لیوان", "grams": 120 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "sholezard",
+    "name": "شله‌زرد زعفرانی",
+    "category": "دسر و شیرینی",
+    "per100g": { "calories": 158, "protein": 1.8, "carbs": 33.5, "fat": 2.0 },
+    "defaultUnit": "کاسه کوچک",
+    "units": [
+      { "label": "کاسه کوچک", "grams": 150 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fereni",
+    "name": "فرنی",
+    "category": "دسر و شیرینی",
+    "per100g": { "calories": 124, "protein": 3.0, "carbs": 21.5, "fat": 2.8 },
+    "defaultUnit": "کاسه کوچک",
+    "units": [
+      { "label": "کاسه کوچک", "grams": 150 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "shir-berenj",
+    "name": "شیربرنج (بدون شیره یا شکر اضافه)",
+    "category": "دسر و شیرینی",
+    "per100g": { "calories": 112, "protein": 3.4, "carbs": 19.5, "fat": 2.2 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 200 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "halva-irani",
+    "name": "حلوای آرد گندم زعفرانی",
+    "category": "دسر و شیرینی",
+    "per100g": { "calories": 385, "protein": 4.2, "carbs": 52.0, "fat": 18.0 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 22 },
+      { "label": "بشقاب کوچک", "grams": 80 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "khagineh",
+    "name": "خاگینه (قیقناخ با شیره)",
+    "category": "دسر و شیرینی",
+    "per100g": { "calories": 295, "protein": 6.8, "carbs": 35.0, "fat": 14.5 },
+    "defaultUnit": "برش متوسط",
+    "units": [
+      { "label": "برش متوسط", "grams": 70 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "zoolbia",
+    "name": "زولبیا",
+    "category": "دسر و شیرینی",
+    "per100g": { "calories": 420, "protein": 2.5, "carbs": 68.0, "fat": 15.5 },
+    "defaultUnit": "تکه متوسط",
+    "units": [
+      { "label": "تکه متوسط", "grams": 35 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "bamieh-sweet",
+    "name": "بامیه (شیرینی)",
+    "category": "دسر و شیرینی",
+    "per100g": { "calories": 410, "protein": 3.0, "carbs": 64.0, "fat": 16.0 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 22 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "sohan",
+    "name": "سوهان قم",
+    "category": "دسر و شیرینی",
+    "per100g": { "calories": 495, "protein": 6.5, "carbs": 60.0, "fat": 25.5 },
+    "defaultUnit": "تکه متوسط",
+    "units": [
+      { "label": "تکه متوسط", "grams": 25 },
+      { "label": "تکه لقمه", "grams": 12 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "gaz-isfahan",
+    "name": "گز اصفهان (پسته‌ای)",
+    "category": "دسر و شیرینی",
+    "per100g": { "calories": 415, "protein": 5.5, "carbs": 74.0, "fat": 11.0 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 22 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "bastani-sonnati",
+    "name": "بستنی سنتی زعفرانی (با خامه و پسته)",
+    "category": "دسر و شیرینی",
+    "per100g": { "calories": 235, "protein": 4.2, "carbs": 26.5, "fat": 12.5 },
+    "defaultUnit": "اسکوپ",
+    "units": [
+      { "label": "اسکوپ", "grams": 70 },
+      { "label": "بستنی نانی (یک عدد)", "grams": 110 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "black-tea",
+    "name": "چای سیاه ایرانی (ساده بدون قند)",
+    "category": "نوشیدنی",
+    "per100g": { "calories": 1, "protein": 0.0, "carbs": 0.3, "fat": 0.0 },
+    "defaultUnit": "استکان",
+    "units": [
+      { "label": "استکان", "grams": 100 },
+      { "label": "لیوان", "grams": 220 },
+      { "label": "فنجان", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "ghand-sugar-cube",
+    "name": "قند حبه",
+    "category": "نوشیدنی",
+    "per100g": { "calories": 387, "protein": 0.0, "carbs": 99.8, "fat": 0.0 },
+    "defaultUnit": "حبه",
+    "units": [
+      { "label": "حبه", "grams": 3 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nabat-saffron",
+    "name": "نبات زعفرانی",
+    "category": "نوشیدنی",
+    "per100g": { "calories": 387, "protein": 0.0, "carbs": 99.5, "fat": 0.0 },
+    "defaultUnit": "شاخه چوبی کوچک",
+    "units": [
+      { "label": "شاخه چوبی کوچک", "grams": 12 },
+      { "label": "تکه متوسط", "grams": 15 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "doogh",
+    "name": "دوغ سنتی یا گازدار",
+    "category": "نوشیدنی",
+    "per100g": { "calories": 28, "protein": 1.6, "carbs": 2.4, "fat": 1.2 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 240 },
+      { "label": "بطری کوچک", "grams": 300 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "sharbat-sekanjabin",
+    "name": "شربت سکنجبین",
+    "category": "نوشیدنی",
+    "per100g": { "calories": 52, "protein": 0.0, "carbs": 13.0, "fat": 0.0 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 240 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "sharbat-khakshir",
+    "name": "شربت خاکشیر (با شکر ملایم)",
+    "category": "نوشیدنی",
+    "per100g": { "calories": 48, "protein": 0.5, "carbs": 11.2, "fat": 0.4 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 250 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "sharbat-tokhme-sharbati",
+    "name": "شربت تخم‌شربتی",
+    "category": "نوشیدنی",
+    "per100g": { "calories": 50, "protein": 0.6, "carbs": 11.5, "fat": 0.4 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 250 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fresh-fruit-juice",
+    "name": "آبمیوه طبیعی (پرتقال / سیب / هویج)",
+    "category": "نوشیدنی",
+    "per100g": { "calories": 45, "protein": 0.6, "carbs": 10.5, "fat": 0.1 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 240 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "soda-cola",
+    "name": "نوشابه گازدار",
+    "category": "نوشیدنی",
+    "per100g": { "calories": 42, "protein": 0.0, "carbs": 10.6, "fat": 0.0 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 240 },
+      { "label": "قوطی (۳۳۰ میلی‌لیتر)", "grams": 330 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "salad-shirazi",
+    "name": "سالاد شیرازی (با آبغوره)",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 28, "protein": 0.9, "carbs": 5.8, "fat": 0.2 },
+    "defaultUnit": "کاسه کوچک",
+    "units": [
+      { "label": "کاسه کوچک", "grams": 150 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "salad-fasl",
+    "name": "سالاد فصل (بدون سس)",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 24, "protein": 1.1, "carbs": 4.8, "fat": 0.2 },
+    "defaultUnit": "کاسه متوسط",
+    "units": [
+      { "label": "کاسه متوسط", "grams": 180 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "mast-o-khiar",
+    "name": "ماست و خیار (با نعنا و کشمش/گردو)",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 64, "protein": 3.4, "carbs": 6.2, "fat": 2.6 },
+    "defaultUnit": "کاسه کوچک",
+    "units": [
+      { "label": "کاسه کوچک", "grams": 150 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "olive-parvardeh",
+    "name": "زیتون پرورده",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 215, "protein": 2.5, "carbs": 8.5, "fat": 19.5 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "عدد", "grams": 5 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "olive-plain",
+    "name": "زیتون ساده",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 145, "protein": 1.0, "carbs": 3.8, "fat": 15.3 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 4 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "dates-khorma",
+    "name": "خرما (مضافتی / کبکاب)",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 282, "protein": 2.5, "carbs": 75.0, "fat": 0.4 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 10 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "pistachio",
+    "name": "مغز پسته",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 562, "protein": 20.2, "carbs": 27.2, "fat": 45.3 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 1.2 },
+      { "label": "مشت کوچک (۲۵ گرم)", "grams": 25 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "almond",
+    "name": "مغز بادام درختی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 579, "protein": 21.2, "carbs": 21.6, "fat": 49.9 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 1.2 },
+      { "label": "مشت کوچک (۲۵ گرم)", "grams": 25 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "sunflower-seeds",
+    "name": "تخمه آفتابگردان (مغز)",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 584, "protein": 20.8, "carbs": 20.0, "fat": 51.5 },
+    "defaultUnit": "مشت کوچک (۲۰ گرم)",
+    "units": [
+      { "label": "مشت کوچک (۲۰ گرم)", "grams": 20 },
+      { "label": "قاشق غذاخوری", "grams": 10 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "mixed-ajil",
+    "name": "آجیل مخلوط ایرانی (پسته، بادام، فندق، تخمه)",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 595, "protein": 19.5, "carbs": 21.0, "fat": 51.0 },
+    "defaultUnit": "مشت کوچک (۳۰ گرم)",
+    "units": [
+      { "label": "مشت کوچک (۳۰ گرم)", "grams": 30 },
+      { "label": "فنجان کوچک", "grams": 50 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "raisins",
+    "name": "کشمش پلویی یا سبز",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 299, "protein": 3.1, "carbs": 79.2, "fat": 0.5 },
+    "defaultUnit": "قاشق غذاخوری",
+    "units": [
+      { "label": "قاشق غذاخوری", "grams": 12 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "gandomak",
+    "name": "گندمک (گندم برشته)",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 355, "protein": 11.5, "carbs": 73.0, "fat": 2.2 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 45 },
+      { "label": "قاشق غذاخوری", "grams": 8 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nokhodchi",
+    "name": "نخودچی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 369, "protein": 19.5, "carbs": 60.5, "fat": 6.0 },
+    "defaultUnit": "مشت کوچک (۲۵ گرم)",
+    "units": [
+      { "label": "مشت کوچک (۲۵ گرم)", "grams": 25 },
+      { "label": "قاشق غذاخوری", "grams": 12 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "apple",
+    "name": "سیب تازه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 52, "protein": 0.3, "carbs": 13.8, "fat": 0.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 160 },
+      { "label": "عدد کوچک", "grams": 110 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "banana",
+    "name": "موز",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 89, "protein": 1.1, "carbs": 22.8, "fat": 0.3 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 115 },
+      { "label": "عدد کوچک", "grams": 85 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "orange",
+    "name": "پرتقال",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 47, "protein": 0.9, "carbs": 11.8, "fat": 0.1 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "watermelon",
+    "name": "هندوانه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 30, "protein": 0.6, "carbs": 7.6, "fat": 0.2 },
+    "defaultUnit": "قاچ متوسط",
+    "units": [
+      { "label": "قاچ متوسط", "grams": 250 },
+      { "label": "کاسه خردشده", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "cucumber",
+    "name": "خیار تازه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 15, "protein": 0.7, "carbs": 3.6, "fat": 0.1 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 100 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "pomegranate",
+    "name": "انار دانه‌شده",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 83, "protein": 1.7, "carbs": 18.7, "fat": 1.2 },
+    "defaultUnit": "لیوان (دانه)",
+    "units": [
+      { "label": "لیوان (دانه)", "grams": 160 },
+      { "label": "عدد متوسط", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "sabzi-khordan",
+    "name": "سبزی خوردن تازه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 26, "protein": 2.2, "carbs": 4.2, "fat": 0.3 },
+    "defaultUnit": "بشقاب کوچک",
+    "units": [
+      { "label": "بشقاب کوچک", "grams": 50 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "dolmeh-barg",
+    "name": "دلمه برگ مو",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 155, "protein": 6.2, "carbs": 18.5, "fat": 6.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 35 },
+      { "label": "پرس (۶ عدد)", "grams": 210 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  }
+]

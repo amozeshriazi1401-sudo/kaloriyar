@@ -1,0 +1,383 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.DirectionsRun
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.DirectionsRun
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.RestaurantMenu
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ui.screens.ActivityScreen
+import com.example.ui.screens.AnalyticsScreen
+import com.example.ui.screens.DashboardScreen
+import com.example.ui.screens.FoodLoggerScreen
+import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.theme.CreamBackground
+import com.example.ui.theme.EmeraldContainer
+import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.InkMuted
+import com.example.ui.theme.KaloriYarTheme
+import com.example.ui.theme.PureWhiteSurface
+import com.example.viewmodel.AppTab
+import com.example.viewmodel.KaloriYarViewModel
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            KaloriYarTheme {
+                KaloriYarApp()
+            }
+        }
+    }
+}
+
+private data class NavItemSpec(
+    val tab: AppTab,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
+
+private val navItems = listOf(
+    NavItemSpec(AppTab.DASHBOARD, Icons.Rounded.Home, Icons.Outlined.Home),
+    NavItemSpec(AppTab.FOOD, Icons.Rounded.RestaurantMenu, Icons.Outlined.RestaurantMenu),
+    NavItemSpec(AppTab.ACTIVITY, Icons.Rounded.DirectionsRun, Icons.Outlined.DirectionsRun),
+    NavItemSpec(AppTab.ANALYTICS, Icons.Rounded.BarChart, Icons.Outlined.BarChart),
+    NavItemSpec(AppTab.SETTINGS, Icons.Rounded.Settings, Icons.Outlined.Settings)
+)
+
+@Composable
+fun KaloriYarApp(
+    viewModel: KaloriYarViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
+    val pendingMeal by viewModel.pendingMealFilter.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    // Toast / Snackbar observer
+    LaunchedEffect(Unit) {
+        viewModel.toastMessages.collect { msg ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    // SAF JSON Export Launcher
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                try {
+                    val json = viewModel.exportBackupJson()
+                    context.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                    viewModel.emitToast("فایل پشتیبان با موفقیت ذخیره شد!")
+                } catch (_: Exception) {
+                    viewModel.emitToast("خطا در ذخیره فایل پشتیبان")
+                }
+            }
+        }
+    }
+
+    // SAF JSON Import Launcher
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                try {
+                    val json = context.contentResolver.openInputStream(uri)
+                        ?.bufferedReader(Charsets.UTF_8)
+                        ?.use { it.readText() }
+                    if (!json.isNullOrBlank()) {
+                        viewModel.importBackupJson(json)
+                    } else {
+                        viewModel.emitToast("فایل انتخاب‌شده خالی است")
+                    }
+                } catch (_: Exception) {
+                    viewModel.emitToast("خطا در خواندن فایل پشتیبان")
+                }
+            }
+        }
+    }
+
+    if (uiState.isLoading) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(CreamBackground),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = EmeraldPrimary)
+        }
+        return
+    }
+
+    if (uiState.needsOnboarding) {
+        OnboardingScreen(
+            onComplete = { name, gender, age, height, currentWeight, targetWeight, pace, activity ->
+                viewModel.completeOnboarding(
+                    name = name,
+                    gender = gender,
+                    age = age,
+                    heightCm = height,
+                    currentWeightKg = currentWeight,
+                    targetWeightKg = targetWeight,
+                    weeklyPace = pace,
+                    activityLevel = activity
+                )
+            }
+        )
+        return
+    }
+
+    // Return to Dashboard when pressing back from secondary tabs
+    BackHandler(enabled = activeTab != AppTab.DASHBOARD) {
+        viewModel.selectTab(AppTab.DASHBOARD)
+    }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CreamBackground)
+    ) {
+        val isExpanded = maxWidth >= 600.dp
+
+        Scaffold(
+            containerColor = CreamBackground,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = EmeraldDark,
+                        contentColor = PureWhiteSurface,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            },
+            bottomBar = {
+                if (!isExpanded) {
+                    NavigationBar(
+                        containerColor = PureWhiteSurface,
+                        tonalElevation = 4.dp
+                    ) {
+                        navItems.forEach { item ->
+                            val selected = activeTab == item.tab
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { viewModel.selectTab(item.tab) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = item.tab.label
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = item.tab.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = EmeraldPrimary,
+                                    selectedTextColor = EmeraldPrimary,
+                                    indicatorColor = EmeraldContainer,
+                                    unselectedIconColor = InkMuted,
+                                    unselectedTextColor = InkMuted
+                                ),
+                                modifier = Modifier.testTag("nav_tab_${item.tab.route}")
+                            )
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (isExpanded) {
+                    NavigationRail(
+                        containerColor = PureWhiteSurface,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .statusBarsPadding()
+                    ) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "کالری‌یار",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = EmeraldPrimary,
+                            modifier = Modifier.padding(bottom = 16.dp)
+                        )
+                        navItems.forEach { item ->
+                            val selected = activeTab == item.tab
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = { viewModel.selectTab(item.tab) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = item.tab.label
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = item.tab.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = EmeraldPrimary,
+                                    selectedTextColor = EmeraldPrimary,
+                                    indicatorColor = EmeraldContainer,
+                                    unselectedIconColor = InkMuted,
+                                    unselectedTextColor = InkMuted
+                                ),
+                                modifier = Modifier.testTag("rail_tab_${item.tab.route}")
+                            )
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .statusBarsPadding()
+                ) {
+                    AnimatedContent(
+                        targetState = activeTab,
+                        label = "main_tab_transition"
+                    ) { tab ->
+                        when (tab) {
+                            AppTab.DASHBOARD -> DashboardScreen(
+                                uiState = uiState,
+                                onShiftDate = viewModel::shiftDate,
+                                onSelectDate = viewModel::selectDate,
+                                onJumpToday = viewModel::jumpToToday,
+                                onAdjustWater = viewModel::adjustWater,
+                                onOpenFoodLogger = viewModel::openFoodLoggerForMeal,
+                                onOpenActivityLogger = { viewModel.selectTab(AppTab.ACTIVITY) },
+                                onQuickLogFood = viewModel::logFood,
+                                onEditFoodLog = viewModel::updateFoodLogQuantity,
+                                onDeleteFoodLog = viewModel::deleteFoodLog,
+                                onDeleteActivityLog = viewModel::deleteActivityLog
+                            )
+
+                            AppTab.FOOD -> FoodLoggerScreen(
+                                uiState = uiState,
+                                selectedMeal = pendingMeal,
+                                onSelectMeal = viewModel::setPendingMeal,
+                                onLogFood = viewModel::logFood,
+                                onLogQuickAdd = viewModel::logQuickAdd,
+                                onSaveCustomFood = viewModel::saveCustomFood,
+                                onDeleteCustomFood = viewModel::deleteCustomFood,
+                                onToggleFavorite = viewModel::toggleFavorite,
+                                onCopyFromYesterday = viewModel::copyMealFromYesterday
+                            )
+
+                            AppTab.ACTIVITY -> ActivityScreen(
+                                uiState = uiState,
+                                onLogActivity = viewModel::logActivity,
+                                onLogSteps = viewModel::logSteps,
+                                onLogCustomActivity = viewModel::logCustomActivity,
+                                onDeleteActivityLog = viewModel::deleteActivityLog
+                            )
+
+                            AppTab.ANALYTICS -> AnalyticsScreen(
+                                uiState = uiState,
+                                onLogWeight = viewModel::logWeight,
+                                onDeleteWeight = viewModel::deleteWeightEntry,
+                                onOpenDateInDashboard = { dateKey ->
+                                    viewModel.selectDate(dateKey)
+                                    viewModel.selectTab(AppTab.DASHBOARD)
+                                }
+                            )
+
+                            AppTab.SETTINGS -> SettingsScreen(
+                                uiState = uiState,
+                                onSaveProfile = viewModel::updateProfile,
+                                onExportJsonClick = {
+                                    exportLauncher.launch("kaloriyar-backup.json")
+                                },
+                                onImportJsonClick = {
+                                    importLauncher.launch(arrayOf("application/json", "*/*"))
+                                },
+                                onClearAllData = viewModel::clearAllData
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

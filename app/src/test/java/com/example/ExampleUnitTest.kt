@@ -1,0 +1,180 @@
+package com.example
+
+import com.example.data.ActivityLevel
+import com.example.data.Gender
+import com.example.data.UserProfileEntity
+import com.example.data.WeeklyPace
+import com.example.utils.JalaliCalendar
+import com.example.utils.NutritionCalculator
+import com.example.utils.PersianTextUtils
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ExampleUnitTest {
+
+    @Test
+    fun jalaliRoundTripAndKnownDatesAreExact() {
+        // 2026-11-27 is 1405-09-06 (6 Azar 1405)
+        val j = JalaliCalendar.gregorianToJalali(2026, 11, 27)
+        assertEquals(1405, j.year)
+        assertEquals(9, j.month)
+        assertEquals(6, j.day)
+
+        val g = JalaliCalendar.jalaliToGregorian(1405, 9, 6)
+        assertEquals(2026, g.year)
+        assertEquals(11, g.month)
+        assertEquals(27, g.day)
+    }
+
+    @Test
+    fun persianDigitsAndNormalizationWork() {
+        assertEquals("72.5", PersianTextUtils.sanitizeNumericInput("۷۲٫۵", allowDecimal = true))
+        assertEquals("1405", PersianTextUtils.toEnglishDigits("١٤٠٥"))
+        assertEquals("قورمهسبزی", PersianTextUtils.normalizePersian("قورمه‌سبزي"))
+        assertEquals("کباب کوبیده", PersianTextUtils.normalizePersian("كباب كوبيده"))
+    }
+
+    @Test
+    fun mifflinStJeorAndSafeFloorWork() {
+        val maleBmr = NutritionCalculator.calculateBmr(Gender.MALE, 80.0, 180.0, 30)
+        // 800 + 1125 - 150 + 5 = 1780
+        assertEquals(1780, maleBmr)
+
+        val femaleProfile = UserProfileEntity(
+            gender = Gender.FEMALE.key,
+            age = 30,
+            heightCm = 155.0,
+            currentWeightKg = 50.0,
+            targetWeightKg = 45.0,
+            weeklyPace = WeeklyPace.FAST.key,
+            activityLevel = ActivityLevel.SEDENTARY.key
+        )
+        val targets = NutritionCalculator.calculateTargets(femaleProfile)
+        assertTrue(targets.recommendedCalories >= NutritionCalculator.SAFE_FLOOR_FEMALE)
+        assertEquals(NutritionCalculator.SAFE_FLOOR_FEMALE, targets.recommendedCalories)
+    }
+
+    @Test
+    fun bundledJsonDatabasesParseCleanly() {
+        val moshi = com.squareup.moshi.Moshi.Builder()
+            .addLast(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
+            .build()
+
+        val foodsFile = java.io.File("src/main/assets/foods.json")
+        val foodsType = com.squareup.moshi.Types.newParameterizedType(List::class.java, com.example.data.FoodItem::class.java)
+        val foods = moshi.adapter<List<com.example.data.FoodItem>>(foodsType).fromJson(foodsFile.readText())
+        assertTrue((foods?.size ?: 0) >= 90)
+        assertTrue(foods!!.all { it.units.isNotEmpty() && it.name.isNotBlank() })
+
+        val actsFile = java.io.File("src/main/assets/activities.json")
+        val actsType = com.squareup.moshi.Types.newParameterizedType(List::class.java, com.example.data.ActivityCatalogItem::class.java)
+        val acts = moshi.adapter<List<com.example.data.ActivityCatalogItem>>(actsType).fromJson(actsFile.readText())
+        assertTrue((acts?.size ?: 0) >= 20)
+        assertTrue(acts!!.all { it.met > 0.0 && it.name.isNotBlank() })
+    }
+
+    @Test
+    fun mealSuggesterRespectsRemainingCaloriesBudget() {
+        val moshi = com.squareup.moshi.Moshi.Builder()
+            .addLast(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
+            .build()
+        val foodsFile = java.io.File("src/main/assets/foods.json")
+        val foodsType = com.squareup.moshi.Types.newParameterizedType(List::class.java, com.example.data.FoodItem::class.java)
+        val foods = moshi.adapter<List<com.example.data.FoodItem>>(foodsType).fromJson(foodsFile.readText())!!
+
+        val lunchBudget = 450
+        val lunchSuggestions = com.example.utils.MealSuggester.suggestMeals(
+            foods = foods,
+            remainingCalories = lunchBudget,
+            mealType = com.example.data.MealType.LUNCH,
+            remainingProteinGrams = 30.0
+        )
+        assertTrue(lunchSuggestions.isNotEmpty())
+        assertTrue(lunchSuggestions.all { it.calories in 1..lunchBudget })
+
+        val smallSnackBudget = 120
+        val snackSuggestions = com.example.utils.MealSuggester.suggestMeals(
+            foods = foods,
+            remainingCalories = smallSnackBudget,
+            mealType = com.example.data.MealType.SNACK
+        )
+        assertTrue(snackSuggestions.isNotEmpty())
+        assertTrue(snackSuggestions.all { it.calories in 1..smallSnackBudget })
+
+        val ultraLight = com.example.utils.MealSuggester.suggestUltraLightPicks(foods)
+        assertTrue(ultraLight.isNotEmpty())
+        assertTrue(ultraLight.all { it.calories <= 65 })
+    }
+
+    @Test
+    fun weeklyReportAnalyzerCalculatesAverageAndAdherence() {
+        val keys = JalaliCalendar.getLastNDaysKeys(7, "2026-11-28")
+        val summaries = keys.mapIndexed { idx, key ->
+            val consumed = if (idx < 6) 1750 else 0 // 6 days logged right on target
+            com.example.viewmodel.DailySummary(
+                dateKey = key,
+                consumedCalories = consumed,
+                burnedCalories = 0,
+                baseGoalCalories = 1800,
+                effectiveGoalCalories = 1800,
+                remainingCalories = 1800 - consumed,
+                proteinGrams = 90.0,
+                carbsGrams = 180.0,
+                fatGrams = 55.0,
+                waterGlasses = 8,
+                foodLogs = emptyList(),
+                activityLogs = emptyList()
+            )
+        }
+        val report = com.example.utils.WeeklyReportAnalyzer.analyze(summaries, 1800)
+        assertEquals(6, report.loggedDaysCount)
+        assertEquals(6, report.onTargetDaysCount)
+        assertEquals(1750, report.averageCalories)
+        assertTrue(report.adherencePercent >= 80)
+        assertEquals(3, report.tier)
+        assertTrue(report.motivationalMessage.isNotBlank())
+    }
+
+    @Test
+    fun mealBudgetsSumToDailyGoal() {
+        val budgets = NutritionCalculator.calculateMealBudgets(1800)
+        assertEquals(1800, budgets.values.sum())
+        assertEquals(450, budgets[com.example.data.MealType.BREAKFAST])
+        assertEquals(630, budgets[com.example.data.MealType.LUNCH])
+        assertEquals(450, budgets[com.example.data.MealType.DINNER])
+        assertEquals(270, budgets[com.example.data.MealType.SNACK])
+    }
+
+    @Test
+    fun weightForecasterEstimatesArrivalFromSevenDayTrend() {
+        assertEquals(7, JalaliCalendar.daysBetween("2026-11-21", "2026-11-28"))
+
+        // Steady loss of 0.7 kg over 7 days (-0.1 kg/day). Latest is 79.3 kg, target is 75.3 kg -> 40 days
+        val logs = listOf(
+            com.example.data.WeightEntryEntity(id = 1, dateKey = "2026-11-01", weightKg = 82.0), // outside 7d window
+            com.example.data.WeightEntryEntity(id = 2, dateKey = "2026-11-21", weightKg = 80.0),
+            com.example.data.WeightEntryEntity(id = 3, dateKey = "2026-11-24", weightKg = 79.7),
+            com.example.data.WeightEntryEntity(id = 4, dateKey = "2026-11-28", weightKg = 79.3)
+        )
+        val forecast = com.example.utils.WeightForecaster.forecast(logs, targetWeightKg = 75.3)
+        assertEquals(com.example.utils.ForecastStatus.ON_TRACK, forecast.status)
+        assertTrue(forecast.usedExact7DayWindow)
+        assertEquals(3, forecast.windowEntriesCount)
+        assertEquals(-0.7, forecast.weeklyRateKg, 0.02)
+        assertEquals(40, forecast.estimatedDaysToGoal)
+        assertEquals(JalaliCalendar.addDays("2026-11-28", 40), forecast.estimatedArrivalDateKey)
+        assertTrue(forecast.forecastPoints.isNotEmpty())
+        assertTrue(forecast.forecastPoints.last().isGoalPoint)
+        assertEquals(75.3, forecast.forecastPoints.last().weightKg, 0.01)
+
+        // Moving away from target
+        val awayLogs = listOf(
+            com.example.data.WeightEntryEntity(id = 1, dateKey = "2026-11-21", weightKg = 78.0),
+            com.example.data.WeightEntryEntity(id = 2, dateKey = "2026-11-28", weightKg = 79.0)
+        )
+        val awayForecast = com.example.utils.WeightForecaster.forecast(awayLogs, targetWeightKg = 70.0)
+        assertEquals(com.example.utils.ForecastStatus.MOVING_AWAY, awayForecast.status)
+        assertTrue(awayForecast.forecastPoints.isNotEmpty())
+    }
+}
