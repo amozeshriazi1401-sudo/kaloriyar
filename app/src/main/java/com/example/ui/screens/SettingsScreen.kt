@@ -21,6 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -68,13 +70,21 @@ import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningContainer
 import com.example.ui.theme.WarningCrimson
+import com.example.utils.AppLanguage
 import com.example.utils.NutritionCalculator
 import com.example.utils.PersianTextUtils
+import com.example.utils.fmtDec
+import com.example.utils.fmtInt
+import com.example.utils.localizedLabel
+import com.example.utils.tr
 import com.example.viewmodel.KaloriYarUiState
 
 @Composable
 fun SettingsScreen(
     uiState: KaloriYarUiState,
+    currentLanguage: AppLanguage = AppLanguage.FA,
+    onSelectLanguage: (AppLanguage) -> Unit = {},
+    onReplayGuidedTour: () -> Unit = {},
     onSaveProfile: (UserProfileEntity) -> Unit,
     onExportJsonClick: () -> Unit,
     onImportJsonClick: () -> Unit,
@@ -160,11 +170,89 @@ fun SettingsScreen(
         ) {
             item {
                 Text(
-                    text = "تنظیمات و پروفایل بدنی",
+                    text = tr("تنظیمات و پروفایل بدنی", "Settings & Body Profile"),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = EmeraldPrimary
                 )
+            }
+
+            // 0. Language & Step-by-Step Guide Card
+            item {
+                SoftCard(borderColor = EmeraldPrimary.copy(alpha = 0.25f)) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Language, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(22.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = tr("زبان برنامه و راهنما", "App Language & Guide"),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = tr(
+                                        "زبان اصلی برنامه فارسی است؛ در صورت تمایل می‌توانید به انگلیسی تغییر دهید",
+                                        "Persian is the primary language; switch between Persian and English anytime"
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AppLanguage.entries.forEach { lang ->
+                                val selected = currentLanguage == lang
+                                Surface(
+                                    color = if (selected) EmeraldPrimary else SoftCreamVariant,
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, if (selected) EmeraldPrimary else WarmBorder),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { onSelectLanguage(lang) }
+                                        .testTag("settings_lang_${lang.code}")
+                                ) {
+                                    Text(
+                                        text = if (lang == AppLanguage.FA) "فارسی (پیش‌فرض)" else "English",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 12.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(color = WarmBorder.copy(alpha = 0.7f))
+
+                        OutlinedButton(
+                            onClick = onReplayGuidedTour,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.2.dp, EmeraldPrimary.copy(alpha = 0.6f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("settings_replay_guide_button")
+                        ) {
+                            Icon(Icons.Rounded.HelpOutline, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(19.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = tr("مشاهده مجدد راهنمای مرحله‌ای برنامه", "Replay Step-by-Step App Guide"),
+                                color = EmeraldPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
             }
 
             // 1. Body Profile Form
@@ -174,12 +262,12 @@ fun SettingsScreen(
                         modifier = Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        SectionTitle(title = "مشخصات فردی و بدنی")
+                        SectionTitle(title = tr("مشخصات فردی و بدنی", "Personal & Body Profile"))
 
                         OutlinedTextField(
                             value = name,
                             onValueChange = { name = it },
-                            label = { Text("نام") },
+                            label = { Text(tr("نام", "Name")) },
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -202,7 +290,7 @@ fun SettingsScreen(
                                         .clickable { gender = g }
                                 ) {
                                     Text(
-                                        text = g.label,
+                                        text = g.localizedLabel(currentLanguage),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurface,
@@ -217,16 +305,16 @@ fun SettingsScreen(
                             PersianNumericField(
                                 value = ageText,
                                 onValueChange = { ageText = it },
-                                label = "سن",
-                                suffix = "سال",
+                                label = tr("سن", "Age"),
+                                suffix = tr("سال", "yrs"),
                                 allowDecimal = false,
                                 modifier = Modifier.weight(1f)
                             )
                             PersianNumericField(
                                 value = heightText,
                                 onValueChange = { heightText = it },
-                                label = "قد",
-                                suffix = "س‌م",
+                                label = tr("قد", "Height"),
+                                suffix = tr("س‌م", "cm"),
                                 allowDecimal = false,
                                 modifier = Modifier.weight(1f)
                             )
@@ -236,22 +324,26 @@ fun SettingsScreen(
                             PersianNumericField(
                                 value = currentWeightText,
                                 onValueChange = { currentWeightText = it },
-                                label = "وزن فعلی",
-                                suffix = "ک‌گ",
+                                label = tr("وزن فعلی", "Current Weight"),
+                                suffix = tr("ک‌گ", "kg"),
                                 allowDecimal = true,
                                 modifier = Modifier.weight(1f)
                             )
                             PersianNumericField(
                                 value = targetWeightText,
                                 onValueChange = { targetWeightText = it },
-                                label = "وزن هدف",
-                                suffix = "ک‌گ",
+                                label = tr("وزن هدف", "Target Weight"),
+                                suffix = tr("ک‌گ", "kg"),
                                 allowDecimal = true,
                                 modifier = Modifier.weight(1f)
                             )
                         }
 
-                        Text("سرعت تغییر وزن", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = tr("سرعت تغییر وزن", "Weekly Weight Pace"),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             WeeklyPace.entries.forEach { p ->
                                 val selected = weeklyPace == p
@@ -264,11 +356,15 @@ fun SettingsScreen(
                                         .clickable { weeklyPace = p }
                                 ) {
                                     Text(
-                                        text = when (p) {
-                                            WeeklyPace.MAINTAIN -> "تثبیت"
-                                            WeeklyPace.SLOW -> "۰.۲۵ ک‌گ"
-                                            WeeklyPace.MODERATE -> "۰.۵ ک‌گ"
-                                            WeeklyPace.FAST -> "۰.۷۵ ک‌گ"
+                                        text = if (currentLanguage.isEnglish) {
+                                            p.localizedLabel(currentLanguage)
+                                        } else {
+                                            when (p) {
+                                                WeeklyPace.MAINTAIN -> "تثبیت"
+                                                WeeklyPace.SLOW -> "۰.۲۵ ک‌گ"
+                                                WeeklyPace.MODERATE -> "۰.۵ ک‌گ"
+                                                WeeklyPace.FAST -> "۰.۷۵ ک‌گ"
+                                            }
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
@@ -280,7 +376,11 @@ fun SettingsScreen(
                             }
                         }
 
-                        Text("سطح فعالیت پایه", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = tr("سطح فعالیت پایه", "Baseline Activity Level"),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ActivityLevel.entries.forEach { lvl ->
                                 val selected = activityLevel == lvl
@@ -301,7 +401,7 @@ fun SettingsScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "${lvl.label} — ${lvl.description}",
+                                            text = lvl.localizedLabel(currentLanguage),
                                             style = MaterialTheme.typography.bodySmall,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                             color = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurface,
@@ -309,7 +409,7 @@ fun SettingsScreen(
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = "×${PersianTextUtils.formatDecimal(lvl.multiplier, 2)}",
+                                            text = "×${fmtDec(lvl.multiplier, 2)}",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = InkMuted
                                         )
@@ -332,23 +432,26 @@ fun SettingsScreen(
                             Icon(Icons.Rounded.Calculate, contentDescription = null, tint = EmeraldPrimary)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "فرمول‌های محاسبه شفاف (Mifflin-St Jeor)",
+                                text = tr("فرمول‌های محاسبه شفاف (Mifflin-St Jeor)", "Scientific Formulas (Mifflin-St Jeor)"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = EmeraldPrimary
                             )
                         }
-                        val genderOffset = if (gender == Gender.MALE) "+ ۵" else "− ۱۶۱"
+                        val genderOffset = if (gender == Gender.MALE) "+ ${fmtInt(5)}" else "− ${fmtInt(161)}"
                         Text(
-                            text = "BMR = (۱۰ × ${PersianTextUtils.formatDecimal(parsedWeight, 1)}) + (۶.۲۵ × ${PersianTextUtils.formatDecimal(parsedHeight, 0)}) − (۵ × ${PersianTextUtils.formatInt(parsedAge)}) $genderOffset = ${PersianTextUtils.formatInt(liveTargets.bmr)} کالری",
+                            text = "BMR = (${fmtInt(10)} × ${fmtDec(parsedWeight, 1)}) + (${fmtDec(6.25, 2)} × ${fmtDec(parsedHeight, 0)}) − (${fmtInt(5)} × ${fmtInt(parsedAge)}) $genderOffset = ${fmtInt(liveTargets.bmr)} ${tr("کالری", "kcal")}",
                             style = MaterialTheme.typography.bodySmall
                         )
                         Text(
-                            text = "TDEE = ${PersianTextUtils.formatInt(liveTargets.bmr)} × ${PersianTextUtils.formatDecimal(activityLevel.multiplier, 3)} = ${PersianTextUtils.formatInt(liveTargets.tdee)} کالری",
+                            text = "TDEE = ${fmtInt(liveTargets.bmr)} × ${fmtDec(activityLevel.multiplier, 3)} = ${fmtInt(liveTargets.tdee)} ${tr("کالری", "kcal")}",
                             style = MaterialTheme.typography.bodySmall
                         )
                         Text(
-                            text = "هدف پیشنهادی: ${PersianTextUtils.formatInt(liveTargets.recommendedCalories)} کالری (کف ایمن: ${PersianTextUtils.formatInt(liveTargets.safeFloorCalories)} کالری برای ${gender.label}‌ها)",
+                            text = tr(
+                                "هدف پیشنهادی: ${fmtInt(liveTargets.recommendedCalories)} کالری (کف ایمن: ${fmtInt(liveTargets.safeFloorCalories)} کالری برای ${gender.label}‌ها)",
+                                "Recommended Goal: ${fmtInt(liveTargets.recommendedCalories)} kcal (Safe floor: ${fmtInt(liveTargets.safeFloorCalories)} kcal)"
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             color = EmeraldPrimary
@@ -364,7 +467,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        SectionTitle(title = "تنظیمات هدف کالری و ماکروها")
+                        SectionTitle(title = tr("تنظیمات هدف کالری و ماکروها", "Calorie & Macro Targets"))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -372,9 +475,16 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("افزودن کالری ورزش‌ها به سقف روزانه", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(
-                                    "کالری سوزانده‌شده از ورزش و قدم‌ها به سهمیه کالری همان روز اضافه شود",
+                                    text = tr("افزودن کالری ورزش‌ها به سقف روزانه", "Add Exercise Burn to Daily Goal"),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = tr(
+                                        "کالری سوزانده‌شده از ورزش و قدم‌ها به سهمیه کالری همان روز اضافه شود",
+                                        "Add burned calories from workouts & steps to today's calorie budget"
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = InkMuted
                                 )
@@ -395,8 +505,19 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("تنظیم دستی هدف کالری روزانه", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                Text("در صورت غیرفعال بودن، عدد علمی پیشنهادی اعمال می‌شود", style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                                Text(
+                                    text = tr("تنظیم دستی هدف کالری روزانه", "Custom Daily Calorie Goal"),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = tr(
+                                        "در صورت غیرفعال بودن، عدد علمی پیشنهادی اعمال می‌شود",
+                                        "When off, the scientifically calculated target is used"
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted
+                                )
                             }
                             Switch(
                                 checked = useCustomCalories,
@@ -409,8 +530,8 @@ fun SettingsScreen(
                             PersianNumericField(
                                 value = customCaloriesText,
                                 onValueChange = { customCaloriesText = it },
-                                label = "سقف کالری دلخواه",
-                                suffix = "کالری",
+                                label = tr("سقف کالری دلخواه", "Custom Calorie Goal"),
+                                suffix = tr("کالری", "kcal"),
                                 allowDecimal = false,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -428,7 +549,10 @@ fun SettingsScreen(
                                         Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = WarningCrimson, modifier = Modifier.size(20.dp))
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = "هشدار سلامت: کالری انتخابی شما پایین‌تر از کف ایمن (${PersianTextUtils.formatInt(liveTargets.safeFloorCalories)} کالری) است. کاهش شدید کالری ممکن است باعث افت انرژی و تحلیل عضلانی شود.",
+                                            text = tr(
+                                                "هشدار سلامت: کالری انتخابی شما پایین‌تر از کف ایمن (${fmtInt(liveTargets.safeFloorCalories)} کالری) است. کاهش شدید کالری ممکن است باعث افت انرژی و تحلیل عضلانی شود.",
+                                                "Health warning: Your target is below the safe minimum (${fmtInt(liveTargets.safeFloorCalories)} kcal)."
+                                            ),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = WarningCrimson
                                         )
@@ -439,33 +563,40 @@ fun SettingsScreen(
 
                         HorizontalDivider(color = WarmBorder.copy(alpha = 0.7f))
 
-                        Text("سهم درصدی ماکروها (جمع ایده‌آل: ۱۰۰٪)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = tr("سهم درصدی ماکروها (جمع ایده‌آل: ۱۰۰٪)", "Macro Split % (Ideal sum: 100%)"),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PersianNumericField(
                                 value = proteinPctText,
                                 onValueChange = { proteinPctText = it },
-                                label = "پروتئین ٪",
+                                label = tr("پروتئین ٪", "Protein %"),
                                 allowDecimal = false,
                                 modifier = Modifier.weight(1f)
                             )
                             PersianNumericField(
                                 value = carbsPctText,
                                 onValueChange = { carbsPctText = it },
-                                label = "کربو ٪",
+                                label = tr("کربو ٪", "Carbs %"),
                                 allowDecimal = false,
                                 modifier = Modifier.weight(1f)
                             )
                             PersianNumericField(
                                 value = fatPctText,
                                 onValueChange = { fatPctText = it },
-                                label = "چربی ٪",
+                                label = tr("چربی ٪", "Fat %"),
                                 allowDecimal = false,
                                 modifier = Modifier.weight(1f)
                             )
                         }
                         val pctSum = parsedP + parsedC + parsedF
                         Text(
-                            text = "جمع فعلی: ${PersianTextUtils.formatInt(pctSum)}٪ • معادل ${PersianTextUtils.formatInt(liveTargets.proteinGrams)}گ پروتئین، ${PersianTextUtils.formatInt(liveTargets.carbsGrams)}گ کربوهیدرات، ${PersianTextUtils.formatInt(liveTargets.fatGrams)}گ چربی",
+                            text = tr(
+                                "جمع فعلی: ${fmtInt(pctSum)}٪ • معادل ${fmtInt(liveTargets.proteinGrams)}گ پروتئین، ${fmtInt(liveTargets.carbsGrams)}گ کربوهیدرات، ${fmtInt(liveTargets.fatGrams)}گ چربی",
+                                "Total: ${fmtInt(pctSum)}% • ${fmtInt(liveTargets.proteinGrams)}g Protein, ${fmtInt(liveTargets.carbsGrams)}g Carbs, ${fmtInt(liveTargets.fatGrams)}g Fat"
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (pctSum == 100) EmeraldPrimary else SaffronAccent
                         )
@@ -481,7 +612,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(19.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("ذخیره تنظیمات و به‌روزرسانی برنامه", fontWeight = FontWeight.Bold)
+                            Text(tr("ذخیره تنظیمات و به‌روزرسانی برنامه", "Save Settings & Update Plan"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -495,8 +626,8 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         SectionTitle(
-                            title = "پشتیبان‌گیری و بازیابی (JSON)",
-                            subtitle = "ذخیره کامل داده‌ها روی گوشی یا انتقال به دستگاه دیگر"
+                            title = tr("پشتیبان‌گیری و بازیابی (JSON)", "Backup & Restore (JSON)"),
+                            subtitle = tr("ذخیره کامل داده‌ها روی گوشی یا انتقال به دستگاه دیگر", "Save all your data locally or transfer to another device")
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -513,7 +644,7 @@ fun SettingsScreen(
                             ) {
                                 Icon(Icons.Rounded.Upload, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("خروجی JSON", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                                Text(tr("خروجی JSON", "Export JSON"), color = EmeraldPrimary, fontWeight = FontWeight.Bold)
                             }
 
                             OutlinedButton(
@@ -527,7 +658,7 @@ fun SettingsScreen(
                             ) {
                                 Icon(Icons.Rounded.Download, contentDescription = null, tint = SaffronAccent, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("بازیابی JSON", color = SaffronAccent, fontWeight = FontWeight.Bold)
+                                Text(tr("بازیابی JSON", "Import JSON"), color = SaffronAccent, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -542,8 +673,8 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         SectionTitle(
-                            title = "پاک‌سازی داده‌ها",
-                            subtitle = "حذف کامل پروفایل، وعده‌ها، ورزش‌ها و تاریخچه وزن"
+                            title = tr("پاک‌سازی داده‌ها", "Clear All Data"),
+                            subtitle = tr("حذف کامل پروفایل، وعده‌ها، ورزش‌ها و تاریخچه وزن", "Permanently delete profile, meals, workouts, and weight history")
                         )
                         OutlinedButton(
                             onClick = { showClearConfirm = true },
@@ -557,7 +688,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(19.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("پاک کردن تمام داده‌های اپلیکیشن", fontWeight = FontWeight.Bold)
+                            Text(tr("پاک کردن تمام داده‌های اپلیکیشن", "Erase All App Data"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -572,10 +703,19 @@ fun SettingsScreen(
             onDismissRequest = { showClearConfirm = false },
             containerColor = PureWhiteSurface,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("تأیید پاک‌سازی کامل داده‌ها", fontWeight = FontWeight.Bold, color = WarningCrimson) },
+            title = {
+                Text(
+                    text = tr("تأیید پاک‌سازی کامل داده‌ها", "Confirm Erase All Data"),
+                    fontWeight = FontWeight.Bold,
+                    color = WarningCrimson
+                )
+            },
             text = {
                 Text(
-                    text = "آیا مطمئن هستید؟ تمامی وعده‌های غذایی، فعالیت‌ها، تاریخچه وزن، غذاهای سفارشی و پروفایل شما برای همیشه پاک خواهند شد و به صفحه راه‌اندازی اولیه برمی‌گردید.",
+                    text = tr(
+                        "آیا مطمئن هستید؟ تمامی وعده‌های غذایی، فعالیت‌ها، تاریخچه وزن، غذاهای سفارشی و پروفایل شما برای همیشه پاک خواهند شد و به صفحه راه‌اندازی اولیه برمی‌گردید.",
+                        "Are you sure? All meals, activities, weight logs, custom foods, and your profile will be permanently deleted."
+                    ),
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -587,12 +727,12 @@ fun SettingsScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = WarningCrimson)
                 ) {
-                    Text("بله، همه را پاک کن", fontWeight = FontWeight.Bold)
+                    Text(tr("بله، همه را پاک کن", "Yes, Erase All"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirm = false }) {
-                    Text("انصراف", color = InkMuted)
+                    Text(tr("انصراف", "Cancel"), color = InkMuted)
                 }
             }
         )

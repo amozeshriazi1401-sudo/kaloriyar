@@ -53,7 +53,9 @@ import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningContainer
 import com.example.ui.theme.WarningCrimson
-import com.example.utils.PersianTextUtils
+import com.example.utils.fmtDec
+import com.example.utils.fmtInt
+import com.example.utils.tr
 import com.example.viewmodel.DailySummary
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -102,7 +104,7 @@ fun CalorieRingCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "تراز کالری روزانه",
+                    text = tr("تراز کالری روزانه", "Daily Calorie Balance"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -111,7 +113,7 @@ fun CalorieRingCard(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = if (isOverLimit) "عبور از سقف مجاز" else "در محدوده هدف",
+                        text = if (isOverLimit) tr("عبور از سقف مجاز", "Over Limit") else tr("در محدوده هدف", "On Target"),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (isOverLimit) WarningCrimson else EmeraldPrimary,
                         fontWeight = FontWeight.Bold,
@@ -161,19 +163,19 @@ fun CalorieRingCard(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = if (isOverLimit) "مازاد مصرف" else "کالری باقیمانده",
+                        text = if (isOverLimit) tr("مازاد مصرف", "Over Budget") else tr("کالری باقیمانده", "Calories Left"),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (isOverLimit) WarningCrimson else InkMuted
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = PersianTextUtils.formatInt(abs(summary.remainingCalories)),
+                        text = fmtInt(abs(summary.remainingCalories)),
                         style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = if (isOverLimit) WarningCrimson else EmeraldPrimary
                     )
                     Text(
-                        text = "کیلوکالری",
+                        text = tr("کیلوکالری", "kcal"),
                         style = MaterialTheme.typography.labelSmall,
                         color = InkMuted
                     )
@@ -190,19 +192,19 @@ fun CalorieRingCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 AnimatedMacroBarItem(
-                    label = "پروتئین",
+                    label = tr("پروتئین", "Protein"),
                     consumedGrams = summary.proteinGrams,
                     goalGrams = proteinGoalGrams,
                     color = ProteinColor
                 )
                 AnimatedMacroBarItem(
-                    label = "کربوهیدرات",
+                    label = tr("کربوهیدرات", "Carbs"),
                     consumedGrams = summary.carbsGrams,
                     goalGrams = carbsGoalGrams,
                     color = CarbsColor
                 )
                 AnimatedMacroBarItem(
-                    label = "چربی",
+                    label = tr("چربی", "Fat"),
                     consumedGrams = summary.fatGrams,
                     goalGrams = fatGoalGrams,
                     color = FatColor
@@ -223,8 +225,8 @@ fun CalorieRingCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FormulaMetricPill(
-                    label = "هدف پایه",
-                    value = PersianTextUtils.formatInt(summary.baseGoalCalories),
+                    label = tr("هدف پایه", "Base Goal"),
+                    value = fmtInt(summary.baseGoalCalories),
                     accentColor = EmeraldPrimary,
                     badgeBg = EmeraldContainer
                 )
@@ -235,8 +237,8 @@ fun CalorieRingCard(
                     color = InkMuted
                 )
                 FormulaMetricPill(
-                    label = if (addExerciseToGoal) "ورزش" else "ورزش (جدا)",
-                    value = PersianTextUtils.formatInt(summary.burnedCalories),
+                    label = if (addExerciseToGoal) tr("ورزش", "Exercise") else tr("ورزش (جدا)", "Exercise (off)"),
+                    value = fmtInt(summary.burnedCalories),
                     accentColor = ExerciseColor,
                     badgeBg = ExerciseContainer
                 )
@@ -247,8 +249,8 @@ fun CalorieRingCard(
                     color = InkMuted
                 )
                 FormulaMetricPill(
-                    label = "مصرفی غذا",
-                    value = PersianTextUtils.formatInt(summary.consumedCalories),
+                    label = tr("مصرفی غذا", "Food"),
+                    value = fmtInt(summary.consumedCalories),
                     accentColor = if (isOverLimit) WarningCrimson else SaffronAccent,
                     badgeBg = if (isOverLimit) WarningContainer else SaffronContainer
                 )
@@ -298,7 +300,10 @@ private fun AnimatedMacroBarItem(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "${PersianTextUtils.formatDecimal(consumedGrams, 1)} از ${PersianTextUtils.formatInt(goalGrams)} گرم",
+                    text = tr(
+                        "${fmtDec(consumedGrams, 1)} از ${fmtInt(goalGrams)} گرم",
+                        "${fmtDec(consumedGrams, 1)} / ${fmtInt(goalGrams)} g"
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -309,7 +314,7 @@ private fun AnimatedMacroBarItem(
                     shape = RoundedCornerShape(7.dp)
                 ) {
                     Text(
-                        text = "${PersianTextUtils.formatInt(percent)}٪",
+                        text = "${fmtInt(percent)}${tr("٪", "%")}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = activeColor,

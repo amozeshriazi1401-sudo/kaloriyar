@@ -59,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ui.components.GuidedTourOverlay
 import com.example.ui.screens.ActivityScreen
 import com.example.ui.screens.AnalyticsScreen
 import com.example.ui.screens.DashboardScreen
@@ -72,6 +73,10 @@ import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.KaloriYarTheme
 import com.example.ui.theme.PureWhiteSurface
+import com.example.utils.AppLanguage
+import com.example.utils.localizedLabel
+import com.example.utils.tr
+import com.example.utils.trLang
 import com.example.viewmodel.AppTab
 import com.example.viewmodel.KaloriYarViewModel
 import kotlinx.coroutines.launch
@@ -81,9 +86,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            KaloriYarTheme {
-                KaloriYarApp()
-            }
+            KaloriYarApp()
         }
     }
 }
@@ -109,94 +112,109 @@ fun KaloriYarApp(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
     val pendingMeal by viewModel.pendingMealFilter.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
+    val showGuidedTour by viewModel.showGuidedTour.collectAsStateWithLifecycle()
+    val autoStepState by viewModel.autoStepState.collectAsStateWithLifecycle()
 
-    val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
+    // Ensure onboarding is always strictly Persian & RTL on first open
+    val activeThemeLanguage = if (uiState.needsOnboarding) AppLanguage.FA else language
 
-    // Toast / Snackbar observer
-    LaunchedEffect(Unit) {
-        viewModel.toastMessages.collect { msg ->
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(msg)
+    KaloriYarTheme(language = activeThemeLanguage) {
+        val snackbarHostState = remember { SnackbarHostState() }
+        val coroutineScope = rememberCoroutineScope()
+        val context = LocalContext.current
+
+        // Toast / Snackbar observer
+        LaunchedEffect(Unit) {
+            viewModel.toastMessages.collect { msg ->
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(msg)
+            }
         }
-    }
 
-    // SAF JSON Export Launcher
-    val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        if (uri != null) {
-            coroutineScope.launch {
-                try {
-                    val json = viewModel.exportBackupJson()
-                    context.contentResolver.openOutputStream(uri)?.use { stream ->
-                        stream.write(json.toByteArray(Charsets.UTF_8))
+        // SAF JSON Export Launcher
+        val exportLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/json")
+        ) { uri ->
+            if (uri != null) {
+                coroutineScope.launch {
+                    try {
+                        val json = viewModel.exportBackupJson()
+                        context.contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(json.toByteArray(Charsets.UTF_8))
+                        }
+                        viewModel.emitToast(
+                            trLang(language, "فایل پشتیبان با موفقیت ذخیره شد!", "Backup file saved successfully!")
+                        )
+                    } catch (_: Exception) {
+                        viewModel.emitToast(
+                            trLang(language, "خطا در ذخیره فایل پشتیبان", "Error saving backup file")
+                        )
                     }
-                    viewModel.emitToast("فایل پشتیبان با موفقیت ذخیره شد!")
-                } catch (_: Exception) {
-                    viewModel.emitToast("خطا در ذخیره فایل پشتیبان")
                 }
             }
         }
-    }
 
-    // SAF JSON Import Launcher
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            coroutineScope.launch {
-                try {
-                    val json = context.contentResolver.openInputStream(uri)
-                        ?.bufferedReader(Charsets.UTF_8)
-                        ?.use { it.readText() }
-                    if (!json.isNullOrBlank()) {
-                        viewModel.importBackupJson(json)
-                    } else {
-                        viewModel.emitToast("فایل انتخاب‌شده خالی است")
+        // SAF JSON Import Launcher
+        val importLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                coroutineScope.launch {
+                    try {
+                        val json = context.contentResolver.openInputStream(uri)
+                            ?.bufferedReader(Charsets.UTF_8)
+                            ?.use { it.readText() }
+                        if (!json.isNullOrBlank()) {
+                            viewModel.importBackupJson(json)
+                        } else {
+                            viewModel.emitToast(
+                                trLang(language, "فایل انتخاب‌شده خالی است", "Selected file is empty")
+                            )
+                        }
+                    } catch (_: Exception) {
+                        viewModel.emitToast(
+                            trLang(language, "خطا در خواندن فایل پشتیبان", "Error reading backup file")
+                        )
                     }
-                } catch (_: Exception) {
-                    viewModel.emitToast("خطا در خواندن فایل پشتیبان")
                 }
             }
         }
-    }
 
-    if (uiState.isLoading) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(CreamBackground),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator(color = EmeraldPrimary)
-        }
-        return
-    }
-
-    if (uiState.needsOnboarding) {
-        OnboardingScreen(
-            onComplete = { name, gender, age, height, currentWeight, targetWeight, pace, activity ->
-                viewModel.completeOnboarding(
-                    name = name,
-                    gender = gender,
-                    age = age,
-                    heightCm = height,
-                    currentWeightKg = currentWeight,
-                    targetWeightKg = targetWeight,
-                    weeklyPace = pace,
-                    activityLevel = activity
-                )
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(CreamBackground),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = EmeraldPrimary)
             }
-        )
-        return
-    }
+            return@KaloriYarTheme
+        }
 
-    // Return to Dashboard when pressing back from secondary tabs
-    BackHandler(enabled = activeTab != AppTab.DASHBOARD) {
-        viewModel.selectTab(AppTab.DASHBOARD)
-    }
+        if (uiState.needsOnboarding) {
+            OnboardingScreen(
+                onComplete = { name, gender, age, height, currentWeight, targetWeight, pace, activity ->
+                    viewModel.completeOnboarding(
+                        name = name,
+                        gender = gender,
+                        age = age,
+                        heightCm = height,
+                        currentWeightKg = currentWeight,
+                        targetWeightKg = targetWeight,
+                        weeklyPace = pace,
+                        activityLevel = activity
+                    )
+                }
+            )
+            return@KaloriYarTheme
+        }
+
+        // Return to Dashboard when pressing back from secondary tabs
+        BackHandler(enabled = !showGuidedTour && activeTab != AppTab.DASHBOARD) {
+            viewModel.selectTab(AppTab.DASHBOARD)
+        }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -227,18 +245,19 @@ fun KaloriYarApp(
                     ) {
                         navItems.forEach { item ->
                             val selected = activeTab == item.tab
+                            val tabLabel = item.tab.localizedLabel(language)
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { viewModel.selectTab(item.tab) },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = item.tab.label
+                                        contentDescription = tabLabel
                                     )
                                 },
                                 label = {
                                     Text(
-                                        text = item.tab.label,
+                                        text = tabLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     )
@@ -271,7 +290,7 @@ fun KaloriYarApp(
                     ) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "کالری‌یار",
+                            text = tr("کالری‌یار", "KaloriYar"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = EmeraldPrimary,
@@ -279,18 +298,19 @@ fun KaloriYarApp(
                         )
                         navItems.forEach { item ->
                             val selected = activeTab == item.tab
+                            val tabLabel = item.tab.localizedLabel(language)
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { viewModel.selectTab(item.tab) },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = item.tab.label
+                                        contentDescription = tabLabel
                                     )
                                 },
                                 label = {
                                     Text(
-                                        text = item.tab.label,
+                                        text = tabLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     )
@@ -321,6 +341,7 @@ fun KaloriYarApp(
                         when (tab) {
                             AppTab.DASHBOARD -> DashboardScreen(
                                 uiState = uiState,
+                                autoStepState = autoStepState,
                                 onShiftDate = viewModel::shiftDate,
                                 onSelectDate = viewModel::selectDate,
                                 onJumpToday = viewModel::jumpToToday,
@@ -347,6 +368,10 @@ fun KaloriYarApp(
 
                             AppTab.ACTIVITY -> ActivityScreen(
                                 uiState = uiState,
+                                autoStepState = autoStepState,
+                                needsStepRuntimePermission = viewModel.needsStepRuntimePermission(),
+                                onStepPermissionResult = viewModel::onStepPermissionResult,
+                                onToggleAutoSteps = viewModel::setAutoStepsEnabled,
                                 onLogActivity = viewModel::logActivity,
                                 onLogSteps = viewModel::logSteps,
                                 onLogCustomActivity = viewModel::logCustomActivity,
@@ -360,11 +385,15 @@ fun KaloriYarApp(
                                 onOpenDateInDashboard = { dateKey ->
                                     viewModel.selectDate(dateKey)
                                     viewModel.selectTab(AppTab.DASHBOARD)
-                                }
+                                },
+                                onShowMessage = viewModel::emitToast
                             )
 
                             AppTab.SETTINGS -> SettingsScreen(
                                 uiState = uiState,
+                                currentLanguage = language,
+                                onSelectLanguage = viewModel::setLanguage,
+                                onReplayGuidedTour = viewModel::replayGuidedTour,
                                 onSaveProfile = viewModel::updateProfile,
                                 onExportJsonClick = {
                                     exportLauncher.launch("kaloriyar-backup.json")
@@ -379,5 +408,14 @@ fun KaloriYarApp(
                 }
             }
         }
+
+        // Interactive Step-by-Step Guided Tour (auto-launches in Persian right after onboarding, replayable from Settings)
+        if (showGuidedTour) {
+            GuidedTourOverlay(
+                onPreviewTab = viewModel::selectTab,
+                onFinish = viewModel::dismissGuidedTour
+            )
+        }
+    }
     }
 }

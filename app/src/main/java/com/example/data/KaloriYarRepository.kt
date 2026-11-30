@@ -114,6 +114,41 @@ class KaloriYarRepository(
 
     suspend fun deleteActivityLog(id: Long) = dao.deleteActivityLogById(id)
 
+    suspend fun upsertAutoStepsLog(
+        dateKey: String,
+        steps: Int,
+        caloriesBurned: Int,
+        name: String
+    ) {
+        if (steps <= 0) return
+        database.withTransaction {
+            val existing = dao.getActivityLogByType(dateKey, AUTO_STEP_ACTIVITY_ID)
+            if (existing != null) {
+                dao.updateActivityLog(
+                    existing.copy(
+                        name = name,
+                        steps = steps,
+                        caloriesBurned = caloriesBurned,
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
+            } else {
+                dao.insertActivityLog(
+                    ActivityLogEntity(
+                        dateKey = dateKey,
+                        activityId = AUTO_STEP_ACTIVITY_ID,
+                        name = name,
+                        minutes = 0,
+                        steps = steps,
+                        met = 0.0,
+                        caloriesBurned = caloriesBurned,
+                        isCustom = false
+                    )
+                )
+            }
+        }
+    }
+
     suspend fun setWaterGlasses(dateKey: String, glasses: Int) {
         dao.upsertWaterLog(WaterLogEntity(dateKey = dateKey, glasses = glasses.coerceIn(0, 30)))
     }
@@ -201,5 +236,9 @@ class KaloriYarRepository(
         dao.clearActivityLogs()
         dao.clearWaterLogs()
         dao.clearWeightEntries()
+    }
+
+    companion object {
+        const val AUTO_STEP_ACTIVITY_ID = "auto-step-counter"
     }
 }

@@ -82,15 +82,19 @@ import com.example.ui.theme.SaffronContainer
 import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningCrimson
+import com.example.utils.LocalAppLanguage
 import com.example.utils.PersianTextUtils
+import com.example.utils.fmtInt
+import com.example.utils.localizedLabel
+import com.example.utils.tr
 import com.example.viewmodel.KaloriYarUiState
 import kotlin.math.roundToInt
 
-private enum class FoodSubTab(val label: String) {
-    ALL("همه غذاها"),
-    RECENT("اخیر"),
-    FAVORITES("محبوب‌ها ⭐"),
-    MINE("غذاهای من")
+private enum class FoodSubTab(val labelFa: String, val labelEn: String) {
+    ALL("همه غذاها", "All"),
+    RECENT("اخیر", "Recent"),
+    FAVORITES("محبوب‌ها ⭐", "Favorites ⭐"),
+    MINE("غذاهای من", "My Foods")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -154,19 +158,20 @@ fun FoodLoggerScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Header & Utility Actions
+            val lang = LocalAppLanguage.current
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "ثبت غذای ایرانی",
+                    text = tr("ثبت غذای ایرانی", "Log Food"),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = EmeraldPrimary
                 )
                 Text(
-                    text = "${PersianTextUtils.formatInt(uiState.allFoods.size)} غذا",
+                    text = "${fmtInt(uiState.allFoods.size)} ${tr("غذا", "foods")}",
                     style = MaterialTheme.typography.labelMedium,
                     color = InkMuted
                 )
@@ -190,7 +195,7 @@ fun FoodLoggerScreen(
                             .testTag("food_meal_selector_${meal.key}")
                     ) {
                         Text(
-                            text = meal.label,
+                            text = meal.localizedLabel(lang),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
@@ -207,7 +212,7 @@ fun FoodLoggerScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 UtilityPillButton(
-                    label = "ثبت سریع",
+                    label = tr("ثبت سریع", "Quick Add"),
                     icon = Icons.Rounded.Bolt,
                     onClick = { showQuickAddDialog = true },
                     modifier = Modifier
@@ -215,7 +220,7 @@ fun FoodLoggerScreen(
                         .testTag("food_quick_add_button")
                 )
                 UtilityPillButton(
-                    label = "غذای سفارشی",
+                    label = tr("غذای سفارشی", "Custom Food"),
                     icon = Icons.Rounded.Add,
                     onClick = { showCustomFoodDialog = true },
                     modifier = Modifier
@@ -223,7 +228,7 @@ fun FoodLoggerScreen(
                         .testTag("food_custom_create_button")
                 )
                 UtilityPillButton(
-                    label = "کپی دیروز",
+                    label = tr("کپی دیروز", "Copy Yesterday"),
                     icon = Icons.Rounded.ContentCopy,
                     onClick = { showCopyDialog = true },
                     modifier = Modifier
@@ -236,12 +241,19 @@ fun FoodLoggerScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("جستجوی غذا (مثلاً قورمه‌سبزی، کباب، سنگک...)") },
+                placeholder = {
+                    Text(
+                        tr(
+                            "جستجوی غذا (مثلاً قورمه‌سبزی، سیب‌پلو، سنگک...)",
+                            "Search foods (e.g. Sib-Polo, Ghormeh Sabzi, Sangak...)"
+                        )
+                    )
+                },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = EmeraldPrimary) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "پاک کردن جستجو")
+                            Icon(Icons.Rounded.Close, contentDescription = tr("پاک کردن جستجو", "Clear search"))
                         }
                     }
                 },
@@ -275,7 +287,7 @@ fun FoodLoggerScreen(
                             .clickable { activeSubTab = tab }
                     ) {
                         Text(
-                            text = tab.label,
+                            text = if (lang.isEnglish) tab.labelEn else tab.labelFa,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (selected) SaffronAccent else MaterialTheme.colorScheme.onSurface,

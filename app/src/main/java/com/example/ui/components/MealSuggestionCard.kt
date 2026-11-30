@@ -68,9 +68,13 @@ import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningContainer
 import com.example.ui.theme.WarningCrimson
+import com.example.utils.LocalAppLanguage
 import com.example.utils.MealSuggester
 import com.example.utils.MealSuggestion
 import com.example.utils.PersianTextUtils
+import com.example.utils.fmtInt
+import com.example.utils.localizedLabel
+import com.example.utils.tr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -155,17 +159,21 @@ fun MealSuggestionCard(
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
+                    val lang = LocalAppLanguage.current
                     Column {
                         Text(
-                            text = "پیشنهاد وعده هوشمند",
+                            text = tr("پیشنهاد وعده هوشمند", "Smart Meal Suggestions"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (remainingCalories > 0) {
-                                "سهم مناسب هر وعده و غذاهای متناسب با کالری باقیمانده"
+                                tr(
+                                    "سهم مناسب هر وعده و غذاهای متناسب با کالری باقیمانده",
+                                    "Per-meal targets & foods matching your remaining calories"
+                                )
                             } else {
-                                "سقف کالری امروز تکمیل شده؛ گزینه‌های بسیار سبک:"
+                                tr("سقف کالری امروز تکمیل شده؛ گزینه‌های بسیار سبک:", "Daily calorie goal reached; ultra-light picks:")
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (remainingCalories > 0) EmeraldPrimary else WarningCrimson,
@@ -181,7 +189,7 @@ fun MealSuggestionCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = "پیشنهادهای جدید",
+                            contentDescription = tr("پیشنهادهای جدید", "Refresh suggestions"),
                             tint = EmeraldPrimary
                         )
                     }
@@ -189,6 +197,7 @@ fun MealSuggestionCard(
             }
 
             // Meal Selector Pills with per-meal recommended calorie target displayed right on each bar
+            val activeLang = LocalAppLanguage.current
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -214,7 +223,7 @@ fun MealSuggestionCard(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = meal.label,
+                                text = meal.localizedLabel(activeLang),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
@@ -222,7 +231,7 @@ fun MealSuggestionCard(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "${PersianTextUtils.formatInt(mealTarget)} کالری",
+                                text = "${fmtInt(mealTarget)} ${tr("کالری", "kcal")}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (active) PureWhiteSurface.copy(alpha = 0.9f) else EmeraldPrimary,
                                 fontWeight = FontWeight.SemiBold,
@@ -241,6 +250,7 @@ fun MealSuggestionCard(
                 label = "selected_meal_budget_bar"
             )
             val isOverMeal = selectedMealConsumed > selectedMealGoal
+            val selectedMealName = selectedMeal.localizedLabel(activeLang)
 
             Surface(
                 color = if (isOverMeal) WarningContainer.copy(alpha = 0.55f) else EmeraldContainer.copy(alpha = 0.45f),
@@ -257,16 +267,19 @@ fun MealSuggestionCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "سهم پیشنهادی ${selectedMeal.label}: ${PersianTextUtils.formatInt(selectedMealGoal)} کالری",
+                            text = tr(
+                                "سهم پیشنهادی $selectedMealName: ${fmtInt(selectedMealGoal)} کالری",
+                                "$selectedMealName Target: ${fmtInt(selectedMealGoal)} kcal"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (isOverMeal) WarningCrimson else EmeraldPrimary
                         )
                         Text(
                             text = if (selectedMealRemaining > 0) {
-                                "${PersianTextUtils.formatInt(selectedMealRemaining)} باقیمانده"
+                                tr("${fmtInt(selectedMealRemaining)} باقیمانده", "${fmtInt(selectedMealRemaining)} left")
                             } else {
-                                "تکمیل شده"
+                                tr("تکمیل شده", "Done")
                             },
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
@@ -284,7 +297,10 @@ fun MealSuggestionCard(
                         strokeCap = StrokeCap.Round
                     )
                     Text(
-                        text = "مصرف‌شده در ${selectedMeal.label}: ${PersianTextUtils.formatInt(selectedMealConsumed)} از ${PersianTextUtils.formatInt(selectedMealGoal)} کالری",
+                        text = tr(
+                            "مصرف‌شده در $selectedMealName: ${fmtInt(selectedMealConsumed)} از ${fmtInt(selectedMealGoal)} کالری",
+                            "Logged for $selectedMealName: ${fmtInt(selectedMealConsumed)} / ${fmtInt(selectedMealGoal)} kcal"
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = InkMuted
                     )
@@ -339,7 +355,10 @@ fun MealSuggestionCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${PersianTextUtils.formatInt(allSuggestions.size)} غذای متناسب برای ${selectedMeal.label}",
+                            text = tr(
+                                "${fmtInt(allSuggestions.size)} غذای متناسب برای $selectedMealName",
+                                "${fmtInt(allSuggestions.size)} picks for $selectedMealName"
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = InkMuted
                         )
@@ -348,7 +367,7 @@ fun MealSuggestionCard(
                             modifier = Modifier.testTag("meal_suggestion_see_all_button")
                         ) {
                             Text(
-                                text = "مشاهده همه",
+                                text = tr("مشاهده همه", "See All"),
                                 color = EmeraldPrimary,
                                 fontWeight = FontWeight.Bold
                             )
@@ -585,7 +604,7 @@ private fun SuggestionItemRow(
                     )
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(
-                        text = "ثبت",
+                        text = tr("ثبت", "Log"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = PureWhiteSurface

@@ -26,6 +26,121 @@
     ]
   },
   {
+    "id": "kateh-no-oil",
+    "name": "برنج کته بدون روغن (ساده)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 132, "protein": 2.8, "carbs": 28.6, "fat": 0.3 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 110 },
+      { "label": "قاشق غذاخوری", "grams": 18 },
+      { "label": "پرس کامل", "grams": 280 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kateh-with-oil",
+    "name": "برنج کته با روغن (دمی)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 166, "protein": 2.7, "carbs": 28.0, "fat": 4.8 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 115 },
+      { "label": "قاشق غذاخوری", "grams": 18 },
+      { "label": "پرس کامل", "grams": 300 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "kateh-with-butter",
+    "name": "برنج کته با کره",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 178, "protein": 2.7, "carbs": 27.8, "fat": 6.1 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 115 },
+      { "label": "قاشق غذاخوری", "grams": 18 },
+      { "label": "پرس کامل", "grams": 300 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "abkesh-no-oil",
+    "name": "برنج آبکش بدون روغن (ساده)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 126, "protein": 2.5, "carbs": 27.6, "fat": 0.2 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 110 },
+      { "label": "قاشق غذاخوری", "grams": 18 },
+      { "label": "پرس کامل", "grams": 280 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "abkesh-with-oil",
+    "name": "برنج آبکش با روغن",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 156, "protein": 2.5, "carbs": 27.2, "fat": 4.1 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 115 },
+      { "label": "قاشق غذاخوری", "grams": 18 },
+      { "label": "پرس کامل", "grams": 300 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "brown-rice-kateh",
+    "name": "برنج قهوه‌ای پخته (کته رژیمی بدون روغن)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 118, "protein": 2.7, "carbs": 24.5, "fat": 0.9 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 110 },
+      { "label": "قاشق غذاخوری", "grams": 18 },
+      { "label": "پرس کامل", "grams": 250 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "shevid-polo",
+    "name": "شویدپلو (با روغن ملایم)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 148, "protein": 2.8, "carbs": 26.8, "fat": 3.2 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 115 },
+      { "label": "قاشق غذاخوری", "grams": 18 },
+      { "label": "پرس کامل", "grams": 280 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "tahdig-bread",
+    "name": "ته‌دیگ نان (لواش یا سنگک)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 315, "protein": 6.5, "carbs": 42.0, "fat": 13.5 },
+    "defaultUnit": "تکه متوسط",
+    "units": [
+      { "label": "تکه متوسط", "grams": 40 },
+      { "label": "تکه کوچک", "grams": 25 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "tahdig-potato",
+    "name": "ته‌دیگ سیب‌زمینی",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 245, "protein": 2.6, "carbs": 28.5, "fat": 13.2 },
+    "defaultUnit": "تکه متوسط",
+    "units": [
+      { "label": "تکه متوسط", "grams": 45 },
+      { "label": "تکه کوچک", "grams": 25 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
     "id": "tahdig-rice",
     "name": "ته‌دیگ برنجی (زعفرانی)",
     "category": "غذاهای اصلی و پلوها",
@@ -217,6 +332,33 @@
       { "label": "کفگیر", "grams": 120 },
       { "label": "قاشق غذاخوری", "grams": 20 },
       { "label": "پرس", "grams": 320 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "sib-polo-kermanshahi",
+    "name": "سیب‌پلو کرمانشاهی (با گوشت یا مرغ)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 178, "protein": 8.5, "carbs": 22.8, "fat": 5.8 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 125 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "پرس کامل", "grams": 380 },
+      { "label": "نیم‌پرس", "grams": 190 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "sib-polo-kermanshahi-plain",
+    "name": "سیب‌پلو کرمانشاهی ساده (بدون گوشت)",
+    "category": "غذاهای اصلی و پلوها",
+    "per100g": { "calories": 158, "protein": 3.4, "carbs": 25.5, "fat": 4.6 },
+    "defaultUnit": "کفگیر",
+    "units": [
+      { "label": "کفگیر", "grams": 120 },
+      { "label": "قاشق غذاخوری", "grams": 20 },
+      { "label": "پرس", "grams": 300 },
       { "label": "گرم", "grams": 1 }
     ]
   },
@@ -799,12 +941,173 @@
   },
   {
     "id": "nan-toast",
-    "name": "نان تست (سفید یا سبوس‌دار)",
+    "name": "نان تست سفید",
     "category": "نان و لبنیات",
-    "per100g": { "calories": 262, "protein": 9.0, "carbs": 49.0, "fat": 3.2 },
+    "per100g": { "calories": 265, "protein": 8.8, "carbs": 50.0, "fat": 3.2 },
     "defaultUnit": "برش",
     "units": [
       { "label": "برش", "grams": 28 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-sangak-sonnati",
+    "name": "نان سنگک سنتی (تنوری ریگی)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 255, "protein": 9.0, "carbs": 51.0, "fat": 1.5 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 32 },
+      { "label": "دو کف دست", "grams": 64 },
+      { "label": "یک عدد کامل", "grams": 480 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-sangak-automatic",
+    "name": "نان سنگک ماشینی (اتوماتیک)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 264, "protein": 8.5, "carbs": 53.5, "fat": 1.3 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 28 },
+      { "label": "دو کف دست", "grams": 56 },
+      { "label": "یک عدد کامل", "grams": 400 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-sangak-sesame",
+    "name": "نان سنگک کنجدی (دورو کنجد)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 282, "protein": 9.6, "carbs": 50.5, "fat": 4.4 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 32 },
+      { "label": "یک عدد کامل", "grams": 480 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-barbari-sesame",
+    "name": "نان بربری کنجدی",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 278, "protein": 8.9, "carbs": 53.5, "fat": 3.1 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 34 },
+      { "label": "یک عدد کامل", "grams": 450 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-jow",
+    "name": "نان جو سبوس‌دار (رژیمی)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 232, "protein": 8.8, "carbs": 44.5, "fat": 1.8 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 30 },
+      { "label": "برش", "grams": 28 },
+      { "label": "یک عدد", "grams": 100 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-chavdar",
+    "name": "نان چاودار (هفت‌غله / رژیمی)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 240, "protein": 8.6, "carbs": 45.0, "fat": 2.4 },
+    "defaultUnit": "برش",
+    "units": [
+      { "label": "برش", "grams": 30 },
+      { "label": "کف دست", "grams": 30 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-toast-wholewheat",
+    "name": "نان تست سبوس‌دار (گندم کامل / جو)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 244, "protein": 9.6, "carbs": 44.0, "fat": 3.0 },
+    "defaultUnit": "برش",
+    "units": [
+      { "label": "برش", "grams": 28 },
+      { "label": "دو برش", "grams": 56 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-baguette",
+    "name": "نان باگت (ساندویچی)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 272, "protein": 9.2, "carbs": 55.0, "fat": 1.6 },
+    "defaultUnit": "نصف باگت",
+    "units": [
+      { "label": "نصف باگت", "grams": 60 },
+      { "label": "عدد کامل", "grams": 120 },
+      { "label": "کف دست", "grams": 30 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-fantazi",
+    "name": "نان فانتزی / همبرگری (گرد)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 280, "protein": 8.8, "carbs": 51.5, "fat": 4.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 70 },
+      { "label": "عدد کوچک", "grams": 50 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-mahalli-tanoori",
+    "name": "نان محلی تنوری (روستایی)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 262, "protein": 8.7, "carbs": 53.0, "fat": 1.6 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 30 },
+      { "label": "یک عدد", "grams": 180 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-shirmal",
+    "name": "نان شیرمال (شیرین)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 315, "protein": 7.8, "carbs": 53.0, "fat": 7.8 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 35 },
+      { "label": "برش متوسط", "grams": 50 },
+      { "label": "عدد کوچک", "grams": 120 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-ghandi",
+    "name": "نان قندی (شیرین سنتی)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 332, "protein": 7.2, "carbs": 57.5, "fat": 8.2 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 35 },
+      { "label": "تکه متوسط", "grams": 50 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "nan-khoshk",
+    "name": "نان خشک (لواش یا تافتون خشک)",
+    "category": "نان و لبنیات",
+    "per100g": { "calories": 368, "protein": 11.2, "carbs": 75.0, "fat": 1.8 },
+    "defaultUnit": "کف دست",
+    "units": [
+      { "label": "کف دست", "grams": 20 },
+      { "label": "تکه متوسط", "grams": 25 },
       { "label": "گرم", "grams": 1 }
     ]
   },

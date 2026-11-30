@@ -1,6 +1,7 @@
 package com.example.viewmodel
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.ActivityCatalogItem
@@ -19,16 +20,22 @@ import com.example.data.UserProfileEntity
 import com.example.data.WaterLogEntity
 import com.example.data.WeeklyPace
 import com.example.data.WeightEntryEntity
+import com.example.utils.AppLanguage
+import com.example.utils.AutoStepCounterManager
+import com.example.utils.AutoStepState
 import com.example.utils.JalaliCalendar
 import com.example.utils.NutritionCalculator
 import com.example.utils.NutritionTargets
 import com.example.utils.PersianTextUtils
+import com.example.utils.localizedLabel
+import com.example.utils.trLang
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -133,6 +140,24 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         database = KaloriYarDatabase.getInstance(application)
     )
 
+    private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val _language = MutableStateFlow(
+        AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, AppLanguage.FA.code))
+    )
+    val language: StateFlow<AppLanguage> = _language.asStateFlow()
+
+    private val _showGuidedTour = MutableStateFlow(false)
+    val showGuidedTour: StateFlow<Boolean> = _showGuidedTour.asStateFlow()
+
+    private val autoStepManager = AutoStepCounterManager(
+        context = application,
+        onTodayStepsUpdated = { dateKey, steps ->
+            syncAutoStepsToDatabase(dateKey, steps)
+        }
+    )
+    val autoStepState: StateFlow<AutoStepState> = autoStepManager.state
+
     private val _selectedDateKey = MutableStateFlow(JalaliCalendar.getTodayDateKey())
     private val _catalogState = MutableStateFlow(CatalogState())
     private val _toastMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -200,6 +225,7 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
     )
 
     init {
+        autoStepManager.refreshPermissionAndStart()
         viewModelScope.launch {
             val foods = repository.loadBuiltInFoods()
             val activities = repository.loadBuiltInActivities()
@@ -208,7 +234,97 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 builtInFoods = foods,
                 builtInActivities = activities
             )
+            val initialSteps = autoStepManager.state.value
+            if (initialSteps.hasHardwareSensor && initialSteps.hasPermission && initialSteps.isEnabled && initialSteps.todaySteps > 0) {
+                syncAutoStepsToDatabase(initialSteps.dateKey, initialSteps.todaySteps)
+            }
         }
+    }
+
+    override fun onCleared() {
+        autoStepManager.stopListening()
+        super.onCleared()
+    }
+
+    private fun syncAutoStepsToDatabase(dateKey: String, steps: Int) {
+        if (steps <= 0) return
+        viewModelScope.launch {
+            val weight = uiState.value.profile?.currentWeightKg ?: 70.0
+            val burned = NutritionCalculator.calculateStepsCalories(steps, weight)
+            val label = trLang(
+                _language.value,
+                "قدم‌شمار خودکار (${PersianTextUtils.formatInt(steps)} قدم)",
+                "Auto Step Counter ($steps steps)"
+            )
+            repository.upsertAutoStepsLog(
+                dateKey = dateKey,
+                steps = steps,
+                caloriesBurned = burned,
+                name = label
+            )
+        }
+    }
+
+    fun needsStepRuntimePermission(): Boolean = autoStepManager.needsRuntimePermission()
+
+    fun refreshStepCounter() {
+        autoStepManager.refreshPermissionAndStart()
+    }
+
+    fun onStepPermissionResult(granted: Boolean) {
+        autoStepManager.refreshPermissionAndStart()
+        if (granted) {
+            val cur = autoStepManager.state.value
+            if (cur.todaySteps > 0) {
+                syncAutoStepsToDatabase(cur.dateKey, cur.todaySteps)
+            }
+            emitToast(
+                trLang(
+                    _language.value,
+                    "قدم‌شمار خودکار فعال شد! از این پس قدم‌های شما خودکار شمرده می‌شود.",
+                    "Automatic step counter enabled! Your daily steps will be counted automatically."
+                )
+            )
+        } else {
+            emitToast(
+                trLang(
+                    _language.value,
+                    "مجوز قدم‌شمار داده نشد؛ همچنان می‌توانید قدم‌ها را به‌صورت دستی ثبت کنید.",
+                    "Activity recognition permission denied. You can still log steps manually."
+                )
+            )
+        }
+    }
+
+    fun setAutoStepsEnabled(enabled: Boolean) {
+        autoStepManager.setEnabled(enabled)
+        emitToast(
+            if (enabled) {
+                trLang(_language.value, "قدم‌شمار خودکار روشن شد", "Auto step counter turned on")
+            } else {
+                trLang(_language.value, "قدم‌شمار خودکار موقتاً متوقف شد", "Auto step counter paused")
+            }
+        )
+    }
+
+    fun setLanguage(lang: AppLanguage) {
+        prefs.edit().putString(KEY_LANGUAGE, lang.code).apply()
+        _language.value = lang
+        emitToast(
+            if (lang.isEnglish) "App language switched to English"
+            else "زبان برنامه به فارسی تغییر یافت"
+        )
+    }
+
+    fun dismissGuidedTour() {
+        prefs.edit().putBoolean(KEY_TOUR_COMPLETED, true).apply()
+        _showGuidedTour.value = false
+        _activeTab.value = AppTab.DASHBOARD
+    }
+
+    fun replayGuidedTour() {
+        _activeTab.value = AppTab.DASHBOARD
+        _showGuidedTour.value = true
     }
 
     fun selectTab(tab: AppTab) {
@@ -267,7 +383,15 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 weightKg = profile.currentWeightKg,
                 note = "وزن شروع"
             )
-            emitToast("پروفایل شما با موفقیت ذخیره شد!")
+            // Always start first launch & initial guided tour in Persian as requested
+            prefs.edit()
+                .putString(KEY_LANGUAGE, AppLanguage.FA.code)
+                .putBoolean(KEY_TOUR_COMPLETED, false)
+                .apply()
+            _language.value = AppLanguage.FA
+            _activeTab.value = AppTab.DASHBOARD
+            _showGuidedTour.value = true
+            emitToast("پروفایل شما با موفقیت ذخیره شد! راهنمای سریع برنامه شروع شد.")
         }
     }
 
@@ -527,6 +651,13 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
     fun clearAllData() {
         viewModelScope.launch {
             repository.clearAllData()
+            prefs.edit()
+                .putString(KEY_LANGUAGE, AppLanguage.FA.code)
+                .putBoolean(KEY_TOUR_COMPLETED, false)
+                .apply()
+            _language.value = AppLanguage.FA
+            _showGuidedTour.value = false
+            autoStepManager.resetStoredCounters()
             _selectedDateKey.value = JalaliCalendar.getTodayDateKey()
             _activeTab.value = AppTab.DASHBOARD
             emitToast("تمامی داده‌ها پاک شدند")
@@ -535,5 +666,11 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun emitToast(message: String) {
         _toastMessages.tryEmit(message)
+    }
+
+    companion object {
+        private const val PREFS_NAME = "kaloriyar_prefs"
+        private const val KEY_LANGUAGE = "app_language"
+        private const val KEY_TOUR_COMPLETED = "guided_tour_completed"
     }
 }

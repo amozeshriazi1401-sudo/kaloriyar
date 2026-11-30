@@ -177,4 +177,116 @@ class ExampleUnitTest {
         assertEquals(com.example.utils.ForecastStatus.MOVING_AWAY, awayForecast.status)
         assertTrue(awayForecast.forecastPoints.isNotEmpty())
     }
+
+    @Test
+    fun foodsDatabaseIncludesIranianRiceAndBreadVarieties() {
+        val moshi = com.squareup.moshi.Moshi.Builder()
+            .addLast(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
+            .build()
+        val foodsFile = java.io.File("src/main/assets/foods.json")
+        val foodsType = com.squareup.moshi.Types.newParameterizedType(List::class.java, com.example.data.FoodItem::class.java)
+        val foods = moshi.adapter<List<com.example.data.FoodItem>>(foodsType).fromJson(foodsFile.readText())!!
+
+        val ids = foods.map { it.id }.toSet()
+        assertTrue(ids.contains("kateh-no-oil"))
+        assertTrue(ids.contains("kateh-with-oil"))
+        assertTrue(ids.contains("abkesh-no-oil"))
+        assertTrue(ids.contains("abkesh-with-oil"))
+        assertTrue(ids.contains("nan-sangak-sonnati"))
+        assertTrue(ids.contains("nan-sangak-automatic"))
+        assertTrue(ids.contains("nan-jow"))
+        assertTrue(ids.contains("nan-chavdar"))
+        assertTrue(ids.contains("nan-baguette"))
+        assertTrue(foods.size >= 130)
+    }
+
+    @Test
+    fun dietReportGeneratorProducesCompleteAiReportAcrossAllPeriods() {
+        val profile = UserProfileEntity(
+            name = "علی",
+            gender = Gender.MALE.key,
+            age = 30,
+            heightCm = 178.0,
+            currentWeightKg = 84.0,
+            startWeightKg = 86.0,
+            targetWeightKg = 76.0,
+            weeklyPace = WeeklyPace.MODERATE.key,
+            activityLevel = ActivityLevel.LIGHT.key,
+            onboardingCompleted = true
+        )
+        val uiState = com.example.viewmodel.KaloriYarUiState(
+            isLoading = false,
+            profile = profile,
+            targets = NutritionCalculator.calculateTargets(profile, "2026-11-30"),
+            selectedDateKey = "2026-11-30",
+            allFoodLogs = listOf(
+                com.example.data.FoodLogEntity(
+                    id = 1,
+                    dateKey = "2026-11-29",
+                    mealType = com.example.data.MealType.LUNCH.key,
+                    foodId = "kateh-no-oil",
+                    foodName = "برنج کته بدون روغن (ساده)",
+                    unitLabel = "کفگیر",
+                    quantity = 2.0,
+                    gramsPerUnit = 110.0,
+                    calories = 290,
+                    protein = 6.2,
+                    carbs = 62.9,
+                    fat = 0.7
+                ),
+                com.example.data.FoodLogEntity(
+                    id = 2,
+                    dateKey = "2026-11-30",
+                    mealType = com.example.data.MealType.BREAKFAST.key,
+                    foodId = "nan-sangak-automatic",
+                    foodName = "نان سنگک ماشینی (اتوماتیک)",
+                    unitLabel = "کف دست",
+                    quantity = 2.0,
+                    gramsPerUnit = 28.0,
+                    calories = 148,
+                    protein = 4.8,
+                    carbs = 30.0,
+                    fat = 0.7
+                )
+            ),
+            allWaterLogs = mapOf("2026-11-29" to 7, "2026-11-30" to 8),
+            weightEntries = listOf(
+                com.example.data.WeightEntryEntity(id = 1, dateKey = "2026-11-23", weightKg = 84.8),
+                com.example.data.WeightEntryEntity(id = 2, dateKey = "2026-11-30", weightKg = 84.0)
+            )
+        )
+
+        assertEquals(8, com.example.utils.ReportPeriod.entries.size)
+        com.example.utils.ReportPeriod.entries.forEach { period ->
+            val report = com.example.utils.DietReportGenerator.generate(uiState, period, "2026-11-30")
+            assertEquals(2, report.loggedDaysCount)
+            assertTrue(report.formattedText.contains("پروتئین"))
+            assertTrue(report.formattedText.contains("کربوهیدرات"))
+            assertTrue(report.formattedText.contains("چربی"))
+            assertTrue(report.formattedText.contains("مصرف آب"))
+            assertTrue(report.formattedText.contains("تغییر وزن"))
+            assertTrue(report.formattedText.contains("برنج کته بدون روغن"))
+        }
+    }
+
+    @Test
+    fun foodsDatabaseIncludesKermanshahiSibPoloAndDefaultLanguageIsPersian() {
+        val moshi = com.squareup.moshi.Moshi.Builder()
+            .addLast(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
+            .build()
+        val foodsFile = java.io.File("src/main/assets/foods.json")
+        val foodsType = com.squareup.moshi.Types.newParameterizedType(List::class.java, com.example.data.FoodItem::class.java)
+        val foods = moshi.adapter<List<com.example.data.FoodItem>>(foodsType).fromJson(foodsFile.readText())!!
+
+        val ids = foods.map { it.id }.toSet()
+        assertTrue(ids.contains("sib-polo-kermanshahi"))
+        assertTrue(ids.contains("sib-polo-kermanshahi-plain"))
+
+        // Default language must always be Persian (RTL)
+        assertEquals(com.example.utils.AppLanguage.FA, com.example.utils.AppLanguage.fromCode(null))
+        assertEquals(com.example.utils.AppLanguage.FA, com.example.utils.AppLanguage.fromCode("unknown"))
+        assertTrue(com.example.utils.AppLanguage.FA.isRtl)
+        assertEquals(false, com.example.utils.AppLanguage.EN.isRtl)
+        assertTrue(com.example.utils.AppLanguage.EN.isEnglish)
+    }
 }

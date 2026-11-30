@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.ui.components.AiDietReportCard
 import com.example.ui.components.BmiSpectrumBar
 import com.example.ui.components.CalorieBarPoint
 import com.example.ui.components.CalorieHistoryBarChart
@@ -82,6 +83,9 @@ import com.example.utils.JalaliCalendar
 import com.example.utils.PersianTextUtils
 import com.example.utils.WeeklyReportAnalyzer
 import com.example.utils.WeightForecaster
+import com.example.utils.fmtDec
+import com.example.utils.fmtInt
+import com.example.utils.tr
 import com.example.viewmodel.KaloriYarUiState
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -91,7 +95,8 @@ fun AnalyticsScreen(
     uiState: KaloriYarUiState,
     onLogWeight: (String, Double, String) -> Unit,
     onDeleteWeight: (Long) -> Unit,
-    onOpenDateInDashboard: (String) -> Unit
+    onOpenDateInDashboard: (String) -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     val todayKey = remember { JalaliCalendar.getTodayDateKey() }
     val todayJalali = remember(todayKey) { JalaliCalendar.dateKeyToJalali(todayKey) }
@@ -133,7 +138,7 @@ fun AnalyticsScreen(
         ) {
             item {
                 Text(
-                    text = "تاریخچه، تقویم و نمودار روندها",
+                    text = tr("تاریخچه، تقویم و نمودار روندها", "History, Reports & Trends"),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = EmeraldPrimary
@@ -147,6 +152,15 @@ fun AnalyticsScreen(
                     WeeklyReportAnalyzer.analyze(last7Summaries, uiState.targets.effectiveBaseCalories)
                 }
                 WeeklyReportCard(report = weeklyReport)
+            }
+
+            // 0.5 Comprehensive Copyable AI Diet Analysis Report (7d, 10d, 1m..6m)
+            item {
+                AiDietReportCard(
+                    uiState = uiState,
+                    todayKey = todayKey,
+                    onShowMessage = onShowMessage
+                )
             }
 
             // 1. Weight Tracker & Interactive Line Chart with 7-Day Forecast
@@ -178,8 +192,8 @@ fun AnalyticsScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         SectionTitle(
-                            title = "ردیاب وزن و پیش‌بینی هدف",
-                            subtitle = "نمودار تغییرات وزن و پیش‌بینی بر اساس نرخ ۷ روز اخیر",
+                            title = tr("ردیاب وزن و پیش‌بینی هدف", "Weight Tracker & Forecast"),
+                            subtitle = tr("نمودار تغییرات وزن و پیش‌بینی بر اساس نرخ ۷ روز اخیر", "Weight chart & 7-day trend arrival forecast"),
                             trailing = {
                                 Button(
                                     onClick = { showAddWeightDialog = true },
@@ -190,7 +204,7 @@ fun AnalyticsScreen(
                                 ) {
                                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("ثبت وزن", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                    Text(tr("ثبت وزن", "Log Weight"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 }
                             }
                         )
@@ -208,22 +222,25 @@ fun AnalyticsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             WeightStatChip(
-                                title = "وزن فعلی",
-                                value = "${PersianTextUtils.formatDecimal(latestWeight, 1)} ک‌گ",
+                                title = tr("وزن فعلی", "Current"),
+                                value = "${fmtDec(latestWeight, 1)} ${tr("ک‌گ", "kg")}",
                                 bgColor = EmeraldContainer,
                                 textColor = EmeraldPrimary,
                                 modifier = Modifier.weight(1f)
                             )
                             WeightStatChip(
-                                title = "تغییر کل",
-                                value = PersianTextUtils.formatSignedWeightDelta(deltaFromStart),
+                                title = tr("تغییر کل", "Total Δ"),
+                                value = tr(
+                                    PersianTextUtils.formatSignedWeightDelta(deltaFromStart),
+                                    "${if (deltaFromStart >= 0) "+" else ""}${fmtDec(deltaFromStart, 1)} kg"
+                                ),
                                 bgColor = SoftCreamVariant,
                                 textColor = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1.2f)
                             )
                             WeightStatChip(
-                                title = "پیشرفت",
-                                value = "${PersianTextUtils.formatInt(progressPct)}٪",
+                                title = tr("پیشرفت", "Progress"),
+                                value = "${fmtInt(progressPct)}${tr("٪", "%")}",
                                 bgColor = SaffronContainer,
                                 textColor = SaffronAccent,
                                 modifier = Modifier.weight(0.9f)
@@ -333,17 +350,17 @@ fun AnalyticsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         SectionTitle(
-                            title = "نمودار کالری مصرفی",
-                            subtitle = "مقایسه مصرف روزانه با خط هدف",
+                            title = tr("نمودار کالری مصرفی", "Calorie History Chart"),
+                            subtitle = tr("مقایسه مصرف روزانه با خط هدف", "Daily intake vs calorie target"),
                             trailing = {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     RangeChip(
-                                        label = "۷ روز",
+                                        label = tr("۷ روز", "7d"),
                                         selected = chartRangeDays == 7,
                                         onClick = { chartRangeDays = 7 }
                                     )
                                     RangeChip(
-                                        label = "۳۰ روز",
+                                        label = tr("۳۰ روز", "30d"),
                                         selected = chartRangeDays == 30,
                                         onClick = { chartRangeDays = 30 }
                                     )

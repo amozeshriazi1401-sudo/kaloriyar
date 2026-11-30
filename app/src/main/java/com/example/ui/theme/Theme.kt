@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.utils.AppLanguage
+import com.example.utils.LocalAppLanguage
 
 private val KaloriYarColorScheme = lightColorScheme(
     primary = EmeraldPrimary,
@@ -46,9 +48,14 @@ val KaloriYarShapes = Shapes(
 
 @Composable
 fun KaloriYarTheme(
+    language: AppLanguage = AppLanguage.FA,
     content: @Composable () -> Unit
 ) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    val direction = if (language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(
+        LocalLayoutDirection provides direction,
+        LocalAppLanguage provides language
+    ) {
         MaterialTheme(
             colorScheme = KaloriYarColorScheme,
             typography = AppTypography,

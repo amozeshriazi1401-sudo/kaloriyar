@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,18 +28,23 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -67,19 +76,32 @@ import com.example.ui.theme.SaffronContainer
 import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningCrimson
-import com.example.utils.JalaliCalendar
+import com.example.utils.AutoStepState
 import com.example.utils.NutritionCalculator
 import com.example.utils.PersianTextUtils
+import com.example.utils.fmtDec
+import com.example.utils.fmtInt
+import com.example.utils.formatLocalizedFullDate
+import com.example.utils.tr
 import com.example.viewmodel.KaloriYarUiState
 
 @Composable
 fun ActivityScreen(
     uiState: KaloriYarUiState,
+    autoStepState: AutoStepState = AutoStepState(),
+    needsStepRuntimePermission: Boolean = false,
+    onStepPermissionResult: (Boolean) -> Unit = {},
+    onToggleAutoSteps: (Boolean) -> Unit = {},
     onLogActivity: (ActivityCatalogItem, Int) -> Unit,
     onLogSteps: (Int) -> Unit,
     onLogCustomActivity: (String, Int, Int) -> Unit,
     onDeleteActivityLog: (Long) -> Unit
 ) {
+    val stepPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        onStepPermissionResult(granted)
+    }
     var mode by remember { mutableIntStateOf(0) } // 0 = Exercise catalog, 1 = Steps
     var searchQuery by remember { mutableStateOf("") }
     var selectedActivity by remember { mutableStateOf<ActivityCatalogItem?>(null) }
@@ -118,13 +140,13 @@ fun ActivityScreen(
                 ) {
                     Column {
                         Text(
-                            text = "ورزش و فعالیت روزانه",
+                            text = tr("ورزش و فعالیت روزانه", "Exercise & Daily Activity"),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = EmeraldPrimary
                         )
                         Text(
-                            text = JalaliCalendar.formatFullPersianDate(uiState.selectedDateKey),
+                            text = formatLocalizedFullDate(uiState.selectedDateKey),
                             style = MaterialTheme.typography.bodySmall,
                             color = InkMuted
                         )
@@ -144,7 +166,7 @@ fun ActivityScreen(
                             Icon(Icons.Rounded.Add, contentDescription = null, tint = SaffronAccent, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "سفارشی",
+                                text = tr("سفارشی", "Custom"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = SaffronAccent
@@ -181,19 +203,22 @@ fun ActivityScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "کالری سوزانده‌شده امروز",
+                                    text = tr("کالری سوزانده‌شده امروز", "Calories Burned Today"),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = InkMuted
                                 )
                                 Text(
-                                    text = "${PersianTextUtils.formatInt(summary.burnedCalories)} کیلوکالری",
+                                    text = "${fmtInt(summary.burnedCalories)} ${tr("کیلوکالری", "kcal")}",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = ExerciseColor
                                 )
                                 Text(
-                                    text = if (addExerciseToGoal) "به‌صورت خودکار به سقف کالری امروز اضافه می‌شود"
-                                    else "افزودن خودکار به سقف کالری در تنظیمات غیرفعال است",
+                                    text = if (addExerciseToGoal) {
+                                        tr("به‌صورت خودکار به سقف کالری امروز اضافه می‌شود", "Automatically added to today's calorie budget")
+                                    } else {
+                                        tr("افزودن خودکار به سقف کالری در تنظیمات غیرفعال است", "Auto-add to calorie budget is disabled in Settings")
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = InkMuted
                                 )
@@ -203,14 +228,30 @@ fun ActivityScreen(
                 }
             }
 
-            // Mode Switcher (Exercises vs Daily Steps)
+            // Real Hardware Automatic Step Counter Card (like Samsung Health)
+            item {
+                AutoStepCounterCard(
+                    autoStepState = autoStepState,
+                    weightKg = weightKg,
+                    onRequestPermission = {
+                        if (needsStepRuntimePermission) {
+                            stepPermissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+                        } else {
+                            onStepPermissionResult(true)
+                        }
+                    },
+                    onToggleEnabled = onToggleAutoSteps
+                )
+            }
+
+            // Mode Switcher (Exercises vs Manual Steps)
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ModeTogglePill(
-                        label = "فعالیت‌های ورزشی (MET)",
+                        label = tr("فعالیت‌های ورزشی (MET)", "Workouts (MET)"),
                         icon = Icons.Rounded.DirectionsRun,
                         selected = mode == 0,
                         onClick = { mode = 0 },
@@ -219,7 +260,7 @@ fun ActivityScreen(
                             .testTag("activity_tab_exercises")
                     )
                     ModeTogglePill(
-                        label = "ثبت قدم روزانه",
+                        label = tr("ثبت دستی قدم‌ها", "Manual Steps"),
                         icon = Icons.Rounded.DirectionsWalk,
                         selected = mode == 1,
                         onClick = { mode = 1 },
@@ -242,15 +283,18 @@ fun ActivityScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             SectionTitle(
-                                title = "محاسبه کالری قدم‌های روزانه",
-                                subtitle = "فرمول علمی: تعداد قدم × ۰.۰۴ × (وزن فعلی ÷ ۷۰)"
+                                title = tr("ثبت دستی قدم‌های روزانه", "Manual Daily Steps"),
+                                subtitle = tr(
+                                    "فرمول علمی: تعداد قدم × ۰.۰۴ × (وزن فعلی ÷ ۷۰)",
+                                    "Formula: steps × 0.04 × (weight ÷ 70)"
+                                )
                             )
 
                             PersianNumericField(
                                 value = stepsText,
                                 onValueChange = { stepsText = it },
-                                label = "تعداد قدم امروز",
-                                suffix = "قدم",
+                                label = tr("تعداد قدم امروز", "Steps today"),
+                                suffix = tr("قدم", "steps"),
                                 allowDecimal = false,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -272,7 +316,7 @@ fun ActivityScreen(
                                             .clickable { stepsText = preset.toString() }
                                     ) {
                                         Text(
-                                            text = PersianTextUtils.formatInt(preset),
+                                            text = fmtInt(preset),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             textAlign = TextAlign.Center,
@@ -294,9 +338,15 @@ fun ActivityScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("کالری تخمینی (وزن ${PersianTextUtils.formatDecimal(weightKg)} ک‌گ)", style = MaterialTheme.typography.bodySmall)
                                     Text(
-                                        text = "${PersianTextUtils.formatInt(stepCals)} کالری",
+                                        text = tr(
+                                            "کالری تخمینی (وزن ${fmtDec(weightKg, 1)} ک‌گ)",
+                                            "Estimated burn (${fmtDec(weightKg, 1)} kg)"
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = "${fmtInt(stepCals)} ${tr("کالری", "kcal")}",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = EmeraldPrimary
@@ -314,7 +364,7 @@ fun ActivityScreen(
                                     .height(50.dp)
                                     .testTag("activity_log_steps_button")
                             ) {
-                                Text("ثبت قدم‌های امروز", fontWeight = FontWeight.Bold)
+                                Text(tr("ثبت قدم‌های امروز", "Log Steps"), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -325,12 +375,19 @@ fun ActivityScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("جستجوی ورزش (پیاده‌روی، شنا، بدنسازی، کوهنوردی...)") },
+                        placeholder = {
+                            Text(
+                                tr(
+                                    "جستجوی ورزش (پیاده‌روی، شنا، بدنسازی، کوهنوردی...)",
+                                    "Search workouts (walking, swimming, gym...)"
+                                )
+                            )
+                        },
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = EmeraldPrimary) },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "پاک کردن")
+                                    Icon(Icons.Rounded.Close, contentDescription = tr("پاک کردن", "Clear"))
                                 }
                             }
                         },
@@ -370,7 +427,7 @@ fun ActivityScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "${act.category} • ضریب MET: ${PersianTextUtils.formatDecimal(act.met, 1)}",
+                                    text = "${act.category} • MET: ${fmtDec(act.met, 1)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = InkMuted
                                 )
@@ -380,7 +437,7 @@ fun ActivityScreen(
                                 shape = RoundedCornerShape(10.dp)
                             ) {
                                 Text(
-                                    text = "${PersianTextUtils.formatInt(kcalPer30Min)} / نیم‌ساعت",
+                                    text = "${fmtInt(kcalPer30Min)} / ${tr("نیم‌ساعت", "30m")}",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = ExerciseColor,
@@ -400,7 +457,7 @@ fun ActivityScreen(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            SectionTitle(title = "فعالیت‌های ثبت‌شده در این روز")
+                            SectionTitle(title = tr("فعالیت‌های ثبت‌شده در این روز", "Logged Activities"))
                             summary.activityLogs.forEachIndexed { idx, log ->
                                 if (idx > 0) HorizontalDivider(color = WarmBorder.copy(alpha = 0.6f))
                                 Row(
@@ -413,15 +470,15 @@ fun ActivityScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(log.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                         val sub = when {
-                                            log.steps > 0 -> "${PersianTextUtils.formatInt(log.steps)} قدم"
-                                            log.minutes > 0 -> "${PersianTextUtils.formatInt(log.minutes)} دقیقه"
-                                            else -> "سفارشی"
+                                            log.steps > 0 -> "${fmtInt(log.steps)} ${tr("قدم", "steps")}"
+                                            log.minutes > 0 -> "${fmtInt(log.minutes)} ${tr("دقیقه", "min")}"
+                                            else -> tr("سفارشی", "Custom")
                                         }
                                         Text(sub, style = MaterialTheme.typography.labelSmall, color = InkMuted)
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = "+${PersianTextUtils.formatInt(log.caloriesBurned)} کالری",
+                                            text = "+${fmtInt(log.caloriesBurned)} ${tr("کالری", "kcal")}",
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = ExerciseColor
@@ -429,7 +486,7 @@ fun ActivityScreen(
                                         IconButton(onClick = { onDeleteActivityLog(log.id) }) {
                                             Icon(
                                                 imageVector = Icons.Rounded.DeleteOutline,
-                                                contentDescription = "حذف",
+                                                contentDescription = tr("حذف", "Delete"),
                                                 tint = WarningCrimson
                                             )
                                         }
@@ -579,13 +636,210 @@ fun ActivityScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                 ) {
-                    Text("ثبت فعالیت")
+                    Text(tr("ثبت فعالیت", "Log Activity"))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCustomDialog = false }) { Text("انصراف", color = InkMuted) }
+                TextButton(onClick = { showCustomDialog = false }) { Text(tr("انصراف", "Cancel"), color = InkMuted) }
             }
         )
+    }
+}
+
+@Composable
+private fun AutoStepCounterCard(
+    autoStepState: AutoStepState,
+    weightKg: Double,
+    onRequestPermission: () -> Unit,
+    onToggleEnabled: (Boolean) -> Unit
+) {
+    val dailyGoalSteps = 8000
+    val autoKcal = NutritionCalculator.calculateStepsCalories(autoStepState.todaySteps, weightKg)
+    val progress = (autoStepState.todaySteps.toFloat() / dailyGoalSteps.toFloat()).coerceIn(0f, 1f)
+
+    SoftCard(
+        borderColor = EmeraldPrimary.copy(alpha = 0.3f),
+        modifier = Modifier.testTag("auto_step_counter_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(EmeraldContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Sensors,
+                            contentDescription = null,
+                            tint = EmeraldPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = tr("قدم‌شمار خودکار گوشی", "Automatic Hardware Pedometer"),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = when {
+                                !autoStepState.hasHardwareSensor -> tr(
+                                    "سنسور قدم‌شمار سخت‌افزاری در این دستگاه یافت نشد",
+                                    "No hardware step sensor found on this device"
+                                )
+                                !autoStepState.hasPermission -> tr(
+                                    "برای شمارش خودکار مثل سامسونگ هلث، مجوز فعالیت بدنی لازم است",
+                                    "Activity recognition permission required to count steps automatically"
+                                )
+                                autoStepState.isEnabled && autoStepState.isListening -> tr(
+                                    "فعال و متصل به سنسور سخت‌افزاری",
+                                    "Active • Connected to hardware step sensor"
+                                )
+                                else -> tr("متوقف شده", "Paused")
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (autoStepState.hasHardwareSensor && autoStepState.hasPermission && autoStepState.isEnabled) EmeraldPrimary else InkMuted
+                        )
+                    }
+                }
+
+                if (autoStepState.hasHardwareSensor && autoStepState.hasPermission) {
+                    Switch(
+                        checked = autoStepState.isEnabled,
+                        onCheckedChange = onToggleEnabled,
+                        colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary),
+                        modifier = Modifier.testTag("auto_step_toggle_switch")
+                    )
+                }
+            }
+
+            when {
+                !autoStepState.hasHardwareSensor -> {
+                    Surface(
+                        color = SoftCreamVariant.copy(alpha = 0.7f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.Info, contentDescription = null, tint = InkMuted, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = tr(
+                                    "گوشی یا شبیه‌ساز فعلی سنسور قدم‌شمار ندارد؛ می‌توانید از تب «ثبت دستی قدم‌ها» در پایین استفاده کنید.",
+                                    "This device does not have a built-in step counter sensor. You can still log steps manually below."
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkMuted
+                            )
+                        }
+                    }
+                }
+
+                !autoStepState.hasPermission -> {
+                    Button(
+                        onClick = onRequestPermission,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("auto_step_permission_button")
+                    ) {
+                        Icon(Icons.Rounded.DirectionsWalk, contentDescription = null, modifier = Modifier.size(19.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = tr("اعطای مجوز و فعال‌سازی قدم‌شمار خودکار", "Grant Permission & Enable Auto Pedometer"),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                else -> {
+                    Surface(
+                        color = EmeraldContainer.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                Column {
+                                    Text(
+                                        text = tr("قدم‌های شمارش‌شده امروز", "Today's Auto Steps"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = InkMuted
+                                    )
+                                    Text(
+                                        text = "${fmtInt(autoStepState.todaySteps)} ${tr("قدم", "steps")}",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = EmeraldPrimary
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = "+${fmtInt(autoKcal)} ${tr("کالری", "kcal")}",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = ExerciseColor
+                                    )
+                                    Text(
+                                        text = tr("هدف: ${fmtInt(dailyGoalSteps)} قدم", "Goal: ${fmtInt(dailyGoalSteps)}"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = InkMuted
+                                    )
+                                }
+                            }
+
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(8.dp)),
+                                color = EmeraldPrimary,
+                                trackColor = PureWhiteSurface,
+                                strokeCap = StrokeCap.Round
+                            )
+
+                            if (autoStepState.sensorTypeName.isNotBlank()) {
+                                Text(
+                                    text = tr(
+                                        "سنسور فعال: ${autoStepState.sensorTypeName} • همگام‌سازی خودکار با کالری امروز",
+                                        "Sensor: ${autoStepState.sensorTypeName} • Auto-synced to today's burn"
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

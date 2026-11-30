@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DirectionsRun
+import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.LunchDining
@@ -87,15 +88,24 @@ import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningCrimson
 import com.example.ui.theme.WaterColor
 import com.example.ui.theme.WaterContainer
+import com.example.utils.AutoStepState
 import com.example.utils.JalaliCalendar
+import com.example.utils.LocalAppLanguage
 import com.example.utils.NutritionCalculator
 import com.example.utils.PersianTextUtils
 import com.example.utils.WeeklyReportAnalyzer
+import com.example.utils.fmtDec
+import com.example.utils.fmtInt
+import com.example.utils.formatLocalizedFullDate
+import com.example.utils.formatLocalizedShortDate
+import com.example.utils.localizedLabel
+import com.example.utils.tr
 import com.example.viewmodel.KaloriYarUiState
 
 @Composable
 fun DashboardScreen(
     uiState: KaloriYarUiState,
+    autoStepState: AutoStepState = AutoStepState(),
     onShiftDate: (Int) -> Unit,
     onSelectDate: (String) -> Unit,
     onJumpToday: () -> Unit,
@@ -145,13 +155,17 @@ fun DashboardScreen(
                     ) {
                         Column {
                             Text(
-                                text = if (greetingName != null) "سلام، $greetingName عزیز" else "کالری‌یار",
+                                text = if (greetingName != null) {
+                                    tr("سلام، $greetingName عزیز", "Hi, $greetingName")
+                                } else {
+                                    tr("کالری‌یار", "KaloriYar")
+                                },
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = EmeraldPrimary
                             )
                             Text(
-                                text = JalaliCalendar.formatFullPersianDate(uiState.selectedDateKey),
+                                text = formatLocalizedFullDate(uiState.selectedDateKey),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = InkMuted
                             )
@@ -170,13 +184,13 @@ fun DashboardScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.CalendarMonth,
-                                    contentDescription = "انتخاب تاریخ شمسی",
+                                    contentDescription = tr("انتخاب تاریخ شمسی", "Pick date"),
                                     tint = EmeraldPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "تقویم",
+                                    text = tr("تقویم", "Calendar"),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = EmeraldPrimary,
                                     fontWeight = FontWeight.Bold
@@ -200,7 +214,7 @@ fun DashboardScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = "روز قبل"
+                                    contentDescription = tr("روز قبل", "Previous day")
                                 )
                             }
 
@@ -209,18 +223,18 @@ fun DashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 QuickDateChip(
-                                    label = "دیروز",
+                                    label = tr("دیروز", "Yesterday"),
                                     selected = uiState.selectedDateKey == yesterdayKey,
                                     onClick = { onSelectDate(yesterdayKey) }
                                 )
                                 QuickDateChip(
-                                    label = "امروز",
+                                    label = tr("امروز", "Today"),
                                     selected = uiState.selectedDateKey == todayKey,
                                     onClick = onJumpToday
                                 )
                                 if (uiState.selectedDateKey != todayKey && uiState.selectedDateKey != yesterdayKey) {
                                     QuickDateChip(
-                                        label = JalaliCalendar.formatShortPersianDate(uiState.selectedDateKey),
+                                        label = formatLocalizedShortDate(uiState.selectedDateKey),
                                         selected = true,
                                         onClick = { showDatePicker = true }
                                     )
@@ -233,7 +247,7 @@ fun DashboardScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                    contentDescription = "روز بعد"
+                                    contentDescription = tr("روز بعد", "Next day")
                                 )
                             }
                         }
@@ -250,6 +264,79 @@ fun DashboardScreen(
                     carbsGoalGrams = uiState.targets.carbsGrams,
                     fatGoalGrams = uiState.targets.fatGrams
                 )
+            }
+
+            // Live Auto Step Counter Quick Strip (when viewing Today & phone has step sensor)
+            if (uiState.selectedDateKey == todayKey && autoStepState.hasHardwareSensor) {
+                item {
+                    val weightKg = uiState.profile?.currentWeightKg ?: 70.0
+                    val burned = NutritionCalculator.calculateStepsCalories(autoStepState.todaySteps, weightKg)
+                    SoftCard(
+                        borderColor = EmeraldPrimary.copy(alpha = 0.25f),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(22.dp))
+                            .clickable(onClick = onOpenActivityLogger)
+                            .testTag("dashboard_auto_steps_card")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(EmeraldContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DirectionsWalk,
+                                        contentDescription = null,
+                                        tint = EmeraldPrimary,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = tr("قدم‌شمار خودکار امروز", "Today's Auto Steps"),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = if (!autoStepState.hasPermission) {
+                                            tr("برای فعال‌سازی مجوز ضربه بزنید", "Tap to grant permission & activate")
+                                        } else if (autoStepState.isEnabled) {
+                                            tr("${fmtInt(autoStepState.todaySteps)} قدم • +${fmtInt(burned)} کالری", "${fmtInt(autoStepState.todaySteps)} steps • +${fmtInt(burned)} kcal")
+                                        } else {
+                                            tr("موقتاً غیرفعال • برای روشن کردن لمس کنید", "Paused • Tap to resume")
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (autoStepState.hasPermission && autoStepState.isEnabled) EmeraldPrimary else InkMuted
+                                    )
+                                }
+                            }
+                            Surface(
+                                color = if (autoStepState.hasPermission && autoStepState.isEnabled) EmeraldContainer else SaffronContainer,
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    text = if (!autoStepState.hasPermission) tr("فعال‌سازی", "Enable")
+                                    else if (autoStepState.isEnabled) fmtInt(autoStepState.todaySteps)
+                                    else tr("خاموش", "Off"),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (autoStepState.hasPermission && autoStepState.isEnabled) EmeraldPrimary else SaffronAccent,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             // Quick Prominent Action Buttons (+ Add Meal & + Log Exercise)
@@ -269,7 +356,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("افزودن وعده", fontWeight = FontWeight.Bold)
+                        Text(tr("افزودن وعده", "Add Meal"), fontWeight = FontWeight.Bold)
                     }
 
                     OutlinedButton(
@@ -284,7 +371,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Rounded.DirectionsRun, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("ثبت ورزش", fontWeight = FontWeight.Bold)
+                        Text(tr("ثبت ورزش", "Log Workout"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -324,8 +411,11 @@ fun DashboardScreen(
             // Today's Meals Section Header
             item {
                 SectionTitle(
-                    title = "وعده‌های غذایی ثبت‌شده",
-                    subtitle = "${PersianTextUtils.formatInt(summary.foodLogs.size)} مورد در این روز"
+                    title = tr("وعده‌های غذایی ثبت‌شده", "Logged Meals"),
+                    subtitle = tr(
+                        "${fmtInt(summary.foodLogs.size)} مورد در این روز",
+                        "${fmtInt(summary.foodLogs.size)} items logged"
+                    )
                 )
             }
 
@@ -353,20 +443,23 @@ fun DashboardScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         SectionTitle(
-                            title = "فعالیت‌های ورزشی و قدم‌ها",
-                            subtitle = "مجموع سوزانده‌شده: ${PersianTextUtils.formatInt(summary.burnedCalories)} کالری",
+                            title = tr("فعالیت‌های ورزشی و قدم‌ها", "Workouts & Steps"),
+                            subtitle = tr(
+                                "مجموع سوزانده‌شده: ${fmtInt(summary.burnedCalories)} کالری",
+                                "Total burned: ${fmtInt(summary.burnedCalories)} kcal"
+                            ),
                             trailing = {
                                 TextButton(onClick = onOpenActivityLogger) {
                                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("ثبت", fontWeight = FontWeight.Bold)
+                                    Text(tr("ثبت", "Log"), fontWeight = FontWeight.Bold)
                                 }
                             }
                         )
 
                         if (summary.activityLogs.isEmpty()) {
                             Text(
-                                text = "هنوز فعالیتی برای این روز ثبت نشده است.",
+                                text = tr("هنوز فعالیتی برای این روز ثبت نشده است.", "No activities logged for this day yet."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = InkMuted
                             )
@@ -470,12 +563,15 @@ private fun WaterTrackerCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "ردیاب آب روزانه",
+                            text = tr("ردیاب آب روزانه", "Daily Water Tracker"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${PersianTextUtils.formatInt(consumedMl)} از ${PersianTextUtils.formatInt(goalMl)} میلی‌لیتر",
+                            text = tr(
+                                "${fmtInt(consumedMl)} از ${fmtInt(goalMl)} میلی‌لیتر",
+                                "${fmtInt(consumedMl)} / ${fmtInt(goalMl)} ml"
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = InkMuted
                         )
@@ -498,14 +594,14 @@ private fun WaterTrackerCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Remove,
-                                contentDescription = "کاهش یک لیوان آب",
+                                contentDescription = tr("کاهش یک لیوان آب", "Remove glass"),
                                 tint = if (glasses > 0) MaterialTheme.colorScheme.onSurface else InkMuted
                             )
                         }
                     }
 
                     Text(
-                        text = "${PersianTextUtils.formatInt(glasses)}/${PersianTextUtils.formatInt(goalGlasses)}",
+                        text = "${fmtInt(glasses)}/${fmtInt(goalGlasses)}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = WaterColor,
@@ -603,13 +699,14 @@ private fun MealGroupCard(
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
+                    val lang = LocalAppLanguage.current
                     Column {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = mealType.label,
+                                text = mealType.localizedLabel(lang),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -618,7 +715,10 @@ private fun MealGroupCard(
                                 shape = RoundedCornerShape(7.dp)
                             ) {
                                 Text(
-                                    text = "پیشنهادی: ${PersianTextUtils.formatInt(recommendedCalories)} کالری",
+                                    text = tr(
+                                        "پیشنهادی: ${fmtInt(recommendedCalories)} کالری",
+                                        "Target: ${fmtInt(recommendedCalories)} kcal"
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = EmeraldPrimary,
                                     fontWeight = FontWeight.Bold,
@@ -629,9 +729,18 @@ private fun MealGroupCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         val remainingMeal = recommendedCalories - totalCal
                         val statusText = when {
-                            totalCal == 0 -> "هنوز مصرف نشده • تا ${PersianTextUtils.formatInt(recommendedCalories)} کالری مناسب است"
-                            remainingMeal >= 0 -> "${PersianTextUtils.formatInt(totalCal)} از ${PersianTextUtils.formatInt(recommendedCalories)} کالری (${PersianTextUtils.formatInt(remainingMeal)} باقیمانده)"
-                            else -> "${PersianTextUtils.formatInt(totalCal)} از ${PersianTextUtils.formatInt(recommendedCalories)} کالری (${PersianTextUtils.formatInt(-remainingMeal)} بیشتر از سهم)"
+                            totalCal == 0 -> tr(
+                                "هنوز مصرف نشده • تا ${fmtInt(recommendedCalories)} کالری مناسب است",
+                                "Not logged yet • Up to ${fmtInt(recommendedCalories)} kcal"
+                            )
+                            remainingMeal >= 0 -> tr(
+                                "${fmtInt(totalCal)} از ${fmtInt(recommendedCalories)} کالری (${fmtInt(remainingMeal)} باقیمانده)",
+                                "${fmtInt(totalCal)} / ${fmtInt(recommendedCalories)} kcal (${fmtInt(remainingMeal)} left)"
+                            )
+                            else -> tr(
+                                "${fmtInt(totalCal)} از ${fmtInt(recommendedCalories)} کالری (${fmtInt(-remainingMeal)} بیشتر از سهم)",
+                                "${fmtInt(totalCal)} / ${fmtInt(recommendedCalories)} kcal (${fmtInt(-remainingMeal)} over)"
+                            )
                         }
                         Text(
                             text = statusText,
@@ -648,7 +757,7 @@ private fun MealGroupCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
-                        contentDescription = "افزودن به ${mealType.label}",
+                        contentDescription = tr("افزودن به ${mealType.label}", "Add to ${mealType.localizedLabel(LocalAppLanguage.current)}"),
                         tint = EmeraldPrimary
                     )
                 }
@@ -670,7 +779,7 @@ private fun MealGroupCard(
             if (logs.isEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "موردی ثبت نشده است",
+                    text = tr("موردی ثبت نشده است", "No items logged"),
                     style = MaterialTheme.typography.bodySmall,
                     color = InkMuted
                 )
@@ -773,9 +882,9 @@ private fun ActivityRowItem(
                 fontWeight = FontWeight.SemiBold
             )
             val detail = when {
-                log.steps > 0 -> "${PersianTextUtils.formatInt(log.steps)} قدم روزانه"
-                log.minutes > 0 -> "${PersianTextUtils.formatInt(log.minutes)} دقیقه"
-                else -> "فعالیت سفارشی"
+                log.steps > 0 -> "${fmtInt(log.steps)} ${tr("قدم روزانه", "steps")}"
+                log.minutes > 0 -> "${fmtInt(log.minutes)} ${tr("دقیقه", "min")}"
+                else -> tr("فعالیت سفارشی", "Custom activity")
             }
             Text(text = detail, style = MaterialTheme.typography.labelSmall, color = InkMuted)
         }
@@ -785,7 +894,7 @@ private fun ActivityRowItem(
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
-                    text = "+${PersianTextUtils.formatInt(log.caloriesBurned)} کالری",
+                    text = "+${fmtInt(log.caloriesBurned)} ${tr("کالری", "kcal")}",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = ExerciseColor,
@@ -795,7 +904,7 @@ private fun ActivityRowItem(
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "حذف فعالیت",
+                    contentDescription = tr("حذف فعالیت", "Delete activity"),
                     tint = WarningCrimson.copy(alpha = 0.85f),
                     modifier = Modifier.size(19.dp)
                 )

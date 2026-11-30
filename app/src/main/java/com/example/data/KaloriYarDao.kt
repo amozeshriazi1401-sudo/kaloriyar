@@ -90,6 +90,9 @@ interface KaloriYarDao {
     @Update
     suspend fun updateActivityLog(log: ActivityLogEntity)
 
+    @Query("SELECT * FROM activity_logs WHERE dateKey = :dateKey AND activityId = :activityId LIMIT 1")
+    suspend fun getActivityLogByType(dateKey: String, activityId: String): ActivityLogEntity?
+
     @Query("DELETE FROM activity_logs WHERE id = :id")
     suspend fun deleteActivityLogById(id: Long)
 
