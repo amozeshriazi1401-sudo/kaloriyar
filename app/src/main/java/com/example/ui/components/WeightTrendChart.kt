@@ -345,6 +345,12 @@ fun WeightTrendLineChart(
                 }
             }
 
+            val chartBorderColor = WarmBorder
+            val chartSaffronColor = SaffronAccent
+            val chartEmeraldPrimary = EmeraldPrimary
+            val chartEmeraldLight = EmeraldLight
+            val chartSurfaceColor = PureWhiteSurface
+
             Canvas(
                 modifier = Modifier
                     .weight(1f)
@@ -392,7 +398,7 @@ fun WeightTrendLineChart(
                 for (i in 0..3) {
                     val gy = topPad + chartH * (i / 3f)
                     drawLine(
-                        color = WarmBorder.copy(alpha = 0.65f),
+                        color = chartBorderColor.copy(alpha = 0.65f),
                         start = Offset(padX / 2f, gy),
                         end = Offset(size.width - padX / 2f, gy),
                         strokeWidth = 1.dp.toPx()
@@ -402,7 +408,7 @@ fun WeightTrendLineChart(
                 // Target Weight dashed saffron reference line
                 val targetY = yForWeight(targetWeightKg)
                 drawLine(
-                    color = SaffronAccent,
+                    color = chartSaffronColor,
                     start = Offset(padX / 2f, targetY),
                     end = Offset(size.width - padX / 2f, targetY),
                     strokeWidth = 2.2.dp.toPx(),
@@ -443,8 +449,8 @@ fun WeightTrendLineChart(
                         path = fillPath,
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                EmeraldPrimary.copy(alpha = 0.28f),
-                                EmeraldLight.copy(alpha = 0.03f)
+                                chartEmeraldPrimary.copy(alpha = 0.28f),
+                                chartEmeraldLight.copy(alpha = 0.03f)
                             ),
                             startY = topPad,
                             endY = topPad + chartH
@@ -453,7 +459,7 @@ fun WeightTrendLineChart(
 
                     drawPath(
                         path = actualPath,
-                        color = EmeraldPrimary,
+                        color = chartEmeraldPrimary,
                         style = Stroke(
                             width = 3.2.dp.toPx(),
                             cap = StrokeCap.Round,
@@ -515,7 +521,7 @@ fun WeightTrendLineChart(
 
                 // Vertical cursor guide for active selected point
                 val activeCoord = coords[safeSelected]
-                val activeColor = if (activeNode.isForecast) forecastColor else EmeraldPrimary
+                val activeColor = if (activeNode.isForecast) forecastColor else chartEmeraldPrimary
                 drawLine(
                     color = activeColor.copy(alpha = 0.35f),
                     start = Offset(activeCoord.x, topPad),
@@ -528,7 +534,7 @@ fun WeightTrendLineChart(
                 coords.forEachIndexed { idx, pt ->
                     val node = nodes[idx]
                     val isSelected = idx == safeSelected
-                    val markerColor = if (node.isForecast) forecastColor else EmeraldPrimary
+                    val markerColor = if (node.isForecast) forecastColor else chartEmeraldPrimary
 
                     if (isSelected) {
                         drawCircle(
@@ -537,35 +543,35 @@ fun WeightTrendLineChart(
                             center = pt
                         )
                         drawCircle(
-                            color = PureWhiteSurface,
+                            color = chartSurfaceColor,
                             radius = 7.dp.toPx(),
                             center = pt
                         )
                         drawCircle(
-                            color = if (node.isGoalPoint) SaffronAccent else markerColor,
+                            color = if (node.isGoalPoint) chartSaffronColor else markerColor,
                             radius = 4.6.dp.toPx(),
                             center = pt
                         )
                     } else if (node.isGoalPoint) {
                         // Highlighted goal arrival intersection marker
                         drawCircle(
-                            color = SaffronAccent.copy(alpha = 0.22f),
+                            color = chartSaffronColor.copy(alpha = 0.22f),
                             radius = 10.dp.toPx(),
                             center = pt
                         )
                         drawCircle(
-                            color = PureWhiteSurface,
+                            color = chartSurfaceColor,
                             radius = 6.dp.toPx(),
                             center = pt
                         )
                         drawCircle(
-                            color = SaffronAccent,
+                            color = chartSaffronColor,
                             radius = 4.dp.toPx(),
                             center = pt
                         )
                     } else if (node.isForecast) {
                         drawCircle(
-                            color = PureWhiteSurface,
+                            color = chartSurfaceColor,
                             radius = 4.2.dp.toPx(),
                             center = pt
                         )
@@ -577,12 +583,12 @@ fun WeightTrendLineChart(
                         )
                     } else if (coords.size <= 24) {
                         drawCircle(
-                            color = PureWhiteSurface,
+                            color = chartSurfaceColor,
                             radius = 4.5.dp.toPx(),
                             center = pt
                         )
                         drawCircle(
-                            color = EmeraldPrimary,
+                            color = chartEmeraldPrimary,
                             radius = 3.dp.toPx(),
                             center = pt
                         )

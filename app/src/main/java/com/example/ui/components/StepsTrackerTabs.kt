@@ -55,6 +55,7 @@ import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.ExerciseColor
 import com.example.ui.theme.ExerciseContainer
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.OnBrandWhite
 import com.example.ui.theme.PureWhiteSurface
 import com.example.ui.theme.SaffronAccent
 import com.example.ui.theme.SaffronContainer
@@ -750,7 +751,7 @@ fun ManualStepsDistanceCard(
                                     Icon(
                                         imageVector = if (detectedIsRun) Icons.Rounded.DirectionsRun else Icons.Rounded.DirectionsWalk,
                                         contentDescription = null,
-                                        tint = PureWhiteSurface,
+                                        tint = OnBrandWhite,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -876,7 +877,7 @@ private fun SmallSegmentPill(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (selected) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
         }

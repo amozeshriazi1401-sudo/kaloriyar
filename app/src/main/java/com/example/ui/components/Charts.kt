@@ -120,6 +120,11 @@ fun CalorieHistoryBarChart(
 
         Spacer(modifier = Modifier.height(14.dp))
 
+        val gridBorderColor = WarmBorder
+        val warnBarColor = WarningCrimson
+        val saffronBarColor = SaffronAccent
+        val emeraldBarColor = EmeraldPrimary
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -151,7 +156,7 @@ fun CalorieHistoryBarChart(
                 for (i in 0..3) {
                     val y = topPad + (chartH * i / 3f)
                     drawLine(
-                        color = WarmBorder.copy(alpha = 0.6f),
+                        color = gridBorderColor.copy(alpha = 0.6f),
                         start = Offset(leftPad, y),
                         end = Offset(size.width - rightPad, y),
                         strokeWidth = 1.dp.toPx()
@@ -170,10 +175,10 @@ fun CalorieHistoryBarChart(
 
                     val isSelected = index == safeSelected
                     val barColor = when {
-                        pt.consumedCalories == 0 -> WarmBorder
-                        pt.consumedCalories > pt.goalCalories * 1.05 -> WarningCrimson
-                        pt.consumedCalories >= pt.goalCalories * 0.90 -> SaffronAccent
-                        else -> EmeraldPrimary
+                        pt.consumedCalories == 0 -> gridBorderColor
+                        pt.consumedCalories > pt.goalCalories * 1.05 -> warnBarColor
+                        pt.consumedCalories >= pt.goalCalories * 0.90 -> saffronBarColor
+                        else -> emeraldBarColor
                     }
 
                     if (isSelected) {
@@ -197,7 +202,7 @@ fun CalorieHistoryBarChart(
                 val goalRatio = (dailyGoal.toFloat() / chartTopValue.toFloat()).coerceIn(0f, 1f)
                 val goalY = topPad + chartH - (chartH * goalRatio)
                 drawLine(
-                    color = SaffronAccent,
+                    color = saffronBarColor,
                     start = Offset(leftPad, goalY),
                     end = Offset(size.width - rightPad, goalY),
                     strokeWidth = 2.dp.toPx(),
@@ -287,6 +292,12 @@ fun BmiSpectrumBar(
 
         Spacer(modifier = Modifier.height(10.dp))
 
+        val segWater = WaterColor
+        val segSuccess = SuccessGreen
+        val segCaution = CautionAmber
+        val segWarning = WarningCrimson
+        val markerRingBg = PureWhiteSurface
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -299,10 +310,10 @@ fun BmiSpectrumBar(
 
                 // 4 color segments: <18.5 (0..0.175), 18.5..25 (0.175..0.50), 25..30 (0.50..0.75), 30..35 (0.75..1.0)
                 val segments = listOf(
-                    Triple(0f, 0.175f, WaterColor),
-                    Triple(0.175f, 0.50f, SuccessGreen),
-                    Triple(0.50f, 0.75f, CautionAmber),
-                    Triple(0.75f, 1.0f, WarningCrimson)
+                    Triple(0f, 0.175f, segWater),
+                    Triple(0.175f, 0.50f, segSuccess),
+                    Triple(0.50f, 0.75f, segCaution),
+                    Triple(0.75f, 1.0f, segWarning)
                 )
                 segments.forEach { (start, end, col) ->
                     drawRoundRect(
@@ -316,7 +327,7 @@ fun BmiSpectrumBar(
                 // Pointer dot
                 val markerX = w * clampedPos
                 drawCircle(
-                    color = PureWhiteSurface,
+                    color = markerRingBg,
                     radius = 9.dp.toPx(),
                     center = Offset(markerX, size.height / 2f)
                 )

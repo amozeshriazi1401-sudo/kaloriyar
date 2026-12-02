@@ -70,6 +70,7 @@ import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.ExerciseColor
 import com.example.ui.theme.ExerciseContainer
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.OnBrandWhite
 import com.example.ui.theme.PureWhiteSurface
 import com.example.ui.theme.SaffronAccent
 import com.example.ui.theme.SaffronContainer
@@ -215,7 +216,7 @@ fun ActivityScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.LocalFireDepartment,
                                     contentDescription = null,
-                                    tint = PureWhiteSurface
+                                    tint = OnBrandWhite
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
@@ -678,14 +679,14 @@ private fun ThreeWayModePill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) PureWhiteSurface else EmeraldPrimary,
+                tint = if (selected) MaterialTheme.colorScheme.onPrimary else EmeraldPrimary,
                 modifier = Modifier.size(19.dp)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = if (selected) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

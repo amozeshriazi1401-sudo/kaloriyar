@@ -255,7 +255,7 @@ fun GuidedTourOverlay(
                                 Icon(
                                     imageVector = current.icon,
                                     contentDescription = null,
-                                    tint = PureWhiteSurface,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(26.dp)
                                 )
                             }

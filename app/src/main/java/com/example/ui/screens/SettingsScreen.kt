@@ -17,12 +17,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -61,9 +67,14 @@ import com.example.ui.components.BiweeklyWeighInScheduleCard
 import com.example.ui.components.PersianNumericField
 import com.example.ui.components.SectionTitle
 import com.example.ui.components.SoftCard
+import com.example.ui.theme.AppThemeMode
+import com.example.ui.theme.CarbsColor
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.ExerciseColor
+import com.example.ui.theme.FatColor
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.ProteinColor
 import com.example.ui.theme.PureWhiteSurface
 import com.example.ui.theme.SaffronAccent
 import com.example.ui.theme.SaffronContainer
@@ -71,6 +82,7 @@ import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningContainer
 import com.example.ui.theme.WarningCrimson
+import com.example.ui.theme.WaterColor
 import com.example.utils.AppLanguage
 import com.example.utils.BiweeklyWeighInSchedule
 import com.example.utils.NutritionCalculator
@@ -85,6 +97,7 @@ import com.example.viewmodel.KaloriYarUiState
 fun SettingsScreen(
     uiState: KaloriYarUiState,
     currentLanguage: AppLanguage = AppLanguage.FA,
+    currentThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
     biweeklySchedule: BiweeklyWeighInSchedule = BiweeklyWeighInSchedule(),
     needsNotificationRuntimePermission: Boolean = false,
     onSelectWeighInWeekday: (Int) -> Unit = {},
@@ -93,6 +106,7 @@ fun SettingsScreen(
     onSendTestWeightNotification: () -> Unit = {},
     onOpenLogWeight: () -> Unit = {},
     onSelectLanguage: (AppLanguage) -> Unit = {},
+    onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onReplayGuidedTour: () -> Unit = {},
     onSaveProfile: (UserProfileEntity) -> Unit,
     onExportJsonClick: () -> Unit,
@@ -186,7 +200,114 @@ fun SettingsScreen(
                 )
             }
 
-            // 0. Language & Step-by-Step Guide Card
+            // 0. Theme Mode (Light / Dark / System) & Warm Organic Minimalism Color Legend
+            item {
+                SoftCard(borderColor = EmeraldPrimary.copy(alpha = 0.25f)) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Rounded.Palette,
+                                contentDescription = null,
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = tr("تم رنگی و حالت نمایش", "Appearance & Theme"),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = tr(
+                                        "مینیمالیسم گرم و ارگانیک با پشتیبانی کامل از حالت روشن و تاریک",
+                                        "Warm Organic Minimalism with full Light & Dark mode support"
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val modes = listOf(
+                                Triple(AppThemeMode.LIGHT, tr("روشن", "Light"), Icons.Rounded.LightMode),
+                                Triple(AppThemeMode.DARK, tr("تاریک", "Dark"), Icons.Rounded.DarkMode),
+                                Triple(AppThemeMode.SYSTEM, tr("سیستم", "System"), Icons.Rounded.BrightnessAuto)
+                            )
+                            modes.forEach { (mode, label, icon) ->
+                                val selected = currentThemeMode == mode
+                                Surface(
+                                    color = if (selected) EmeraldPrimary else SoftCreamVariant,
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, if (selected) EmeraldPrimary else WarmBorder),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { onSelectThemeMode(mode) }
+                                        .testTag("settings_theme_${mode.key}")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(vertical = 11.dp, horizontal = 6.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = null,
+                                            tint = if (selected) MaterialTheme.colorScheme.onPrimary else EmeraldPrimary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(5.dp))
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(color = WarmBorder.copy(alpha = 0.7f))
+
+                        Text(
+                            text = tr("راهنمای رنگ‌بندی ثابت معیارها", "Semantic Metric Color Key"),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = InkMuted
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                SemanticLegendBadge(tr("پروتئین", "Protein"), ProteinColor, Modifier.weight(1f))
+                                SemanticLegendBadge(tr("کربوهیدرات", "Carbs"), CarbsColor, Modifier.weight(1f))
+                                SemanticLegendBadge(tr("چربی", "Fat"), FatColor, Modifier.weight(1f))
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                SemanticLegendBadge(tr("آب", "Water"), WaterColor, Modifier.weight(1f))
+                                SemanticLegendBadge(tr("ورزش", "Exercise"), ExerciseColor, Modifier.weight(1f))
+                                SemanticLegendBadge(tr("مازاد کالری", "Over Limit"), WarningCrimson, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 1. Language & Step-by-Step Guide Card
             item {
                 SoftCard(borderColor = EmeraldPrimary.copy(alpha = 0.25f)) {
                     Column(
@@ -233,7 +354,7 @@ fun SettingsScreen(
                                         text = if (lang == AppLanguage.FA) "فارسی (پیش‌فرض)" else "English",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (selected) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.padding(vertical = 12.dp)
                                     )
@@ -390,7 +511,7 @@ fun SettingsScreen(
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (selected) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.padding(vertical = 9.dp)
                                     )
@@ -758,5 +879,39 @@ fun SettingsScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun SemanticLegendBadge(
+    label: String,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = color.copy(alpha = 0.13f),
+        shape = RoundedCornerShape(10.dp),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(color)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = color,
+                maxLines = 1
+            )
+        }
     }
 }

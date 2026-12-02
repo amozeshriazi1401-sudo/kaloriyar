@@ -50,10 +50,12 @@ import com.example.ui.theme.InkMuted
 import com.example.ui.theme.ProteinColor
 import com.example.ui.theme.SaffronAccent
 import com.example.ui.theme.SaffronContainer
+import com.example.ui.theme.SaffronLight
 import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningContainer
 import com.example.ui.theme.WarningCrimson
+import com.example.ui.theme.WarningLight
 import com.example.utils.fmtDec
 import com.example.utils.fmtInt
 import com.example.utils.tr
@@ -88,10 +90,11 @@ fun CalorieRingCard(
     }
 
     val ringSecondaryColor = when {
-        isOverLimit -> Color(0xFFEF4444)
-        rawProgress >= 0.90f -> Color(0xFFF59E0B)
+        isOverLimit -> WarningLight
+        rawProgress >= 0.90f -> SaffronLight
         else -> EmeraldLight
     }
+    val ringTrackColor = SoftCreamVariant
 
     SoftCard(modifier = modifier) {
         Column(
@@ -138,7 +141,7 @@ fun CalorieRingCard(
 
                     // Soft background track
                     drawArc(
-                        color = SoftCreamVariant,
+                        color = ringTrackColor,
                         startAngle = 0f,
                         sweepAngle = 360f,
                         useCenter = false,

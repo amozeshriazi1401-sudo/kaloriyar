@@ -80,10 +80,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.graphics.toArgb
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.EmeraldHeroEnd
+import com.example.ui.theme.EmeraldHeroStart
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.OnBrandWhite
 import com.example.ui.theme.PureWhiteSurface
 import com.example.ui.theme.SaffronAccent
 import com.example.ui.theme.SaffronContainer
@@ -190,14 +194,14 @@ fun SamsungHealthWeightDialog(
                                 .size(42.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(
-                                    Brush.linearGradient(listOf(EmeraldPrimary, EmeraldDark))
+                                    Brush.linearGradient(listOf(EmeraldHeroStart, EmeraldHeroEnd))
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MonitorWeight,
                                 contentDescription = null,
-                                tint = PureWhiteSurface,
+                                tint = OnBrandWhite,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -392,7 +396,7 @@ fun SamsungHealthWeightDialog(
                                     Icon(
                                         imageVector = Icons.Rounded.Add,
                                         contentDescription = tr("افزایش ۰.۱ کیلوگرم", "Increase 0.1 kg"),
-                                        tint = PureWhiteSurface
+                                        tint = MaterialTheme.colorScheme.onPrimary
                                     )
                                 }
                             }
@@ -654,12 +658,17 @@ fun HorizontalWeightRuler(
                 }
                 .testTag("samsung_weight_ruler_canvas")
         ) {
-            val tickPaint = remember {
+            val rulerPrimary = EmeraldPrimary
+            val rulerWhole = EmeraldDark
+            val rulerMuted = InkMuted
+            val rulerTextArgb = rulerMuted.toArgb()
+
+            val tickPaint = remember(rulerTextArgb) {
                 android.graphics.Paint().apply {
                     isAntiAlias = true
                     textAlign = android.graphics.Paint.Align.CENTER
                     textSize = 28f
-                    color = android.graphics.Color.parseColor("#6B7280")
+                    color = rulerTextArgb
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
                 }
             }
@@ -693,9 +702,9 @@ fun HorizontalWeightRuler(
                         else -> 1.2.dp.toPx()
                     }
                     val tickColor = when {
-                        t == centerTenth -> EmeraldPrimary
-                        isWhole -> EmeraldDark.copy(alpha = alpha * 0.8f)
-                        else -> InkMuted.copy(alpha = alpha * 0.55f)
+                        t == centerTenth -> rulerPrimary
+                        isWhole -> rulerWhole.copy(alpha = alpha * 0.8f)
+                        else -> rulerMuted.copy(alpha = alpha * 0.55f)
                     }
 
                     drawLine(
@@ -721,14 +730,14 @@ fun HorizontalWeightRuler(
 
                 // Glowing Center Indicator Needle
                 drawLine(
-                    color = EmeraldPrimary,
+                    color = rulerPrimary,
                     start = Offset(centerX, 6.dp.toPx()),
                     end = Offset(centerX, bottomY + 3.dp.toPx()),
                     strokeWidth = 3.5.dp.toPx(),
                     cap = StrokeCap.Round
                 )
                 drawCircle(
-                    color = EmeraldPrimary,
+                    color = rulerPrimary,
                     radius = 5.dp.toPx(),
                     center = Offset(centerX, 8.dp.toPx())
                 )
@@ -916,7 +925,7 @@ fun BiweeklyWeighInScheduleCard(
                                     text = shortLabel,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (selected) PureWhiteSurface else MaterialTheme.colorScheme.onSurface
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }

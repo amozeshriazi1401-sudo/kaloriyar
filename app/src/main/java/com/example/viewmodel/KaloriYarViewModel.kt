@@ -20,6 +20,7 @@ import com.example.data.UserProfileEntity
 import com.example.data.WaterLogEntity
 import com.example.data.WeeklyPace
 import com.example.data.WeightEntryEntity
+import com.example.ui.theme.AppThemeMode
 import com.example.utils.AppLanguage
 import com.example.utils.AutoStepCounterManager
 import com.example.utils.AutoStepState
@@ -151,6 +152,11 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, AppLanguage.FA.code))
     )
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
+
+    private val _themeMode = MutableStateFlow(
+        AppThemeMode.fromKey(prefs.getString(KEY_THEME_MODE, AppThemeMode.SYSTEM.key))
+    )
+    val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
     private val _showGuidedTour = MutableStateFlow(false)
     val showGuidedTour: StateFlow<Boolean> = _showGuidedTour.asStateFlow()
@@ -357,6 +363,21 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 trLang(_language.value, "قدم‌شمار خودکار موقتاً متوقف شد", "Auto step counter paused")
             }
         )
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        _themeMode.value = mode
+        prefs.edit().putString(KEY_THEME_MODE, mode.key).apply()
+        val msg = when (mode) {
+            AppThemeMode.LIGHT -> trLang(_language.value, "حالت روشن فعال شد", "Light mode enabled")
+            AppThemeMode.DARK -> trLang(_language.value, "حالت تاریک فعال شد", "Dark mode enabled")
+            AppThemeMode.SYSTEM -> trLang(_language.value, "تم روی حالت خودکار سیستم تنظیم شد", "Theme set to follow system")
+        }
+        emitToast(msg)
+    }
+
+    fun toggleQuickDarkMode(currentlyDark: Boolean) {
+        setThemeMode(if (currentlyDark) AppThemeMode.LIGHT else AppThemeMode.DARK)
     }
 
     fun needsNotificationRuntimePermission(): Boolean =
@@ -832,6 +853,7 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
     companion object {
         private const val PREFS_NAME = "kaloriyar_prefs"
         private const val KEY_LANGUAGE = "app_language"
+        private const val KEY_THEME_MODE = "app_theme_mode"
         private const val KEY_TOUR_COMPLETED = "guided_tour_completed"
     }
 }

@@ -48,10 +48,12 @@ import com.example.data.ActivityLogEntity
 import com.example.data.KaloriYarRepository
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.EmeraldHeroEnd
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.ExerciseColor
 import com.example.ui.theme.ExerciseContainer
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.OnBrandWhite
 import com.example.ui.theme.PureWhiteSurface
 import com.example.ui.theme.SaffronAccent
 import com.example.ui.theme.SaffronContainer
@@ -273,7 +275,7 @@ fun DailyBurnedBreakdownDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Brush.linearGradient(listOf(ExerciseColor, EmeraldDark)))
+                            .background(Brush.linearGradient(listOf(ExerciseColor, EmeraldHeroEnd)))
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -287,13 +289,13 @@ fun DailyBurnedBreakdownDialog(
                                     modifier = Modifier
                                         .size(40.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(PureWhiteSurface.copy(alpha = 0.2f)),
+                                        .background(OnBrandWhite.copy(alpha = 0.2f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.LocalFireDepartment,
                                         contentDescription = null,
-                                        tint = PureWhiteSurface,
+                                        tint = OnBrandWhite,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
@@ -302,13 +304,13 @@ fun DailyBurnedBreakdownDialog(
                                     Text(
                                         text = tr("مجموع کالری سوزانده‌شده", "Total Calories Burned"),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = PureWhiteSurface.copy(alpha = 0.85f)
+                                        color = OnBrandWhite.copy(alpha = 0.85f)
                                     )
                                     Text(
                                         text = "${fmtInt(totalBurned)} ${tr("کیلوکالری", "kcal")}",
                                         style = MaterialTheme.typography.headlineSmall,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = PureWhiteSurface
+                                        color = OnBrandWhite
                                     )
                                 }
                             }
@@ -317,7 +319,7 @@ fun DailyBurnedBreakdownDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(PureWhiteSurface.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
+                                .background(OnBrandWhite.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
                                 .padding(vertical = 10.dp, horizontal = 8.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
@@ -437,12 +439,12 @@ private fun BurnHeroStat(label: String, value: String) {
             text = value,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.ExtraBold,
-            color = PureWhiteSurface
+            color = OnBrandWhite
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = PureWhiteSurface.copy(alpha = 0.82f)
+            color = OnBrandWhite.copy(alpha = 0.82f)
         )
     }
 }

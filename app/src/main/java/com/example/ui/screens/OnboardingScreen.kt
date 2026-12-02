@@ -65,10 +65,12 @@ import com.example.ui.components.SoftCard
 import com.example.ui.theme.CarbsColor
 import com.example.ui.theme.CreamBackground
 import com.example.ui.theme.EmeraldContainer
-import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.EmeraldHeroEnd
+import com.example.ui.theme.EmeraldHeroStart
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.FatColor
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.OnBrandWhite
 import com.example.ui.theme.ProteinColor
 import com.example.ui.theme.PureWhiteSurface
 import com.example.ui.theme.SaffronAccent
@@ -152,13 +154,13 @@ fun OnboardingScreen(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Brush.linearGradient(listOf(EmeraldPrimary, EmeraldDark))),
+                            .background(Brush.linearGradient(listOf(EmeraldHeroStart, EmeraldHeroEnd))),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Restaurant,
                             contentDescription = null,
-                            tint = PureWhiteSurface,
+                            tint = OnBrandWhite,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -610,7 +612,7 @@ fun OnboardingScreen(
                                                         text = shortDay,
                                                         style = MaterialTheme.typography.labelMedium,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = if (selected) PureWhiteSurface else MaterialTheme.colorScheme.onSurface
+                                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                                     )
                                                 }
                                             }
@@ -702,7 +704,7 @@ private fun CardHeroSummary(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.linearGradient(listOf(EmeraldPrimary, EmeraldDark)))
+                .background(Brush.linearGradient(listOf(EmeraldHeroStart, EmeraldHeroEnd)))
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -717,7 +719,7 @@ private fun CardHeroSummary(
                 Text(
                     text = "هدف کالری روزانه پیشنهادی",
                     style = MaterialTheme.typography.titleSmall,
-                    color = PureWhiteSurface.copy(alpha = 0.9f)
+                    color = OnBrandWhite.copy(alpha = 0.9f)
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -725,12 +727,12 @@ private fun CardHeroSummary(
                 text = PersianTextUtils.formatInt(dailyGoal),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.ExtraBold,
-                color = PureWhiteSurface
+                color = OnBrandWhite
             )
             Text(
                 text = "کیلوکالری در روز",
                 style = MaterialTheme.typography.bodySmall,
-                color = PureWhiteSurface.copy(alpha = 0.85f)
+                color = OnBrandWhite.copy(alpha = 0.85f)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -738,26 +740,26 @@ private fun CardHeroSummary(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(PureWhiteSurface.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
+                    .background(OnBrandWhite.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
                     .padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("سوخت‌وساز پایه (BMR)", style = MaterialTheme.typography.labelSmall, color = PureWhiteSurface.copy(alpha = 0.8f))
+                    Text("سوخت‌وساز پایه (BMR)", style = MaterialTheme.typography.labelSmall, color = OnBrandWhite.copy(alpha = 0.8f))
                     Text(
                         "${PersianTextUtils.formatInt(bmr)} کالری",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = PureWhiteSurface
+                        color = OnBrandWhite
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("مصرف کل (TDEE)", style = MaterialTheme.typography.labelSmall, color = PureWhiteSurface.copy(alpha = 0.8f))
+                    Text("مصرف کل (TDEE)", style = MaterialTheme.typography.labelSmall, color = OnBrandWhite.copy(alpha = 0.8f))
                     Text(
                         "${PersianTextUtils.formatInt(tdee)} کالری",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = PureWhiteSurface
+                        color = OnBrandWhite
                     )
                 }
             }
@@ -782,7 +784,7 @@ private fun CardHeroSummary(
                         Text(
                             text = "تخمین رسیدن به وزن هدف: ${JalaliCalendar.formatFullPersianDate(estimatedDateKey)}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = PureWhiteSurface,
+                            color = OnBrandWhite,
                             fontWeight = FontWeight.SemiBold
                         )
                     }

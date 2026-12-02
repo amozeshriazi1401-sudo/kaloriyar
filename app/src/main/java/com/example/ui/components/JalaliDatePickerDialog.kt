@@ -150,7 +150,7 @@ fun JalaliDatePickerDialog(
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
                                         color = when {
-                                            isSelected -> PureWhiteSurface
+                                            isSelected -> MaterialTheme.colorScheme.onPrimary
                                             isToday -> EmeraldPrimary
                                             else -> MaterialTheme.colorScheme.onSurface
                                         }

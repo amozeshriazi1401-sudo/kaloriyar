@@ -71,10 +71,12 @@ import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.CreamBackground
 import com.example.ui.theme.EmeraldContainer
-import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.EmeraldHeroEnd
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.KaloriYarTheme
+import com.example.ui.theme.LocalKaloriYarColors
+import com.example.ui.theme.OnBrandWhite
 import com.example.ui.theme.PureWhiteSurface
 import com.example.utils.AppLanguage
 import com.example.utils.BiweeklyWeightReminderManager
@@ -121,6 +123,7 @@ fun KaloriYarApp(
     val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
     val pendingMeal by viewModel.pendingMealFilter.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val showGuidedTour by viewModel.showGuidedTour.collectAsStateWithLifecycle()
     val autoStepState by viewModel.autoStepState.collectAsStateWithLifecycle()
     val biweeklySchedule by viewModel.biweeklySchedule.collectAsStateWithLifecycle()
@@ -129,7 +132,7 @@ fun KaloriYarApp(
     // Ensure onboarding is always strictly Persian & RTL on first open
     val activeThemeLanguage = if (uiState.needsOnboarding) AppLanguage.FA else language
 
-    KaloriYarTheme(language = activeThemeLanguage) {
+    KaloriYarTheme(language = activeThemeLanguage, themeMode = themeMode) {
         val snackbarHostState = remember { SnackbarHostState() }
         val coroutineScope = rememberCoroutineScope()
         val context = LocalContext.current
@@ -241,8 +244,8 @@ fun KaloriYarApp(
                 SnackbarHost(hostState = snackbarHostState) { data ->
                     Snackbar(
                         snackbarData = data,
-                        containerColor = EmeraldDark,
-                        contentColor = PureWhiteSurface,
+                        containerColor = EmeraldHeroEnd,
+                        contentColor = OnBrandWhite,
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
@@ -350,23 +353,28 @@ fun KaloriYarApp(
                         label = "main_tab_transition"
                     ) { tab ->
                         when (tab) {
-                            AppTab.DASHBOARD -> DashboardScreen(
-                                uiState = uiState,
-                                autoStepState = autoStepState,
-                                biweeklySchedule = biweeklySchedule,
-                                onShiftDate = viewModel::shiftDate,
-                                onSelectDate = viewModel::selectDate,
-                                onJumpToday = viewModel::jumpToToday,
-                                onAdjustWater = viewModel::adjustWater,
-                                onOpenFoodLogger = viewModel::openFoodLoggerForMeal,
-                                onOpenActivityLogger = { viewModel.selectTab(AppTab.ACTIVITY) },
-                                onOpenWeightChart = { viewModel.selectTab(AppTab.ANALYTICS) },
-                                onLogWeight = viewModel::logWeight,
-                                onQuickLogFood = viewModel::logFood,
-                                onEditFoodLog = viewModel::updateFoodLogQuantity,
-                                onDeleteFoodLog = viewModel::deleteFoodLog,
-                                onDeleteActivityLog = viewModel::deleteActivityLog
-                            )
+                            AppTab.DASHBOARD -> {
+                                val isCurrentlyDark = LocalKaloriYarColors.current.isDark
+                                DashboardScreen(
+                                    uiState = uiState,
+                                    autoStepState = autoStepState,
+                                    biweeklySchedule = biweeklySchedule,
+                                    isDarkTheme = isCurrentlyDark,
+                                    onToggleDarkMode = { viewModel.toggleQuickDarkMode(isCurrentlyDark) },
+                                    onShiftDate = viewModel::shiftDate,
+                                    onSelectDate = viewModel::selectDate,
+                                    onJumpToday = viewModel::jumpToToday,
+                                    onAdjustWater = viewModel::adjustWater,
+                                    onOpenFoodLogger = viewModel::openFoodLoggerForMeal,
+                                    onOpenActivityLogger = { viewModel.selectTab(AppTab.ACTIVITY) },
+                                    onOpenWeightChart = { viewModel.selectTab(AppTab.ANALYTICS) },
+                                    onLogWeight = viewModel::logWeight,
+                                    onQuickLogFood = viewModel::logFood,
+                                    onEditFoodLog = viewModel::updateFoodLogQuantity,
+                                    onDeleteFoodLog = viewModel::deleteFoodLog,
+                                    onDeleteActivityLog = viewModel::deleteActivityLog
+                                )
+                            }
 
                             AppTab.FOOD -> FoodLoggerScreen(
                                 uiState = uiState,
@@ -412,6 +420,7 @@ fun KaloriYarApp(
                             AppTab.SETTINGS -> SettingsScreen(
                                 uiState = uiState,
                                 currentLanguage = language,
+                                currentThemeMode = themeMode,
                                 biweeklySchedule = biweeklySchedule,
                                 needsNotificationRuntimePermission = viewModel.needsNotificationRuntimePermission(),
                                 onSelectWeighInWeekday = viewModel::setBiweeklyWeighInWeekday,
@@ -420,6 +429,7 @@ fun KaloriYarApp(
                                 onSendTestWeightNotification = viewModel::sendTestWeightNotification,
                                 onOpenLogWeight = { showManualWeightDialog = true },
                                 onSelectLanguage = viewModel::setLanguage,
+                                onSelectThemeMode = viewModel::setThemeMode,
                                 onReplayGuidedTour = viewModel::replayGuidedTour,
                                 onSaveProfile = viewModel::updateProfile,
                                 onExportJsonClick = {

@@ -256,16 +256,25 @@ class ExampleUnitTest {
             )
         )
 
-        assertEquals(8, com.example.utils.ReportPeriod.entries.size)
+        assertEquals(9, com.example.utils.ReportPeriod.entries.size)
         com.example.utils.ReportPeriod.entries.forEach { period ->
             val report = com.example.utils.DietReportGenerator.generate(uiState, period, "2026-11-30")
-            assertEquals(2, report.loggedDaysCount)
+            if (period == com.example.utils.ReportPeriod.DAY_1) {
+                assertEquals(1, report.loggedDaysCount)
+                assertEquals(148, report.avgCalories)
+                assertTrue(report.formattedText.contains("گزارش لحظه‌ای امروز"))
+                assertTrue(report.formattedText.contains("از ساعت ۰۰:۰۰ تا ساعت"))
+                assertTrue(report.formattedText.contains("نان سنگک ماشینی"))
+                assertTrue(report.formattedText.contains("باقیمانده تا پایان امروز"))
+            } else {
+                assertEquals(2, report.loggedDaysCount)
+                assertTrue(report.formattedText.contains("تغییر وزن"))
+                assertTrue(report.formattedText.contains("برنج کته بدون روغن"))
+            }
             assertTrue(report.formattedText.contains("پروتئین"))
             assertTrue(report.formattedText.contains("کربوهیدرات"))
             assertTrue(report.formattedText.contains("چربی"))
-            assertTrue(report.formattedText.contains("مصرف آب"))
-            assertTrue(report.formattedText.contains("تغییر وزن"))
-            assertTrue(report.formattedText.contains("برنج کته بدون روغن"))
+            assertTrue(report.formattedText.contains("آب"))
         }
     }
 

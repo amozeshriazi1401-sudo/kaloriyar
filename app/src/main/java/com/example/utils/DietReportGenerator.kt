@@ -15,6 +15,7 @@ enum class ReportPeriod(
     val shortLabel: String,
     val fullLabel: String
 ) {
+    DAY_1(1, "۱ روزه (امروز)", "امروز (از شروع روز تا این لحظه)"),
     DAYS_7(7, "۷ روزه", "۷ روز گذشته"),
     DAYS_10(10, "۱۰ روزه", "۱۰ روز گذشته"),
     MONTH_1(30, "۱ ماهه", "۱ ماه گذشته (۳۰ روز)"),
@@ -29,8 +30,10 @@ data class DietReportSummary(
     val period: ReportPeriod,
     val startDateKey: String,
     val endDateKey: String,
+    val generatedAtMillis: Long = System.currentTimeMillis(),
     val loggedDaysCount: Int,
     val avgCalories: Int,
+    val remainingCaloriesToday: Int = 0,
     val avgProteinGrams: Double,
     val avgCarbsGrams: Double,
     val avgFatGrams: Double,
@@ -52,7 +55,8 @@ object DietReportGenerator {
         uiState: KaloriYarUiState,
         period: ReportPeriod,
         endDateKey: String = JalaliCalendar.getTodayDateKey(),
-        weighInSchedule: BiweeklyWeighInSchedule? = null
+        weighInSchedule: BiweeklyWeighInSchedule? = null,
+        generatedAtMillis: Long = System.currentTimeMillis()
     ): DietReportSummary {
         val dateKeys = JalaliCalendar.getLastNDaysKeys(period.days, endDateKey)
         val startDateKey = dateKeys.first()
@@ -178,75 +182,279 @@ object DietReportGenerator {
         val latestWeight = allWeightsSorted.lastOrNull()?.weightKg ?: profile.currentWeightKg
         val weightForecast = WeightForecaster.forecast(allWeightsSorted, profile.targetWeightKg)
 
+        val todaySummary = summaries.last()
+
         // Build formatted Persian AI-ready report text
-        val text = buildReportText(
-            period = period,
-            startDateKey = startDateKey,
-            endDateKey = endDateKey,
-            profile = profile,
-            gender = gender,
-            activity = activity,
-            pace = pace,
-            targets = targets,
-            latestWeight = latestWeight,
-            summaries = summaries,
-            loggedCount = loggedCount,
-            avgCalories = avgCalories,
-            avgEffectiveGoal = avgEffectiveGoal,
-            avgBurnedOnFoodDays = avgBurnedOnFoodDays,
-            avgNetCalories = avgNetCalories,
-            onTargetDays = onTargetDays,
-            nearLimitDays = nearLimitDays,
-            overLimitDays = overLimitDays,
-            underFloorDays = underFloorDays,
-            adherencePct = adherencePct,
-            minCalDay = minCalDay,
-            maxCalDay = maxCalDay,
-            avgProtein = avgProtein,
-            avgCarbs = avgCarbs,
-            avgFat = avgFat,
-            actualProteinCalPct = actualProteinCalPct,
-            actualCarbsCalPct = actualCarbsCalPct,
-            actualFatCalPct = actualFatCalPct,
-            avgSugar = avgSugar,
-            avgSalt = avgSalt,
-            avgTransFat = avgTransFat,
-            mealStats = mealStats,
-            topFoods = topFoods,
-            waterTrackedDaysCount = waterTrackedDays.size,
-            avgWaterGlasses = avgWaterGlasses,
-            avgWaterMl = avgWaterMl,
-            waterGoalMetDays = waterGoalMetDays,
-            waterGoalPct = waterGoalPct,
-            periodActivitiesCount = periodActivities.size,
-            activeDaysCount = activeDaysCount,
-            totalBurnedAll = totalBurnedAll,
-            totalMinutesAll = totalMinutesAll,
-            totalStepsAll = totalStepsAll,
-            avgDailyBurnedAllPeriod = avgDailyBurnedAllPeriod,
-            topActivities = topActivities,
-            allWeightsSorted = allWeightsSorted,
-            periodWeights = periodWeights,
-            periodWeightChange = periodWeightChange,
-            weightForecast = weightForecast,
-            weighInSchedule = weighInSchedule
-        )
+        val text = if (period == ReportPeriod.DAY_1) {
+            buildSingleDayReportText(
+                dateKey = endDateKey,
+                generatedAtMillis = generatedAtMillis,
+                daySummary = todaySummary,
+                profile = profile,
+                gender = gender,
+                activity = activity,
+                pace = pace,
+                targets = targets,
+                mealBudgets = mealBudgets,
+                latestWeight = latestWeight,
+                allWeightsSorted = allWeightsSorted,
+                weightForecast = weightForecast,
+                weighInSchedule = weighInSchedule
+            )
+        } else {
+            buildReportText(
+                period = period,
+                startDateKey = startDateKey,
+                endDateKey = endDateKey,
+                profile = profile,
+                gender = gender,
+                activity = activity,
+                pace = pace,
+                targets = targets,
+                latestWeight = latestWeight,
+                summaries = summaries,
+                loggedCount = loggedCount,
+                avgCalories = avgCalories,
+                avgEffectiveGoal = avgEffectiveGoal,
+                avgBurnedOnFoodDays = avgBurnedOnFoodDays,
+                avgNetCalories = avgNetCalories,
+                onTargetDays = onTargetDays,
+                nearLimitDays = nearLimitDays,
+                overLimitDays = overLimitDays,
+                underFloorDays = underFloorDays,
+                adherencePct = adherencePct,
+                minCalDay = minCalDay,
+                maxCalDay = maxCalDay,
+                avgProtein = avgProtein,
+                avgCarbs = avgCarbs,
+                avgFat = avgFat,
+                actualProteinCalPct = actualProteinCalPct,
+                actualCarbsCalPct = actualCarbsCalPct,
+                actualFatCalPct = actualFatCalPct,
+                avgSugar = avgSugar,
+                avgSalt = avgSalt,
+                avgTransFat = avgTransFat,
+                mealStats = mealStats,
+                topFoods = topFoods,
+                waterTrackedDaysCount = waterTrackedDays.size,
+                avgWaterGlasses = avgWaterGlasses,
+                avgWaterMl = avgWaterMl,
+                waterGoalMetDays = waterGoalMetDays,
+                waterGoalPct = waterGoalPct,
+                periodActivitiesCount = periodActivities.size,
+                activeDaysCount = activeDaysCount,
+                totalBurnedAll = totalBurnedAll,
+                totalMinutesAll = totalMinutesAll,
+                totalStepsAll = totalStepsAll,
+                avgDailyBurnedAllPeriod = avgDailyBurnedAllPeriod,
+                topActivities = topActivities,
+                allWeightsSorted = allWeightsSorted,
+                periodWeights = periodWeights,
+                periodWeightChange = periodWeightChange,
+                weightForecast = weightForecast,
+                weighInSchedule = weighInSchedule
+            )
+        }
 
         return DietReportSummary(
             period = period,
             startDateKey = startDateKey,
             endDateKey = endDateKey,
+            generatedAtMillis = generatedAtMillis,
             loggedDaysCount = loggedCount,
-            avgCalories = avgCalories,
-            avgProteinGrams = avgProtein,
-            avgCarbsGrams = avgCarbs,
-            avgFatGrams = avgFat,
-            avgWaterGlasses = avgWaterGlasses,
-            avgBurnedCalories = avgDailyBurnedAllPeriod,
+            avgCalories = if (period == ReportPeriod.DAY_1) todaySummary.consumedCalories else avgCalories,
+            remainingCaloriesToday = todaySummary.remainingCalories,
+            avgProteinGrams = if (period == ReportPeriod.DAY_1) todaySummary.proteinGrams else avgProtein,
+            avgCarbsGrams = if (period == ReportPeriod.DAY_1) todaySummary.carbsGrams else avgCarbs,
+            avgFatGrams = if (period == ReportPeriod.DAY_1) todaySummary.fatGrams else avgFat,
+            avgWaterGlasses = if (period == ReportPeriod.DAY_1) todaySummary.waterGlasses.toDouble() else avgWaterGlasses,
+            avgBurnedCalories = if (period == ReportPeriod.DAY_1) todaySummary.burnedCalories else avgDailyBurnedAllPeriod,
             adherencePercent = adherencePct,
             periodWeightChangeKg = periodWeightChange,
             formattedText = text
         )
+    }
+
+    @Suppress("LongParameterList")
+    private fun buildSingleDayReportText(
+        dateKey: String,
+        generatedAtMillis: Long,
+        daySummary: DailySummary,
+        profile: UserProfileEntity,
+        gender: Gender,
+        activity: ActivityLevel,
+        pace: WeeklyPace,
+        targets: NutritionTargets,
+        mealBudgets: Map<MealType, Int>,
+        latestWeight: Double,
+        allWeightsSorted: List<com.example.data.WeightEntryEntity>,
+        weightForecast: WeightForecast,
+        weighInSchedule: BiweeklyWeighInSchedule?
+    ): String {
+        val sb = StringBuilder()
+        val fmtInt = PersianTextUtils::formatInt
+        val fmtDec = { v: Double -> PersianTextUtils.formatDecimal(v, 1) }
+        val nowClock = MovementAnalyzer.formatClockTime(generatedAtMillis, AppLanguage.FA)
+        val fullDate = JalaliCalendar.formatFullPersianDate(dateKey)
+
+        sb.appendLine("سلام! لطفاً به‌عنوان متخصص تغذیه و رژیم‌درمانی، گزارش لحظه‌ای امروز من در «کالری‌یار» را (از ابتدای روز تا این لحظه) بررسی کن و دقیق بگو تا الان وضعیتم چطور بوده و برای باقیمانده امروز چه بخورم یا چه تغییری بدهم.")
+        sb.appendLine()
+        sb.appendLine("══════════════════════════════")
+        sb.appendLine("📊 گزارش لحظه‌ای امروز (۱ روزه — از شروع روز تا ساعت $nowClock)")
+        sb.appendLine("تاریخ: $fullDate")
+        sb.appendLine("بازه زمانی: از ساعت ۰۰:۰۰ تا ساعت $nowClock")
+        sb.appendLine("══════════════════════════════")
+        sb.appendLine()
+
+        // 1. Profile & Daily Targets
+        sb.appendLine("۱) مشخصات فردی و اهداف امروز:")
+        if (profile.name.isNotBlank()) {
+            sb.appendLine("- نام: ${profile.name}")
+        }
+        sb.appendLine("- جنسیت: ${gender.label} | سن: ${fmtInt(profile.age)} سال | قد: ${fmtDec(profile.heightCm)} سانتی‌متر")
+        sb.appendLine("- وزن فعلی: ${fmtDec(latestWeight)} ک‌گ | وزن هدف: ${fmtDec(profile.targetWeightKg)} ک‌گ | BMI: ${fmtDec(targets.bmi.value)} (${targets.bmi.label})")
+        sb.appendLine("- سطح فعالیت: ${activity.label} | سرعت هدف: ${pace.label}")
+        sb.appendLine("- هدف کالری پایه امروز: ${fmtInt(daySummary.baseGoalCalories)} کالری | هدف موثر با ورزش: ${fmtInt(daySummary.effectiveGoalCalories)} کالری (کف ایمن: ${fmtInt(targets.safeFloorCalories)} کالری)")
+        sb.appendLine("- هدف ماکروهای امروز: پروتئین ${fmtInt(targets.proteinGrams)} گرم | کربوهیدرات ${fmtInt(targets.carbsGrams)} گرم | چربی ${fmtInt(targets.fatGrams)} گرم")
+        sb.appendLine("- هدف آب امروز: ${fmtInt(targets.waterGoalGlasses)} لیوان (${fmtInt(targets.waterGoalMl)} میلی‌لیتر)")
+        sb.appendLine()
+
+        // 2. Live Calorie Balance up to this moment
+        sb.appendLine("۲) تراز کالری امروز تا ساعت $nowClock:")
+        val effectiveGoal = daySummary.effectiveGoalCalories.coerceAtLeast(1)
+        val consumedPct = ((daySummary.consumedCalories.toDouble() / effectiveGoal) * 100.0).roundToInt()
+        val netCalories = (daySummary.consumedCalories - daySummary.burnedCalories).coerceAtLeast(0)
+        val remaining = daySummary.remainingCalories
+        val statusText = when {
+            daySummary.consumedCalories == 0 -> "هنوز وعده غذایی ثبت نشده است"
+            remaining < 0 -> "عبور از سقف مجاز (${fmtInt(abs(remaining))} کالری مازاد)"
+            consumedPct >= 90 -> "نزدیک به سقف مجاز روزانه"
+            daySummary.consumedCalories < targets.safeFloorCalories -> "در جریان روز (هنوز کمتر از کف ایمن — تا پایان روز زمان باقی است)"
+            else -> "در محدوده سالم هدف"
+        }
+        sb.appendLine("- کالری مصرف‌شده تا این لحظه: ${fmtInt(daySummary.consumedCalories)} کالری (${fmtInt(consumedPct)}٪ از هدف موثر ${fmtInt(daySummary.effectiveGoalCalories)})")
+        sb.appendLine("- کالری سوزانده‌شده از ورزش و قدم‌ها: ${fmtInt(daySummary.burnedCalories)} کالری")
+        sb.appendLine("- کالری خالص تا این لحظه: ${fmtInt(netCalories)} کالری")
+        if (remaining >= 0) {
+            sb.appendLine("- کالری باقیمانده تا پایان امروز: ${fmtInt(remaining)} کالری")
+        } else {
+            sb.appendLine("- مازاد کالری نسبت به سقف امروز: +${fmtInt(abs(remaining))} کالری")
+        }
+        sb.appendLine("- وضعیت فعلی: $statusText")
+        sb.appendLine()
+
+        // 3. Today's Macros so far + Remaining Grams
+        sb.appendLine("۳) وضعیت درشت‌مغذی‌ها تا این لحظه (پروتئین، کربوهیدرات، چربی):")
+        val pGoal = targets.proteinGrams.coerceAtLeast(1)
+        val cGoal = targets.carbsGrams.coerceAtLeast(1)
+        val fGoal = targets.fatGrams.coerceAtLeast(1)
+        val pPct = ((daySummary.proteinGrams / pGoal) * 100.0).roundToInt()
+        val cPct = ((daySummary.carbsGrams / cGoal) * 100.0).roundToInt()
+        val fPct = ((daySummary.fatGrams / fGoal) * 100.0).roundToInt()
+        val pRem = (pGoal - daySummary.proteinGrams).coerceAtLeast(0.0)
+        val cRem = (cGoal - daySummary.carbsGrams).coerceAtLeast(0.0)
+        val fRem = (fGoal - daySummary.fatGrams).coerceAtLeast(0.0)
+
+        sb.appendLine("- پروتئین: ${fmtDec(daySummary.proteinGrams)} از ${fmtInt(pGoal)} گرم (${fmtInt(pPct)}٪) | باقیمانده: ${fmtDec(pRem)} گرم")
+        sb.appendLine("- کربوهیدرات: ${fmtDec(daySummary.carbsGrams)} از ${fmtInt(cGoal)} گرم (${fmtInt(cPct)}٪) | باقیمانده: ${fmtDec(cRem)} گرم")
+        sb.appendLine("- چربی: ${fmtDec(daySummary.fatGrams)} از ${fmtInt(fGoal)} گرم (${fmtInt(fPct)}٪) | باقیمانده: ${fmtDec(fRem)} گرم")
+
+        val daySugar = daySummary.foodLogs.sumOf { it.sugar }
+        val daySalt = daySummary.foodLogs.sumOf { it.salt }
+        val dayTrans = daySummary.foodLogs.sumOf { it.transFat }
+        if (daySugar > 0.05 || daySalt > 0.05 || dayTrans > 0.01) {
+            sb.appendLine("- موارد بسته‌بندی امروز: قند ${fmtDec(daySugar)} گرم | نمک ${PersianTextUtils.formatDecimal(daySalt, 2)} گرم | چربی ترانس ${PersianTextUtils.formatDecimal(dayTrans, 2)} گرم")
+        }
+        sb.appendLine()
+
+        // 4. Exact Meal-by-Meal Food Breakdown for Today
+        sb.appendLine("۴) ریز وعده‌ها و غذاهای مصرف‌شده امروز (از ساعت ۰۰:۰۰ تا $nowClock):")
+        if (daySummary.foodLogs.isEmpty()) {
+            sb.appendLine("- تا این لحظه هیچ وعده‌ای ثبت نشده است.")
+        } else {
+            MealType.entries.forEach { meal ->
+                val items = daySummary.foodLogs
+                    .filter { it.mealType == meal.key }
+                    .sortedBy { it.timestamp }
+                val mealCal = items.sumOf { it.calories }
+                val budget = mealBudgets[meal] ?: 0
+                if (items.isEmpty()) {
+                    sb.appendLine("- ${meal.label}: ثبت نشده (سهم پیشنهادی: ${fmtInt(budget)} کالری)")
+                } else {
+                    sb.appendLine("- ${meal.label}: ${fmtInt(mealCal)} از ${fmtInt(budget)} کالری پیشنهادی")
+                    items.forEach { log ->
+                        val timeStr = if (log.timestamp > 0L) {
+                            " [ساعت ${MovementAnalyzer.formatClockTime(log.timestamp, AppLanguage.FA)}]"
+                        } else ""
+                        val qtyStr = if (log.isQuickAdd) {
+                            "ثبت سریع"
+                        } else {
+                            "${fmtDec(log.quantity)} ${log.unitLabel}"
+                        }
+                        sb.appendLine("  • ${log.foodName} ($qtyStr) — ${fmtInt(log.calories)} کالری | پ:${fmtDec(log.protein)} ک:${fmtDec(log.carbs)} چ:${fmtDec(log.fat)} گرم$timeStr")
+                    }
+                }
+            }
+        }
+        sb.appendLine()
+
+        // 5. Hydration Today so far
+        val waterMl = daySummary.waterGlasses * NutritionCalculator.GLASS_ML
+        val waterPct = if (targets.waterGoalGlasses > 0) {
+            ((daySummary.waterGlasses.toDouble() / targets.waterGoalGlasses) * 100.0).roundToInt()
+        } else 0
+        val waterRem = (targets.waterGoalGlasses - daySummary.waterGlasses).coerceAtLeast(0)
+        sb.appendLine("۵) وضعیت آب مصرفی امروز تا ساعت $nowClock:")
+        sb.appendLine("- مصرف‌شده: ${fmtInt(daySummary.waterGlasses)} از ${fmtInt(targets.waterGoalGlasses)} لیوان (${fmtInt(waterMl)} از ${fmtInt(targets.waterGoalMl)} میلی‌لیتر — ${fmtInt(waterPct)}٪)")
+        sb.appendLine("- باقیمانده تا تکمیل هدف آب امروز: ${fmtInt(waterRem)} لیوان")
+        sb.appendLine()
+
+        // 6. Activities & Steps Today
+        sb.appendLine("۶) فعالیت‌های ورزشی و قدم‌های امروز تا ساعت $nowClock:")
+        if (daySummary.activityLogs.isEmpty()) {
+            sb.appendLine("- تا این لحظه فعالیت یا قدمی برای امروز ثبت نشده است.")
+        } else {
+            val totalMins = daySummary.activityLogs.sumOf { it.minutes }
+            val totalSteps = daySummary.activityLogs.sumOf { it.steps }
+            sb.appendLine("- مجموع کالری سوزانده‌شده امروز: ${fmtInt(daySummary.burnedCalories)} کالری | زمان کل: ${fmtInt(totalMins)} دقیقه | قدم‌ها: ${fmtInt(totalSteps)} قدم")
+            daySummary.activityLogs.sortedBy { it.timestamp }.forEach { act ->
+                val timeStr = if (act.timestamp > 0L) {
+                    " [ساعت ${MovementAnalyzer.formatClockTime(act.timestamp, AppLanguage.FA)}]"
+                } else ""
+                val details = buildList {
+                    if (act.minutes > 0) add("${fmtInt(act.minutes)} دقیقه")
+                    if (act.steps > 0) add("${fmtInt(act.steps)} قدم")
+                }.joinToString(" • ")
+                val detailSuffix = if (details.isNotEmpty()) " ($details)" else ""
+                sb.appendLine("  • ${act.name}$detailSuffix — +${fmtInt(act.caloriesBurned)} کالری$timeStr")
+            }
+        }
+        sb.appendLine()
+
+        // 7. Weight Context
+        sb.appendLine("۷) وضعیت وزن و روند اخیر:")
+        val todayWeightEntry = allWeightsSorted.lastOrNull { it.dateKey == dateKey }
+        if (todayWeightEntry != null) {
+            val notePart = if (todayWeightEntry.note.isNotBlank()) " (${todayWeightEntry.note})" else ""
+            sb.appendLine("- وزن ثبت‌شده امروز: ${fmtDec(todayWeightEntry.weightKg)} ک‌گ$notePart")
+        }
+        val totalSinceStart = latestWeight - profile.startWeightKg
+        sb.appendLine("- تغییر کل از شروع رژیم: ${PersianTextUtils.formatSignedWeightDelta(totalSinceStart)} (از ${fmtDec(profile.startWeightKg)} به ${fmtDec(latestWeight)} ک‌گ)")
+        if (weightForecast.status == ForecastStatus.ON_TRACK) {
+            sb.appendLine("- نرخ ۷ روز اخیر: ${PersianTextUtils.formatSignedWeightDelta(weightForecast.weeklyRateKg)} در هفته")
+        }
+        if (weighInSchedule != null && weighInSchedule.enabled && weighInSchedule.nextDueDateKey.isNotBlank()) {
+            sb.appendLine("- موعد بعدی وزن‌کشی دوهفتگی: ${JalaliCalendar.formatFullPersianDate(weighInSchedule.nextDueDateKey)} (${weighInSchedule.persianWeekdayName})")
+        }
+
+        sb.appendLine()
+        sb.appendLine("══════════════════════════════")
+        sb.appendLine("لطفاً بر اساس عملکرد امروزم تا ساعت $nowClock به من بگو:")
+        sb.appendLine("۱. تا این لحظه وضعیت کالری، پروتئین، کربوهیدرات، چربی، آب و تحرکم چطور بوده است؟")
+        sb.appendLine("۲. برای باقیمانده امروز دقیقاً چه وعده یا میان‌وعده ایرانی (با مقدار مشخص) بخورم تا کمبود پروتئین/کالری جبران شود و از سقف مجاز عبور نکنم؟")
+        sb.appendLine("۳. اگر امروز اشتباه تغذیه‌ای داشته‌ام، چطور تا پایان شب آن را متعادل کنم؟")
+
+        return sb.toString().trimEnd()
     }
 
     @Suppress("LongParameterList")

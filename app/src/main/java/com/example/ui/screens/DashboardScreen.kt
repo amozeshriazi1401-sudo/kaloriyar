@@ -27,10 +27,12 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.LunchDining
 import androidx.compose.material.icons.rounded.NightsStay
@@ -78,11 +80,15 @@ import com.example.ui.components.SamsungHealthWeightDialog
 import com.example.ui.components.SectionTitle
 import com.example.ui.components.SoftCard
 import com.example.ui.components.WeeklyReportCard
+import com.example.ui.theme.CarbsColor
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.ExerciseColor
 import com.example.ui.theme.ExerciseContainer
+import com.example.ui.theme.FatColor
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.OnBrandWhite
+import com.example.ui.theme.ProteinColor
 import com.example.ui.theme.PureWhiteSurface
 import com.example.ui.theme.SaffronAccent
 import com.example.ui.theme.SaffronContainer
@@ -112,6 +118,8 @@ fun DashboardScreen(
     uiState: KaloriYarUiState,
     autoStepState: AutoStepState = AutoStepState(),
     biweeklySchedule: BiweeklyWeighInSchedule = BiweeklyWeighInSchedule(),
+    isDarkTheme: Boolean = false,
+    onToggleDarkMode: () -> Unit = {},
     onShiftDate: (Int) -> Unit,
     onSelectDate: (String) -> Unit,
     onJumpToday: () -> Unit,
@@ -180,31 +188,59 @@ fun DashboardScreen(
                                 color = InkMuted
                             )
                         }
-                        Surface(
-                            color = EmeraldContainer,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable { showDatePicker = true }
-                                .testTag("dashboard_calendar_button")
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Surface(
+                                color = PureWhiteSurface,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, WarmBorder),
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable(onClick = onToggleDarkMode)
+                                    .testTag("dashboard_theme_toggle_button")
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CalendarMonth,
-                                    contentDescription = tr("انتخاب تاریخ شمسی", "Pick date"),
-                                    tint = EmeraldPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = tr("تقویم", "Calendar"),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = EmeraldPrimary,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                        contentDescription = if (isDarkTheme) {
+                                            tr("تغییر به حالت روشن", "Switch to Light Mode")
+                                        } else {
+                                            tr("تغییر به حالت تاریک", "Switch to Dark Mode")
+                                        },
+                                        tint = if (isDarkTheme) SaffronAccent else EmeraldPrimary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                color = EmeraldContainer,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable { showDatePicker = true }
+                                    .testTag("dashboard_calendar_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CalendarMonth,
+                                        contentDescription = tr("انتخاب تاریخ شمسی", "Pick date"),
+                                        tint = EmeraldPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = tr("تقویم", "Calendar"),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = EmeraldPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
                     }
@@ -612,7 +648,7 @@ private fun QuickDateChip(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
         )
     }
@@ -713,7 +749,7 @@ private fun WaterTrackerCard(
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = "افزودن یک لیوان آب",
-                                tint = PureWhiteSurface
+                                tint = OnBrandWhite
                             )
                         }
                     }
@@ -892,16 +928,40 @@ private fun MealGroupCard(
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            val qtySubtitle = if (log.isQuickAdd) {
-                                "ثبت سریع"
+                            if (log.isQuickAdd) {
+                                Text(
+                                    text = tr("ثبت سریع", "Quick Add"),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted
+                                )
                             } else {
-                                "${PersianTextUtils.formatDecimal(log.quantity, 1)} ${log.unitLabel} • پ:${PersianTextUtils.formatDecimal(log.protein, 1)} ک:${PersianTextUtils.formatDecimal(log.carbs, 1)} چ:${PersianTextUtils.formatDecimal(log.fat, 1)}"
+                                Text(
+                                    text = "${fmtDec(log.quantity, 1)} ${log.unitLabel}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted
+                                )
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "${tr("پ", "P")}: ${fmtDec(log.protein, 1)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ProteinColor
+                                    )
+                                    Text(
+                                        text = "${tr("ک", "C")}: ${fmtDec(log.carbs, 1)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = CarbsColor
+                                    )
+                                    Text(
+                                        text = "${tr("چ", "F")}: ${fmtDec(log.fat, 1)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = FatColor
+                                    )
+                                }
                             }
-                            Text(
-                                text = qtySubtitle,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = InkMuted
-                            )
                             val extraParts = buildList {
                                 if (log.sugar > 0.0) add("قند: ${PersianTextUtils.formatDecimal(log.sugar, 1)}گ")
                                 if (log.salt > 0.0) add("نمک: ${PersianTextUtils.formatDecimal(log.salt, 2)}گ")
@@ -1052,7 +1112,7 @@ private fun EditFoodLogDialog(
                             Text(
                                 text = meal.label,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = 8.dp),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center

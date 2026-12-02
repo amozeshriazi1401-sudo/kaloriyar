@@ -57,8 +57,10 @@ import androidx.compose.ui.unit.dp
 import com.example.data.FoodItem
 import com.example.data.FoodUnit
 import com.example.data.MealType
+import com.example.ui.theme.CarbsColor
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.FatColor
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.ProteinColor
 import com.example.ui.theme.PureWhiteSurface
@@ -226,14 +228,14 @@ fun MealSuggestionCard(
                                 text = meal.localizedLabel(activeLang),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "${fmtInt(mealTarget)} ${tr("کالری", "kcal")}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (active) PureWhiteSurface.copy(alpha = 0.9f) else EmeraldPrimary,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f) else EmeraldPrimary,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1
                             )
@@ -454,12 +456,12 @@ fun MealSuggestionCard(
                                     text = meal.label,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface
+                                    color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = PersianTextUtils.formatInt(target),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (active) PureWhiteSurface.copy(alpha = 0.85f) else EmeraldPrimary
+                                    color = if (active) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f) else EmeraldPrimary
                                 )
                             }
                         }
@@ -575,11 +577,26 @@ private fun SuggestionItemRow(
                     color = EmeraldPrimary
                 )
 
-                Text(
-                    text = "پروتئین ${PersianTextUtils.formatDecimal(suggestion.protein, 1)}گ • کربو ${PersianTextUtils.formatDecimal(suggestion.carbs, 1)}گ • چربی ${PersianTextUtils.formatDecimal(suggestion.fat, 1)}گ",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = InkMuted
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "پروتئین ${PersianTextUtils.formatDecimal(suggestion.protein, 1)}گ",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ProteinColor
+                    )
+                    Text(
+                        text = "کربو ${PersianTextUtils.formatDecimal(suggestion.carbs, 1)}گ",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = CarbsColor
+                    )
+                    Text(
+                        text = "چربی ${PersianTextUtils.formatDecimal(suggestion.fat, 1)}گ",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = FatColor
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -599,7 +616,7 @@ private fun SuggestionItemRow(
                     Icon(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = "ثبت ${suggestion.food.name}",
-                        tint = PureWhiteSurface,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(3.dp))
@@ -607,7 +624,7 @@ private fun SuggestionItemRow(
                         text = tr("ثبت", "Log"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = PureWhiteSurface
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }

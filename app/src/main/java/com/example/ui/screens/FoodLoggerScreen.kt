@@ -198,7 +198,7 @@ fun FoodLoggerScreen(
                             text = meal.localizedLabel(lang),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(vertical = 10.dp)
                         )
@@ -647,7 +647,7 @@ private fun FoodLogDetailSheetContent(
                         text = m.label,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                        color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(vertical = 9.dp)
                     )
@@ -724,7 +724,7 @@ private fun FoodLogDetailSheetContent(
                     }
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Add, contentDescription = "افزایش مقدار", tint = PureWhiteSurface)
+                    Icon(Icons.Rounded.Add, contentDescription = "افزایش مقدار", tint = MaterialTheme.colorScheme.onPrimary)
                 }
             }
         }
@@ -896,7 +896,7 @@ private fun QuickAddCalorieDialog(
                             Text(
                                 text = m.label,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (active) PureWhiteSurface else MaterialTheme.colorScheme.onSurface,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(vertical = 8.dp)
