@@ -1,0 +1,386 @@
+package com.example.utils
+
+import com.example.data.CustomFoodInput
+import com.example.data.FOOD_CATEGORIES
+import com.squareup.moshi.Moshi
+import java.net.URLDecoder
+import java.util.Locale
+
+sealed class SmartFoodParseResult {
+    data class Success(val foods: List<CustomFoodInput>) : SmartFoodParseResult()
+    data class Error(val messageFa: String, val messageEn: String) : SmartFoodParseResult()
+}
+
+/**
+ * Offline Smart AI Food Import helper.
+ *
+ * Workflow:
+ * 1) User pastes a nutrition webpage link (e.g. https://fitamin.ir/mag/foods/calories/...)
+ *    -> [buildExtractionPrompt] builds a ready-to-copy structured prompt for any external AI.
+ * 2) User copies the AI's response and pastes it back into the app
+ *    -> [parseAiFoodOutput] extracts structured [CustomFoodInput] items reliably from JSON,
+ *       markdown code blocks, arrays, or Persian/English key-value text.
+ */
+object SmartFoodAiHelper {
+
+    private val moshi = Moshi.Builder().build()
+    private val anyAdapter = moshi.adapter(Any::class.java).lenient()
+
+    private val validCategories: List<String> = FOOD_CATEGORIES.drop(1) // Exclude "همه"
+
+    /**
+     * Decodes percent-encoded Persian/English URL slugs to suggest the food name automatically.
+     * Example:
+     * "https://fitamin.ir/mag/foods/calories/%D9%BE%D8%B3%D8%AA%D9%87-%D8%AA%D8%A7%D8%B2%D9%87/"
+     * -> "پسته تازه"
+     */
+    fun extractFoodNameHintFromUrl(rawUrl: String): String {
+        val trimmed = rawUrl.trim()
+        if (trimmed.isEmpty()) return ""
+        val withoutQuery = trimmed.substringBefore('?').substringBefore('#').trimEnd('/')
+        val lastSegment = withoutQuery.substringAfterLast('/')
+        if (lastSegment.isBlank() || lastSegment.contains('.') && !lastSegment.endsWith(".html") && !lastSegment.endsWith(".htm")) {
+            return ""
+        }
+        val decoded = try {
+            URLDecoder.decode(lastSegment, "UTF-8")
+        } catch (_: Exception) {
+            lastSegment
+        }
+        val cleaned = decoded
+            .removeSuffix(".html")
+            .removeSuffix(".htm")
+            .removeSuffix(".php")
+            .replace('-', ' ')
+            .replace('_', ' ')
+            .replace('+', ' ')
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        // Ignore generic URL path segments like "calories", "foods", "mag"
+        val lower = cleaned.lowercase(Locale.ROOT)
+        if (lower in setOf("calories", "foods", "food", "mag", "nutrition", "index", "article")) {
+            return ""
+        }
+        return cleaned
+    }
+
+    /**
+     * Builds a foolproof Persian prompt that instructs any AI assistant to read the food's
+     * nutritional table from the supplied URL and output clean JSON ready for KaloriYar import.
+     */
+    fun buildExtractionPrompt(
+        rawUrl: String,
+        optionalFoodName: String = ""
+    ): String {
+        val cleanUrl = rawUrl.trim()
+        val detectedHint = extractFoodNameHintFromUrl(cleanUrl)
+        val foodName = optionalFoodName.trim().ifEmpty { detectedHint }
+        val categoriesList = validCategories.joinToString(" | ")
+
+        return buildString {
+            appendLine("لطفاً اطلاعات ارزش غذایی محصول زیر را دقیقاً استخراج کن و فقط و فقط یک خروجی JSON معتبر مطابق قالب زیر به من بده (بدون متن اضافه، بدون توضیح و بدون تغییر نام کلیدها):")
+            appendLine()
+            if (cleanUrl.isNotBlank()) {
+                appendLine("لینک صفحه اطلاعات غذایی:")
+                appendLine(cleanUrl)
+            }
+            if (foodName.isNotBlank()) {
+                appendLine("نام محصول غذایی: $foodName")
+            }
+            appendLine()
+            appendLine("نکات مهم:")
+            appendLine("۱. تمام مقادیر کالری، پروتئین، کربوهیدرات، چربی، قند، نمک و چربی ترانس را بر اساس هر ۱۰۰ گرم و با اعداد انگلیسی (0-9) بنویس.")
+            appendLine("۲. اگر در صفحه امکان باز کردن مستقیم لینک نداشتی، بر اساس نام محصول و داده‌های معتبر تغذیه‌ای (مانند فیتامین / USDA) مقادیر دقیق هر ۱۰۰ گرم را پر کن.")
+            appendLine("۳. فیلد category را دقیقاً یکی از این دسته‌ها انتخاب کن:")
+            appendLine("   $categoriesList")
+            appendLine("۴. در unitLabel رایج‌ترین واحد مصرفی آن غذا را بنویس (مثل: عدد، قاشق غذاخوری، لیوان، پیمانه، کف دست، برش، بسته، یا گرم) و در unitGrams وزن یک واحد آن را به گرم بنویس (اگر فقط گرمی است unitLabel را \"گرم\" و unitGrams را 1 بگذار).")
+            appendLine("۵. اگر چند محصول یا چند نوع مختلف در لینک بود، می‌توانی به‌صورت آرایه JSON برگردانی.")
+            appendLine()
+            appendLine("قالب دقیق خروجی JSON:")
+            appendLine("```json")
+            appendLine("{")
+            appendLine("  \"name\": \"${foodName.ifBlank { "پسته تازه" }}\",")
+            appendLine("  \"category\": \"میوه و تنقلات\",")
+            appendLine("  \"caloriesPer100g\": 562,")
+            appendLine("  \"proteinPer100g\": 20.2,")
+            appendLine("  \"carbsPer100g\": 27.2,")
+            appendLine("  \"fatPer100g\": 45.3,")
+            appendLine("  \"sugarPer100g\": 7.7,")
+            appendLine("  \"saltPer100g\": 0.0,")
+            appendLine("  \"transFatPer100g\": 0.0,")
+            appendLine("  \"unitLabel\": \"عدد\",")
+            appendLine("  \"unitGrams\": 1.5")
+            appendLine("}")
+            appendLine("```")
+        }.trim()
+    }
+
+    /**
+     * Parses AI response text into one or more [CustomFoodInput] objects.
+     * Supports:
+     * - Raw JSON object `{...}` or array `[{...}, {...}]`
+     * - JSON wrapped inside ```json ... ``` markdown fences or surrounding Persian/English prose
+     * - Nested `foods` / `items` / `per100g` structures
+     * - Persian/Arabic digits (`۰-۹`, `٠-٩`) and Persian decimal separator (`٫`)
+     * - Fallback plain-text key-value lines (`نام: ...`, `کالری: ...`, `پروتئین: ...`)
+     */
+    fun parseAiFoodOutput(rawText: String): SmartFoodParseResult {
+        val trimmed = rawText.trim()
+        if (trimmed.isEmpty()) {
+            return SmartFoodParseResult.Error(
+                messageFa = "لطفاً ابتدا خروجی هوش مصنوعی را در کادر بالا جای‌گذاری کنید.",
+                messageEn = "Please paste the AI response into the box above first."
+            )
+        }
+
+        // Normalize Persian/Arabic digits and decimal marks while preserving Persian letters
+        val normalized = normalizeDigitsAndQuotes(trimmed)
+
+        // 1. Try JSON extraction first (fenced block or bracketed payload)
+        val jsonCandidates = extractJsonCandidates(normalized)
+        for (candidate in jsonCandidates) {
+            val parsed = tryParseJsonCandidate(candidate)
+            if (parsed.isNotEmpty()) {
+                return SmartFoodParseResult.Success(parsed)
+            }
+        }
+
+        // 2. Fallback: plain-text key-value lines (Persian or English)
+        val fallbackItem = tryParseKeyValueLines(normalized)
+        if (fallbackItem != null) {
+            return SmartFoodParseResult.Success(listOf(fallbackItem))
+        }
+
+        return SmartFoodParseResult.Error(
+            messageFa = "متن واردشده قابل تشخیص نبود. مطمئن شوید خروجی هوش مصنوعی شامل نام غذا و کالری (ترجیحاً در قالب JSON پرامپت) باشد.",
+            messageEn = "Could not parse the AI output. Make sure it includes food name and calories (preferably in the JSON format from the prompt)."
+        )
+    }
+
+    private fun normalizeDigitsAndQuotes(input: String): String {
+        val sb = StringBuilder(input.length)
+        for (ch in input) {
+            when (ch) {
+                in '۰'..'۹' -> sb.append(('0'.code + (ch.code - '۰'.code)).toChar())
+                in '٠'..'٩' -> sb.append(('0'.code + (ch.code - '٠'.code)).toChar())
+                '٫' -> sb.append('.')
+                '“', '”' -> sb.append('"')
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun extractJsonCandidates(text: String): List<String> {
+        val results = mutableListOf<String>()
+
+        // 1) Fenced code blocks ```json ... ``` or ``` ... ```
+        val fenceRegex = Regex("```(?:json|JSON)?\\s*([\\s\\S]*?)```")
+        fenceRegex.findAll(text).forEach { match ->
+            val block = match.groupValues.getOrNull(1)?.trim().orEmpty()
+            if (block.startsWith("{") || block.startsWith("[")) {
+                results.add(block)
+            }
+        }
+
+        // 2) Outermost array [...]
+        val firstBracket = text.indexOf('[')
+        val lastBracket = text.lastIndexOf(']')
+        if (firstBracket >= 0 && lastBracket > firstBracket) {
+            results.add(text.substring(firstBracket, lastBracket + 1))
+        }
+
+        // 3) Outermost object {...}
+        val firstBrace = text.indexOf('{')
+        val lastBrace = text.lastIndexOf('}')
+        if (firstBrace >= 0 && lastBrace > firstBrace) {
+            results.add(text.substring(firstBrace, lastBrace + 1))
+        }
+
+        // 4) Whole text as-is
+        results.add(text)
+        return results.distinct()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun tryParseJsonCandidate(candidate: String): List<CustomFoodInput> {
+        val parsedObj = try {
+            anyAdapter.fromJson(candidate)
+        } catch (_: Exception) {
+            null
+        } ?: return emptyList()
+
+        return when (parsedObj) {
+            is List<*> -> parsedObj.mapNotNull { item ->
+                (item as? Map<*, *>)?.let { mapToCustomFoodInput(it) }
+            }
+            is Map<*, *> -> {
+                // Check for wrapper array keys: foods / items / data / results
+                val nestedList = (parsedObj["foods"] ?: parsedObj["items"] ?: parsedObj["data"] ?: parsedObj["results"]) as? List<*>
+                if (nestedList != null) {
+                    nestedList.mapNotNull { item -> (item as? Map<*, *>)?.let { mapToCustomFoodInput(it) } }
+                } else {
+                    val nestedSingle = (parsedObj["food"] ?: parsedObj["item"]) as? Map<*, *>
+                    val targetMap = nestedSingle ?: parsedObj
+                    listOfNotNull(mapToCustomFoodInput(targetMap))
+                }
+            }
+            else -> emptyList()
+        }
+    }
+
+    private fun mapToCustomFoodInput(rawMap: Map<*, *>): CustomFoodInput? {
+        // Build case-insensitive & normalized lookup map
+        val map = mutableMapOf<String, Any?>()
+        rawMap.forEach { (k, v) ->
+            if (k != null) {
+                map[k.toString().trim().lowercase(Locale.ROOT)] = v
+            }
+        }
+        // Merge nested per100g / nutrition / macros object if present
+        val nested = (map["per100g"] ?: map["per_100g"] ?: map["nutrition"] ?: map["macros"]) as? Map<*, *>
+        nested?.forEach { (k, v) ->
+            if (k != null) {
+                val key = k.toString().trim().lowercase(Locale.ROOT)
+                if (!map.containsKey(key)) map[key] = v
+            }
+        }
+
+        val name = firstString(map, listOf("name", "foodname", "food_name", "title", "label", "نام", "نام غذا", "نام محصول"))
+            ?.trim()
+            .orEmpty()
+        val calories = firstNumber(
+            map,
+            listOf("caloriesper100g", "calories_per_100g", "calories", "kcal", "energy", "کالری", "انرژی")
+        )
+
+        if (name.isBlank() || calories == null || calories < 0.0) return null
+
+        val protein = firstNumber(map, listOf("proteinper100g", "protein_per_100g", "protein", "پروتئین")) ?: 0.0
+        val carbs = firstNumber(map, listOf("carbsper100g", "carbs_per_100g", "carbs", "carbohydrates", "carbohydrate", "کربوهیدرات", "کربو")) ?: 0.0
+        val fat = firstNumber(map, listOf("fatper100g", "fat_per_100g", "fat", "fats", "چربی")) ?: 0.0
+        val sugar = firstNumber(map, listOf("sugarper100g", "sugar_per_100g", "sugar", "sugars", "قند")) ?: 0.0
+        val salt = firstNumber(map, listOf("saltper100g", "salt_per_100g", "salt", "نمک")) ?: 0.0
+        val transFat = firstNumber(map, listOf("transfatper100g", "trans_fat_per_100g", "transfat", "trans_fat", "چربی ترانس")) ?: 0.0
+
+        val rawCategory = firstString(map, listOf("category", "group", "type", "دسته", "دسته‌بندی")) ?: ""
+        val category = matchValidCategory(rawCategory, name)
+
+        // Extract unitLabel and unitGrams (also supports `units: [{label, grams}]`)
+        var unitLabel = firstString(
+            map,
+            listOf("unitlabel", "unit_label", "defaultunit", "default_unit", "servingunit", "serving_unit", "unit", "واحد")
+        )?.trim().orEmpty()
+        var unitGrams = firstNumber(
+            map,
+            listOf("unitgrams", "unit_grams", "defaultunitgrams", "default_unit_grams", "servinggrams", "serving_grams", "grams", "وزن واحد", "وزن_واحد")
+        ) ?: 0.0
+
+        if (unitLabel.isBlank() || unitGrams <= 0.0) {
+            val unitsList = map["units"] as? List<*>
+            val firstNonGram = unitsList?.mapNotNull { it as? Map<*, *> }?.firstOrNull { u ->
+                val lbl = (u["label"] ?: u["name"])?.toString()?.trim().orEmpty()
+                lbl.isNotBlank() && lbl != "گرم"
+            }
+            if (firstNonGram != null) {
+                unitLabel = (firstNonGram["label"] ?: firstNonGram["name"])?.toString()?.trim().orEmpty()
+                unitGrams = parseFlexibleDouble(firstNonGram["grams"]) ?: 0.0
+            }
+        }
+
+        if (unitLabel == "گرم" || unitLabel.equals("gram", ignoreCase = true) || unitLabel.equals("g", ignoreCase = true) || unitGrams <= 0.0) {
+            unitLabel = ""
+            unitGrams = 0.0
+        }
+
+        return CustomFoodInput(
+            name = name,
+            category = category,
+            caloriesPer100g = round1(calories.coerceIn(0.0, 1200.0)),
+            proteinPer100g = round1(protein.coerceIn(0.0, 100.0)),
+            carbsPer100g = round1(carbs.coerceIn(0.0, 100.0)),
+            fatPer100g = round1(fat.coerceIn(0.0, 100.0)),
+            sugarPer100g = round1(sugar.coerceIn(0.0, 100.0)),
+            saltPer100g = round2(salt.coerceIn(0.0, 100.0)),
+            transFatPer100g = round2(transFat.coerceIn(0.0, 100.0)),
+            customUnitLabel = unitLabel,
+            customUnitGrams = if (unitLabel.isNotBlank() && unitGrams > 0.0) round1(unitGrams.coerceAtMost(5000.0)) else 0.0
+        )
+    }
+
+    private fun tryParseKeyValueLines(text: String): CustomFoodInput? {
+        val kv = mutableMapOf<String, String>()
+        text.lines().forEach { line ->
+            val clean = line.trim().trimStart('-', '*', '•', '–', '—').trim()
+            val sepIdx = clean.indexOf(':').takeIf { it > 0 } ?: clean.indexOf('：').takeIf { it > 0 } ?: -1
+            if (sepIdx > 0) {
+                val key = clean.substring(0, sepIdx).trim().trim('"', '\'', '*').lowercase(Locale.ROOT)
+                val value = clean.substring(sepIdx + 1).trim().trim('"', '\'', ',', '*')
+                if (key.isNotBlank() && value.isNotBlank()) {
+                    kv[key] = value
+                }
+            }
+        }
+        if (kv.isEmpty()) return null
+        return mapToCustomFoodInput(kv)
+    }
+
+    private fun firstString(map: Map<String, Any?>, keys: List<String>): String? {
+        for (key in keys) {
+            val v = map[key]
+            if (v is String && v.isNotBlank()) return v.trim()
+        }
+        return null
+    }
+
+    private fun firstNumber(map: Map<String, Any?>, keys: List<String>): Double? {
+        for (key in keys) {
+            val v = map[key] ?: continue
+            val parsed = parseFlexibleDouble(v)
+            if (parsed != null) return parsed
+        }
+        return null
+    }
+
+    private fun parseFlexibleDouble(value: Any?): Double? {
+        return when (value) {
+            is Number -> value.toDouble()
+            is String -> {
+                val norm = PersianTextUtils.toEnglishDigits(value).replace('٫', '.').replace(',', '.')
+                Regex("[-+]?\\d+(?:\\.\\d+)?").find(norm)?.value?.toDoubleOrNull()
+            }
+            else -> null
+        }
+    }
+
+    fun matchValidCategory(rawCategory: String, foodName: String = ""): String {
+        val normCat = PersianTextUtils.normalizePersian(rawCategory)
+        if (normCat.isNotBlank()) {
+            // Exact or contains match
+            validCategories.firstOrNull {
+                val normValid = PersianTextUtils.normalizePersian(it)
+                normValid == normCat || normValid.contains(normCat) || normCat.contains(normValid)
+            }?.let { return it }
+        }
+
+        val combined = PersianTextUtils.normalizePersian("$rawCategory $foodName")
+        return when {
+            combined.containsAny("خورشت", "خورش", "قرمه", "قیمه", "فسنجان") -> "خورشت‌ها"
+            combined.containsAny("اش", "سوپ", "حلیم", "ابگوشت") -> "آش و سوپ"
+            combined.containsAny("صبحانه", "املت", "تخممرغ", "عدسی", "کره", "عسل", "مربا") -> "صبحانه"
+            combined.containsAny("نان", "سنگک", "بربری", "لواش", "پنیر", "شیر", "ماست", "دوغ", "لبنیات") -> "نان و لبنیات"
+            combined.containsAny("شیرینی", "کیک", "بیسکویت", "شکلات", "دسر", "بستنی", "حلوا", "بامیه", "زولبیا", "باقلوا") -> "دسر و شیرینی"
+            combined.containsAny("نوشیدنی", "چای", "قهوه", "شربت", "ابمیوه", "نوشابه", "اسموتی", "دمنوش") -> "نوشیدنی"
+            combined.containsAny("پلو", "برنج", "کباب", "جوجه", "مرغ", "ماهی", "گوشت", "پیتزا", "ساندویچ", "کوکو", "کتلت", "ماکارونی", "غذا") -> "غذاهای اصلی و پلوها"
+            combined.containsAny("میوه", "پسته", "بادام", "گردو", "فندق", "اجیل", "مغز", "تخمه", "تنقلات", "سیب", "موز", "خرما", "توت", "انار", "هندوانه", "سبزی") -> "میوه و تنقلات"
+            else -> "میوه و تنقلات"
+        }
+    }
+
+    private fun String.containsAny(vararg tokens: String): Boolean =
+        tokens.any { this.contains(PersianTextUtils.normalizePersian(it)) }
+
+    private fun round1(v: Double): Double = kotlin.math.round(v * 10.0) / 10.0
+    private fun round2(v: Double): Double = kotlin.math.round(v * 100.0) / 100.0
+}

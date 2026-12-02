@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Speed
@@ -83,6 +84,7 @@ import com.example.utils.PersianTextUtils
 
 @Composable
 fun OnboardingScreen(
+    onRestoreBackupClick: () -> Unit = {},
     onComplete: (
         name: String,
         gender: Gender,
@@ -232,6 +234,64 @@ fun OnboardingScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = InkMuted
                             )
+
+                            // One-tap Backup Restore entry point for users installing a new version
+                            Surface(
+                                color = SaffronContainer,
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, SaffronAccent.copy(alpha = 0.4f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(onClick = onRestoreBackupClick)
+                                    .testTag("onboarding_restore_backup_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Download,
+                                            contentDescription = null,
+                                            tint = SaffronAccent,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column {
+                                            Text(
+                                                text = "نسخه جدید نصب کرده‌اید؟",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "فایل پشتیبان قبلی را انتخاب کنید تا تمام اطلاعاتتان برگردد",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = InkMuted
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        color = SaffronAccent,
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text(
+                                            text = "بازیابی",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSecondary,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                            }
 
                             SoftCard {
                                 Column(
@@ -387,7 +447,7 @@ fun OnboardingScreen(
                             WeeklyPace.entries.forEach { pace ->
                                 val selected = weeklyPace == pace
                                 SoftCard(
-                                    containerColor = if (selected) EmeraldContainer.copy(alpha = 0.55f) else PureWhiteSurface,
+                                    containerColor = if (selected) EmeraldContainer else PureWhiteSurface,
                                     borderColor = if (selected) EmeraldPrimary else WarmBorder,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(22.dp))
@@ -441,7 +501,7 @@ fun OnboardingScreen(
                             ActivityLevel.entries.forEach { level ->
                                 val selected = activityLevel == level
                                 SoftCard(
-                                    containerColor = if (selected) EmeraldContainer.copy(alpha = 0.55f) else PureWhiteSurface,
+                                    containerColor = if (selected) EmeraldContainer else PureWhiteSurface,
                                     borderColor = if (selected) EmeraldPrimary else WarmBorder,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(22.dp))

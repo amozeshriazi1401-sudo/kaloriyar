@@ -4,9 +4,12 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.data.ActivityCatalogItem
 import com.example.data.ActivityLevel
 import com.example.data.ActivityLogEntity
+import com.example.data.BackupInspectionSummary
+import com.example.data.BackupPreferences
 import com.example.data.CustomFoodEntity
 import com.example.data.CustomFoodInput
 import com.example.data.FoodItem
@@ -157,6 +160,11 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         AppThemeMode.fromKey(prefs.getString(KEY_THEME_MODE, AppThemeMode.SYSTEM.key))
     )
     val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
+
+    private val _lastBackupTimestamp = MutableStateFlow(
+        prefs.getLong(KEY_LAST_BACKUP_AT, 0L).takeIf { it > 0L }
+    )
+    val lastBackupTimestamp: StateFlow<Long?> = _lastBackupTimestamp.asStateFlow()
 
     private val _showGuidedTour = MutableStateFlow(false)
     val showGuidedTour: StateFlow<Boolean> = _showGuidedTour.asStateFlow()
@@ -634,25 +642,86 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun saveCustomFood(input: CustomFoodInput) {
+        saveSmartCustomFoods(listOf(input), alsoLogMeal = null)
+    }
+
+    fun saveSmartCustomFoods(inputs: List<CustomFoodInput>, alsoLogMeal: MealType? = null) {
+        if (inputs.isEmpty()) return
         viewModelScope.launch {
-            val cleanUnit = input.customUnitLabel.trim()
-            val hasCustomServing = cleanUnit.isNotEmpty() && cleanUnit != "گرم" && input.customUnitGrams > 0.0
-            val custom = CustomFoodEntity(
-                id = "custom-${UUID.randomUUID()}",
-                name = input.name.trim(),
-                category = input.category,
-                caloriesPer100g = input.caloriesPer100g.coerceAtLeast(0.0),
-                proteinPer100g = input.proteinPer100g.coerceAtLeast(0.0),
-                carbsPer100g = input.carbsPer100g.coerceAtLeast(0.0),
-                fatPer100g = input.fatPer100g.coerceAtLeast(0.0),
-                sugarPer100g = input.sugarPer100g.coerceAtLeast(0.0),
-                saltPer100g = input.saltPer100g.coerceAtLeast(0.0),
-                transFatPer100g = input.transFatPer100g.coerceAtLeast(0.0),
-                defaultUnit = if (hasCustomServing) cleanUnit else "گرم",
-                defaultUnitGrams = if (hasCustomServing) input.customUnitGrams else 1.0
-            )
-            repository.saveCustomFood(custom)
-            emitToast("ماده غذایی «${custom.name}» ذخیره شد و از این پس قابل ثبت است")
+            val savedEntities = mutableListOf<CustomFoodEntity>()
+            inputs.forEach { input ->
+                val cleanName = input.name.trim()
+                if (cleanName.isBlank()) return@forEach
+                val cleanUnit = input.customUnitLabel.trim()
+                val hasCustomServing = cleanUnit.isNotEmpty() && cleanUnit != "گرم" && input.customUnitGrams > 0.0
+                val custom = CustomFoodEntity(
+                    id = "custom-${UUID.randomUUID()}",
+                    name = cleanName,
+                    category = input.category,
+                    caloriesPer100g = input.caloriesPer100g.coerceAtLeast(0.0),
+                    proteinPer100g = input.proteinPer100g.coerceAtLeast(0.0),
+                    carbsPer100g = input.carbsPer100g.coerceAtLeast(0.0),
+                    fatPer100g = input.fatPer100g.coerceAtLeast(0.0),
+                    sugarPer100g = input.sugarPer100g.coerceAtLeast(0.0),
+                    saltPer100g = input.saltPer100g.coerceAtLeast(0.0),
+                    transFatPer100g = input.transFatPer100g.coerceAtLeast(0.0),
+                    defaultUnit = if (hasCustomServing) cleanUnit else "گرم",
+                    defaultUnitGrams = if (hasCustomServing) input.customUnitGrams else 1.0
+                )
+                repository.saveCustomFood(custom)
+                savedEntities.add(custom)
+            }
+
+            if (savedEntities.isEmpty()) return@launch
+
+            if (alsoLogMeal != null && savedEntities.size == 1) {
+                val foodItem = repository.customFoodEntityToFoodItem(savedEntities.first())
+                val defaultUnit = foodItem.units.firstOrNull { it.label == foodItem.defaultUnit } ?: foodItem.units.first()
+                val defaultQty = if (defaultUnit.label == "گرم") 100.0 else 1.0
+                val totalGrams = defaultUnit.grams * defaultQty
+                val factor = totalGrams / 100.0
+                val entry = FoodLogEntity(
+                    dateKey = _selectedDateKey.value,
+                    mealType = alsoLogMeal.key,
+                    foodId = foodItem.id,
+                    foodName = foodItem.name,
+                    unitLabel = defaultUnit.label,
+                    quantity = defaultQty,
+                    gramsPerUnit = defaultUnit.grams,
+                    calories = (foodItem.per100g.calories * factor).roundToInt(),
+                    protein = (foodItem.per100g.protein * factor * 10.0).roundToInt() / 10.0,
+                    carbs = (foodItem.per100g.carbs * factor * 10.0).roundToInt() / 10.0,
+                    fat = (foodItem.per100g.fat * factor * 10.0).roundToInt() / 10.0,
+                    sugar = (foodItem.per100g.sugar * factor * 10.0).roundToInt() / 10.0,
+                    salt = (foodItem.per100g.salt * factor * 100.0).roundToInt() / 100.0,
+                    transFat = (foodItem.per100g.transFat * factor * 100.0).roundToInt() / 100.0,
+                    isQuickAdd = false
+                )
+                repository.addFoodLog(entry)
+                emitToast(
+                    trLang(
+                        _language.value,
+                        "«${foodItem.name}» ذخیره شد و در ${alsoLogMeal.label} ثبت گردید (${PersianTextUtils.formatInt(entry.calories)} کالری)",
+                        "Saved '${foodItem.name}' and logged to ${alsoLogMeal.localizedLabel(_language.value)}"
+                    )
+                )
+            } else if (savedEntities.size == 1) {
+                emitToast(
+                    trLang(
+                        _language.value,
+                        "ماده غذایی «${savedEntities.first().name}» ذخیره شد و از این پس قابل ثبت است",
+                        "Saved '${savedEntities.first().name}' to My Foods"
+                    )
+                )
+            } else {
+                emitToast(
+                    trLang(
+                        _language.value,
+                        "${PersianTextUtils.formatInt(savedEntities.size)} ماده غذایی با موفقیت به لیست غذاهای من اضافه شد!",
+                        "${savedEntities.size} foods saved to My Foods!"
+                    )
+                )
+            }
         }
     }
 
@@ -816,15 +885,80 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    suspend fun exportBackupJson(): String = repository.exportBackupJson()
+    fun buildDatedBackupFilename(): String {
+        val j = JalaliCalendar.dateKeyToJalali(JalaliCalendar.getTodayDateKey())
+        val m = j.month.toString().padStart(2, '0')
+        val d = j.day.toString().padStart(2, '0')
+        return "kaloriyar-backup-${j.year}-$m-$d.json"
+    }
+
+    suspend fun exportBackupJson(): String {
+        val sched = biweeklySchedule.value
+        val backupPrefs = BackupPreferences(
+            language = _language.value.code,
+            themeMode = _themeMode.value.key,
+            biweeklyWeighInEnabled = sched.enabled,
+            biweeklyWeighInWeekday = sched.weekdayIndex,
+            biweeklyWeighInNextDueDate = sched.nextDueDateKey,
+            guidedTourCompleted = prefs.getBoolean(KEY_TOUR_COMPLETED, true)
+        )
+        val json = repository.exportBackupJson(
+            preferences = backupPrefs,
+            appVersion = BuildConfig.VERSION_NAME
+        )
+        val now = System.currentTimeMillis()
+        prefs.edit().putLong(KEY_LAST_BACKUP_AT, now).apply()
+        _lastBackupTimestamp.value = now
+        return json
+    }
+
+    suspend fun inspectBackupJson(json: String): Result<BackupInspectionSummary> =
+        repository.inspectBackupJson(json)
 
     fun importBackupJson(json: String) {
         viewModelScope.launch {
             val result = repository.importBackupJson(json)
-            if (result.isSuccess) {
-                emitToast("اطلاعات پشتیبان با موفقیت بازیابی شد!")
-            } else {
-                emitToast("خطا در خواندن فایل پشتیبان. لطفاً فایل معتبر انتخاب کنید.")
+            result.onSuccess { payload ->
+                // Restore saved app preferences when present (v2+), and skip tour after restoring
+                val restoredPrefs = payload.preferences
+                if (restoredPrefs != null) {
+                    val lang = AppLanguage.fromCode(restoredPrefs.language)
+                    val mode = AppThemeMode.fromKey(restoredPrefs.themeMode)
+                    prefs.edit()
+                        .putString(KEY_LANGUAGE, lang.code)
+                        .putString(KEY_THEME_MODE, mode.key)
+                        .putBoolean(KEY_TOUR_COMPLETED, true)
+                        .apply()
+                    _language.value = lang
+                    _themeMode.value = mode
+                    weightReminderManager.restoreFromBackup(
+                        enabled = restoredPrefs.biweeklyWeighInEnabled,
+                        weekdayIndex = restoredPrefs.biweeklyWeighInWeekday,
+                        nextDueDateKey = restoredPrefs.biweeklyWeighInNextDueDate,
+                        weightEntries = payload.weightEntries
+                    )
+                } else {
+                    prefs.edit().putBoolean(KEY_TOUR_COMPLETED, true).apply()
+                    weightReminderManager.refreshState(payload.weightEntries)
+                }
+                _showGuidedTour.value = false
+                _selectedDateKey.value = JalaliCalendar.getTodayDateKey()
+                _activeTab.value = AppTab.DASHBOARD
+                emitToast(
+                    trLang(
+                        _language.value,
+                        "بازیابی با موفقیت انجام شد! (${PersianTextUtils.formatInt(payload.foodLogs.size)} وعده، ${PersianTextUtils.formatInt(payload.customFoods.size)} غذای سفارشی، ${PersianTextUtils.formatInt(payload.weightEntries.size)} رکورد وزن)",
+                        "Backup restored! (${payload.foodLogs.size} meals, ${payload.customFoods.size} custom foods, ${payload.weightEntries.size} weights)"
+                    )
+                )
+            }.onFailure {
+                emitToast(
+                    trLang(
+                        _language.value,
+                        "خطا در خواندن فایل پشتیبان. لطفاً فایل JSON معتبر کالری‌یار انتخاب کنید.",
+                        "Failed to read backup file. Please choose a valid KaloriYar JSON backup."
+                    )
+                )
             }
         }
     }
@@ -834,9 +968,13 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
             repository.clearAllData()
             prefs.edit()
                 .putString(KEY_LANGUAGE, AppLanguage.FA.code)
+                .putString(KEY_THEME_MODE, AppThemeMode.SYSTEM.key)
                 .putBoolean(KEY_TOUR_COMPLETED, false)
+                .remove(KEY_LAST_BACKUP_AT)
                 .apply()
             _language.value = AppLanguage.FA
+            _themeMode.value = AppThemeMode.SYSTEM
+            _lastBackupTimestamp.value = null
             _showGuidedTour.value = false
             autoStepManager.resetStoredCounters()
             weightReminderManager.clearAll()
@@ -855,5 +993,6 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         private const val KEY_LANGUAGE = "app_language"
         private const val KEY_THEME_MODE = "app_theme_mode"
         private const val KEY_TOUR_COMPLETED = "guided_tour_completed"
+        private const val KEY_LAST_BACKUP_AT = "last_backup_timestamp"
     }
 }

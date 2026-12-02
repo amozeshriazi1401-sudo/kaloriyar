@@ -30,11 +30,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.LocalKaloriYarColors
 import com.example.ui.theme.PureWhiteSurface
 import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
@@ -48,11 +50,20 @@ fun SoftCard(
     borderColor: Color = WarmBorder,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Always composite translucent tints onto the opaque card surface so Android's
+    // elevation shadow never bleeds through as muddy white/gray blotches in Light Mode.
+    val opaqueContainerColor = if (containerColor.alpha < 0.999f) {
+        containerColor.compositeOver(PureWhiteSurface)
+    } else {
+        containerColor
+    }
+    val cardElevation = if (LocalKaloriYarColors.current.isDark) 0.dp else 1.dp
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = opaqueContainerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = cardElevation),
         border = BorderStroke(1.dp, borderColor),
         content = content
     )

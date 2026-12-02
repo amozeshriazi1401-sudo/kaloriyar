@@ -105,8 +105,19 @@ data class ActivityCatalogItem(
 )
 
 @JsonClass(generateAdapter = true)
+data class BackupPreferences(
+    val language: String = "fa",
+    val themeMode: String = "system",
+    val biweeklyWeighInEnabled: Boolean = true,
+    val biweeklyWeighInWeekday: Int = 0,
+    val biweeklyWeighInNextDueDate: String = "",
+    val guidedTourCompleted: Boolean = true
+)
+
+@JsonClass(generateAdapter = true)
 data class BackupPayload(
-    val version: Int = 1,
+    val version: Int = 2,
+    val appVersion: String = "1.0",
     val exportedAt: Long = System.currentTimeMillis(),
     val profile: UserProfileEntity? = null,
     val foodLogs: List<FoodLogEntity> = emptyList(),
@@ -114,7 +125,22 @@ data class BackupPayload(
     val favorites: List<FavoriteFoodEntity> = emptyList(),
     val activityLogs: List<ActivityLogEntity> = emptyList(),
     val waterLogs: List<WaterLogEntity> = emptyList(),
-    val weightEntries: List<WeightEntryEntity> = emptyList()
+    val weightEntries: List<WeightEntryEntity> = emptyList(),
+    val preferences: BackupPreferences? = null
+)
+
+data class BackupInspectionSummary(
+    val schemaVersion: Int,
+    val appVersion: String,
+    val exportedAt: Long,
+    val profileName: String,
+    val hasProfile: Boolean,
+    val foodLogsCount: Int,
+    val customFoodsCount: Int,
+    val activityLogsCount: Int,
+    val waterLogsCount: Int,
+    val weightEntriesCount: Int,
+    val hasPreferences: Boolean
 )
 
 data class CustomFoodInput(

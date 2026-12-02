@@ -188,8 +188,8 @@ fun ActivityScreen(
             // Clickable Samsung Health-style "Calories Burned Today" Hero Card
             item {
                 SoftCard(
-                    containerColor = ExerciseContainer.copy(alpha = 0.65f),
-                    borderColor = ExerciseColor.copy(alpha = 0.32f),
+                    containerColor = ExerciseContainer,
+                    borderColor = ExerciseColor.copy(alpha = 0.28f),
                     modifier = Modifier
                         .clip(RoundedCornerShape(22.dp))
                         .clickable { showBurnBreakdownDialog = true }
@@ -238,7 +238,7 @@ fun ActivityScreen(
                                         "Tap to inspect daily walking, running & workout timeline"
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = ExerciseColor.copy(alpha = 0.85f),
+                                    color = ExerciseColor.copy(alpha = 0.9f),
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 if (!addExerciseToGoal) {
@@ -252,8 +252,9 @@ fun ActivityScreen(
                         }
 
                         Surface(
-                            color = PureWhiteSurface.copy(alpha = 0.85f),
-                            shape = RoundedCornerShape(10.dp)
+                            color = PureWhiteSurface,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, ExerciseColor.copy(alpha = 0.25f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),

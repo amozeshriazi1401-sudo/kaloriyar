@@ -57,10 +57,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.BackupInspectionSummary
+import com.example.ui.theme.SoftCreamVariant
+import com.example.utils.MovementAnalyzer
+import com.example.utils.fmtInt
+import java.io.File
 import com.example.ui.components.GuidedTourOverlay
 import com.example.ui.components.SamsungHealthWeightDialog
 import com.example.ui.screens.ActivityScreen
@@ -124,10 +139,12 @@ fun KaloriYarApp(
     val pendingMeal by viewModel.pendingMealFilter.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val lastBackupTimestamp by viewModel.lastBackupTimestamp.collectAsStateWithLifecycle()
     val showGuidedTour by viewModel.showGuidedTour.collectAsStateWithLifecycle()
     val autoStepState by viewModel.autoStepState.collectAsStateWithLifecycle()
     val biweeklySchedule by viewModel.biweeklySchedule.collectAsStateWithLifecycle()
     var showManualWeightDialog by remember { mutableStateOf(launchedFromWeightNotification) }
+    var pendingRestoreBackup by remember { mutableStateOf<Pair<String, BackupInspectionSummary>?>(null) }
 
     // Ensure onboarding is always strictly Persian & RTL on first open
     val activeThemeLanguage = if (uiState.needsOnboarding) AppLanguage.FA else language
@@ -168,7 +185,7 @@ fun KaloriYarApp(
             }
         }
 
-        // SAF JSON Import Launcher
+        // SAF JSON Import Launcher (validates & previews backup before restoring)
         val importLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument()
         ) { uri ->
@@ -179,7 +196,18 @@ fun KaloriYarApp(
                             ?.bufferedReader(Charsets.UTF_8)
                             ?.use { it.readText() }
                         if (!json.isNullOrBlank()) {
-                            viewModel.importBackupJson(json)
+                            val inspectResult = viewModel.inspectBackupJson(json)
+                            inspectResult.onSuccess { summary ->
+                                pendingRestoreBackup = json to summary
+                            }.onFailure {
+                                viewModel.emitToast(
+                                    trLang(
+                                        language,
+                                        "فایل انتخاب‌شده یک پشتیبان معتبر کالری‌یار نیست.",
+                                        "Selected file is not a valid KaloriYar backup."
+                                    )
+                                )
+                            }
                         } else {
                             viewModel.emitToast(
                                 trLang(language, "فایل انتخاب‌شده خالی است", "Selected file is empty")
@@ -192,6 +220,126 @@ fun KaloriYarApp(
                     }
                 }
             }
+        }
+
+        // Shared Backup Restore Confirmation Dialog (works both from Onboarding and Settings!)
+        pendingRestoreBackup?.let { (backupJson, summary) ->
+            val backupDateKey = remember(summary.exportedAt) {
+                val cal = java.util.Calendar.getInstance().apply { timeInMillis = summary.exportedAt }
+                String.format(
+                    java.util.Locale.US,
+                    "%04d-%02d-%02d",
+                    cal.get(java.util.Calendar.YEAR),
+                    cal.get(java.util.Calendar.MONTH) + 1,
+                    cal.get(java.util.Calendar.DAY_OF_MONTH)
+                )
+            }
+            val backupClock = MovementAnalyzer.formatClockTime(summary.exportedAt, activeThemeLanguage)
+            AlertDialog(
+                onDismissRequest = { pendingRestoreBackup = null },
+                containerColor = PureWhiteSurface,
+                shape = RoundedCornerShape(22.dp),
+                title = {
+                    Text(
+                        text = tr("تأیید بازیابی فایل پشتیبان", "Confirm Backup Restore"),
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = tr(
+                                "فایل پشتیبان معتبر است و شامل اطلاعات زیر می‌باشد:",
+                                "Valid backup file detected with the following contents:"
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkMuted
+                        )
+                        Surface(
+                            color = SoftCreamVariant,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (summary.profileName.isNotBlank()) {
+                                    Text(
+                                        text = tr("نام کاربر: ${summary.profileName}", "Profile: ${summary.profileName}"),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = EmeraldPrimary
+                                    )
+                                }
+                                Text(
+                                    text = tr(
+                                        "تاریخ پشتیبان: ${JalaliCalendar.formatShortPersianDate(backupDateKey)} ساعت $backupClock",
+                                        "Exported: $backupDateKey at $backupClock"
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted
+                                )
+                                Text(
+                                    text = tr(
+                                        "• وعده‌های غذایی: ${fmtInt(summary.foodLogsCount)} مورد",
+                                        "• Food logs: ${fmtInt(summary.foodLogsCount)}"
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = tr(
+                                        "• غذاهای سفارشی و هوشمند: ${fmtInt(summary.customFoodsCount)} مورد",
+                                        "• Custom foods: ${fmtInt(summary.customFoodsCount)}"
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = tr(
+                                        "• فعالیت‌ها و ورزش‌ها: ${fmtInt(summary.activityLogsCount)} مورد",
+                                        "• Workouts & steps: ${fmtInt(summary.activityLogsCount)}"
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = tr(
+                                        "• رکوردهای وزن: ${fmtInt(summary.weightEntriesCount)} مورد • روزهای آب: ${fmtInt(summary.waterLogsCount)}",
+                                        "• Weight entries: ${fmtInt(summary.weightEntriesCount)} • Water days: ${fmtInt(summary.waterLogsCount)}"
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                        if (!uiState.needsOnboarding) {
+                            Text(
+                                text = tr(
+                                    "توجه: داده‌های فعلی این دستگاه با اطلاعات این فایل جایگزین می‌شوند.",
+                                    "Note: Current data on this device will be replaced by this backup."
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkMuted
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            pendingRestoreBackup = null
+                            viewModel.importBackupJson(backupJson)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                        modifier = Modifier.testTag("backup_restore_confirm_button")
+                    ) {
+                        Text(tr("بازیابی کامل اطلاعات", "Restore Data"), fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingRestoreBackup = null }) {
+                        Text(tr("انصراف", "Cancel"), color = InkMuted)
+                    }
+                }
+            )
         }
 
         if (uiState.isLoading) {
@@ -208,6 +356,9 @@ fun KaloriYarApp(
 
         if (uiState.needsOnboarding) {
             OnboardingScreen(
+                onRestoreBackupClick = {
+                    importLauncher.launch(arrayOf("application/json", "*/*"))
+                },
                 onComplete = { name, gender, age, height, currentWeight, targetWeight, pace, activity, weighInWeekday ->
                     viewModel.completeOnboarding(
                         name = name,
@@ -383,9 +534,11 @@ fun KaloriYarApp(
                                 onLogFood = viewModel::logFood,
                                 onLogQuickAdd = viewModel::logQuickAdd,
                                 onSaveCustomFood = viewModel::saveCustomFood,
+                                onSaveSmartFoods = viewModel::saveSmartCustomFoods,
                                 onDeleteCustomFood = viewModel::deleteCustomFood,
                                 onToggleFavorite = viewModel::toggleFavorite,
-                                onCopyFromYesterday = viewModel::copyMealFromYesterday
+                                onCopyFromYesterday = viewModel::copyMealFromYesterday,
+                                onShowMessage = viewModel::emitToast
                             )
 
                             AppTab.ACTIVITY -> ActivityScreen(
@@ -421,6 +574,7 @@ fun KaloriYarApp(
                                 uiState = uiState,
                                 currentLanguage = language,
                                 currentThemeMode = themeMode,
+                                lastBackupTimestamp = lastBackupTimestamp,
                                 biweeklySchedule = biweeklySchedule,
                                 needsNotificationRuntimePermission = viewModel.needsNotificationRuntimePermission(),
                                 onSelectWeighInWeekday = viewModel::setBiweeklyWeighInWeekday,
@@ -433,7 +587,38 @@ fun KaloriYarApp(
                                 onReplayGuidedTour = viewModel::replayGuidedTour,
                                 onSaveProfile = viewModel::updateProfile,
                                 onExportJsonClick = {
-                                    exportLauncher.launch("kaloriyar-backup.json")
+                                    exportLauncher.launch(viewModel.buildDatedBackupFilename())
+                                },
+                                onShareJsonClick = {
+                                    coroutineScope.launch {
+                                        try {
+                                            val json = viewModel.exportBackupJson()
+                                            val backupDir = File(context.cacheDir, "backups").apply { mkdirs() }
+                                            val file = File(backupDir, viewModel.buildDatedBackupFilename())
+                                            file.writeText(json, Charsets.UTF_8)
+                                            val fileUri = FileProvider.getUriForFile(
+                                                context,
+                                                "${context.packageName}.fileprovider",
+                                                file
+                                            )
+                                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                                type = "application/json"
+                                                putExtra(Intent.EXTRA_STREAM, fileUri)
+                                                putExtra(Intent.EXTRA_SUBJECT, trLang(language, "فایل پشتیبان کالری‌یار", "KaloriYar Backup File"))
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            }
+                                            context.startActivity(
+                                                Intent.createChooser(
+                                                    shareIntent,
+                                                    trLang(language, "ارسال فایل پشتیبان کالری‌یار", "Share KaloriYar Backup")
+                                                )
+                                            )
+                                        } catch (_: Exception) {
+                                            viewModel.emitToast(
+                                                trLang(language, "خطا در اشتراک‌گذاری فایل پشتیبان", "Error sharing backup file")
+                                            )
+                                        }
+                                    }
                                 },
                                 onImportJsonClick = {
                                     importLauncher.launch(arrayOf("application/json", "*/*"))

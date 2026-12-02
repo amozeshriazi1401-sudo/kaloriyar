@@ -1,0 +1,946 @@
+package com.example.ui.components
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.data.CustomFoodInput
+import com.example.data.FOOD_CATEGORIES
+import com.example.data.MealType
+import com.example.ui.theme.CarbsColor
+import com.example.ui.theme.EmeraldContainer
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.FatColor
+import com.example.ui.theme.InkMuted
+import com.example.ui.theme.OnBrandWhite
+import com.example.ui.theme.OnEmeraldContainer
+import com.example.ui.theme.ProteinColor
+import com.example.ui.theme.PureWhiteSurface
+import com.example.ui.theme.SaffronAccent
+import com.example.ui.theme.SaffronContainer
+import com.example.ui.theme.SoftCreamVariant
+import com.example.ui.theme.WarmBorder
+import com.example.ui.theme.WarningContainer
+import com.example.ui.theme.WarningCrimson
+import com.example.utils.LocalAppLanguage
+import com.example.utils.PersianTextUtils
+import com.example.utils.SmartFoodAiHelper
+import com.example.utils.SmartFoodParseResult
+import com.example.utils.fmtDec
+import com.example.utils.fmtInt
+import com.example.utils.localizedLabel
+import com.example.utils.tr
+import kotlin.math.roundToInt
+
+/**
+ * Two-tab Smart AI Food Import Dialog:
+ * - Tab 0 ("۱. لینک و پرامپت"): Paste any nutrition webpage URL (e.g. fitamin.ir) -> generates a ready-to-copy
+ *   structured prompt for any external AI (ChatGPT, Gemini, etc.).
+ * - Tab 1 ("۲. ثبت خروجی AI"): Paste the AI's JSON or structured output -> parses, lets the user review/edit,
+ *   and saves directly into KaloriYar's custom food database (with optional immediate meal logging).
+ */
+@Composable
+fun SmartFoodImportDialog(
+    selectedMeal: MealType,
+    onDismiss: () -> Unit,
+    onSaveFoods: (foods: List<CustomFoodInput>, alsoLogToMeal: MealType?) -> Unit,
+    onShowMessage: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val lang = LocalAppLanguage.current
+
+    var activeTab by remember { mutableIntStateOf(0) } // 0 = Prompt Builder, 1 = AI Output Importer
+
+    // Tab 0 state
+    var urlInput by remember { mutableStateOf("") }
+    var customNameHint by remember { mutableStateOf("") }
+    var promptCopied by remember { mutableStateOf(false) }
+
+    val detectedNameFromUrl = remember(urlInput) {
+        SmartFoodAiHelper.extractFoodNameHintFromUrl(urlInput)
+    }
+    val generatedPrompt = remember(urlInput, customNameHint) {
+        SmartFoodAiHelper.buildExtractionPrompt(urlInput, customNameHint)
+    }
+    val canGeneratePrompt = urlInput.isNotBlank() || customNameHint.isNotBlank()
+
+    // Tab 1 state
+    var aiOutputText by remember { mutableStateOf("") }
+    var parseError by remember { mutableStateOf<String?>(null) }
+    var parsedFoods by remember { mutableStateOf<List<CustomFoodInput>>(emptyList()) }
+
+    // Editable fields for single extracted food review
+    var editName by remember { mutableStateOf("") }
+    var editCategory by remember { mutableStateOf("میوه و تنقلات") }
+    var editCal by remember { mutableStateOf("") }
+    var editProtein by remember { mutableStateOf("") }
+    var editCarbs by remember { mutableStateOf("") }
+    var editFat by remember { mutableStateOf("") }
+    var editSugar by remember { mutableStateOf("") }
+    var editSalt by remember { mutableStateOf("") }
+    var editTransFat by remember { mutableStateOf("") }
+    var editUnitLabel by remember { mutableStateOf("") }
+    var editUnitGrams by remember { mutableStateOf("") }
+
+    fun populateEditorFromSingle(item: CustomFoodInput) {
+        editName = item.name
+        editCategory = item.category
+        editCal = item.caloriesPer100g.toString().removeSuffix(".0")
+        editProtein = item.proteinPer100g.toString().removeSuffix(".0")
+        editCarbs = item.carbsPer100g.toString().removeSuffix(".0")
+        editFat = item.fatPer100g.toString().removeSuffix(".0")
+        editSugar = if (item.sugarPer100g > 0.0) item.sugarPer100g.toString().removeSuffix(".0") else ""
+        editSalt = if (item.saltPer100g > 0.0) item.saltPer100g.toString().removeSuffix(".0") else ""
+        editTransFat = if (item.transFatPer100g > 0.0) item.transFatPer100g.toString().removeSuffix(".0") else ""
+        editUnitLabel = item.customUnitLabel
+        editUnitGrams = if (item.customUnitGrams > 0.0) item.customUnitGrams.toString().removeSuffix(".0") else ""
+    }
+
+    fun runParse(raw: String) {
+        when (val result = SmartFoodAiHelper.parseAiFoodOutput(raw)) {
+            is SmartFoodParseResult.Success -> {
+                parseError = null
+                parsedFoods = result.foods
+                if (result.foods.size == 1) {
+                    populateEditorFromSingle(result.foods.first())
+                }
+            }
+            is SmartFoodParseResult.Error -> {
+                parsedFoods = emptyList()
+                parseError = if (lang.isEnglish) result.messageEn else result.messageFa
+            }
+        }
+    }
+
+    fun readClipboardText(): String {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clip = clipboard?.primaryClip
+        if (clip != null && clip.itemCount > 0) {
+            return clip.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+        }
+        return ""
+    }
+
+    fun copyToClipboard(label: String, text: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(26.dp),
+            color = PureWhiteSurface,
+            shadowElevation = 12.dp,
+            border = BorderStroke(1.dp, WarmBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 18.dp)
+                .widthIn(max = 560.dp)
+                .testTag("smart_food_import_dialog")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(SaffronContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = SaffronAccent,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = tr("ثبت هوشمند ماده غذایی (AI)", "Smart Food Import (AI)"),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = tr(
+                                    "استخراج کالری و ماکروها از لینک سایت (مثل فیتامین) با هوش مصنوعی",
+                                    "Extract calories & macros from any nutrition link using your AI"
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkMuted
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("smart_food_close_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = tr("بستن", "Close"),
+                            tint = InkMuted
+                        )
+                    }
+                }
+
+                // Separate Two-Tab Switcher: 1. Prompt from Link | 2. Import AI Output
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SmartTabPill(
+                        label = tr("۱. لینک و پرامپت", "1. Link & Prompt"),
+                        selected = activeTab == 0,
+                        onClick = { activeTab = 0 },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("smart_food_tab_prompt")
+                    )
+                    SmartTabPill(
+                        label = tr("۲. ثبت خروجی AI", "2. Paste AI Output"),
+                        selected = activeTab == 1,
+                        onClick = { activeTab = 1 },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("smart_food_tab_import")
+                    )
+                }
+
+                // Scrollable Tab Body
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 520.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (activeTab == 0) {
+                        // TAB 0: LINK & PROMPT BUILDER
+                        Surface(
+                            color = SoftCreamVariant,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = tr(
+                                    "راهنما: لینک صفحه ماده غذایی (مثلاً سایت فیتامین) را وارد کنید، پرامپت آماده را کپی کرده به هوش مصنوعی (ChatGPT / Gemini) بدهید و خروجی را در تب «۲. ثبت خروجی AI» بچسبانید.",
+                                    "Paste a nutrition page URL, copy the prompt to your AI assistant, then paste the AI response in Tab 2."
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkMuted,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = urlInput,
+                            onValueChange = {
+                                urlInput = it
+                                promptCopied = false
+                            },
+                            label = {
+                                Text(tr("لینک صفحه ماده غذایی (مثلاً fitamin.ir/...)", "Food nutrition page URL"))
+                            },
+                            placeholder = {
+                                Text(
+                                    text = "https://fitamin.ir/mag/foods/calories/...",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.Link, contentDescription = null, tint = EmeraldPrimary)
+                            },
+                            trailingIcon = {
+                                Row {
+                                    if (urlInput.isNotEmpty()) {
+                                        IconButton(onClick = { urlInput = "" }) {
+                                            Icon(Icons.Rounded.Close, contentDescription = tr("پاک کردن", "Clear"))
+                                        }
+                                    } else {
+                                        IconButton(
+                                            onClick = {
+                                                val clip = readClipboardText().trim()
+                                                if (clip.isNotEmpty()) {
+                                                    urlInput = clip
+                                                    promptCopied = false
+                                                } else {
+                                                    onShowMessage(if (lang.isEnglish) "Clipboard is empty" else "کلیپ‌بورد خالی است")
+                                                }
+                                            },
+                                            modifier = Modifier.testTag("smart_food_paste_url_button")
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.ContentPaste,
+                                                contentDescription = tr("چسباندن لینک", "Paste link"),
+                                                tint = EmeraldPrimary
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = EmeraldPrimary,
+                                unfocusedBorderColor = WarmBorder,
+                                focusedContainerColor = PureWhiteSurface,
+                                unfocusedContainerColor = PureWhiteSurface
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("smart_food_url_input")
+                        )
+
+                        if (detectedNameFromUrl.isNotBlank()) {
+                            Surface(
+                                color = EmeraldContainer,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = EmeraldPrimary,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = tr(
+                                            "نام استخراج‌شده از لینک: $detectedNameFromUrl",
+                                            "Detected from link: $detectedNameFromUrl"
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = OnEmeraldContainer
+                                    )
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = customNameHint,
+                            onValueChange = {
+                                customNameHint = it
+                                promptCopied = false
+                            },
+                            label = {
+                                Text(tr("نام غذا (اختیاری؛ برای دقت بیشتر یا وقتی لینک ندارید)", "Food name (optional)"))
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = EmeraldPrimary,
+                                unfocusedBorderColor = WarmBorder,
+                                focusedContainerColor = PureWhiteSurface,
+                                unfocusedContainerColor = PureWhiteSurface
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("smart_food_name_hint_input")
+                        )
+
+                        // Prompt Preview Box
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = tr("پیش‌نمایش پرامپت آماده برای هوش مصنوعی", "Ready-to-use AI Prompt Preview"),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = InkMuted
+                            )
+                            Surface(
+                                color = SoftCreamVariant,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, WarmBorder),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 100.dp, max = 185.dp)
+                            ) {
+                                Text(
+                                    text = generatedPrompt,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(12.dp)
+                                )
+                            }
+                        }
+
+                        // Copy & Share Actions
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    copyToClipboard("KaloriYar Smart Food Prompt", generatedPrompt)
+                                    promptCopied = true
+                                    onShowMessage(
+                                        if (lang.isEnglish) {
+                                            "Prompt copied! Send it to your AI and paste the output in Tab 2."
+                                        } else {
+                                            "پرامپت کپی شد! آن را به هوش مصنوعی بدهید و خروجی را در تب ۲ بچسبانید."
+                                        }
+                                    )
+                                },
+                                enabled = canGeneratePrompt,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                                modifier = Modifier
+                                    .weight(1.3f)
+                                    .height(48.dp)
+                                    .testTag("smart_food_copy_prompt_button")
+                            ) {
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (promptCopied) tr("کپی شد ✓", "Copied ✓") else tr("کپی پرامپت", "Copy Prompt"),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, generatedPrompt)
+                                    }
+                                    context.startActivity(
+                                        Intent.createChooser(
+                                            shareIntent,
+                                            if (lang.isEnglish) "Send Prompt to AI" else "ارسال پرامپت به هوش مصنوعی"
+                                        )
+                                    )
+                                },
+                                enabled = canGeneratePrompt,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.2.dp, SaffronAccent),
+                                modifier = Modifier
+                                    .weight(0.9f)
+                                    .height(48.dp)
+                                    .testTag("smart_food_share_prompt_button")
+                            ) {
+                                Icon(Icons.Rounded.Share, contentDescription = null, tint = SaffronAccent, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(tr("ارسال", "Share"), color = SaffronAccent, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = { activeTab = 1 },
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.55f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                                .testTag("smart_food_go_to_import_tab_button")
+                        ) {
+                            Text(
+                                text = tr("پاسخ هوش مصنوعی را گرفتم ← رفتن به تب ثبت خروجی", "Got AI Output → Go to Import Tab"),
+                                color = EmeraldPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = null,
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                    } else {
+                        // TAB 1: PASTE AI OUTPUT & SAVE
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    val clip = readClipboardText()
+                                    if (clip.isNotBlank()) {
+                                        aiOutputText = clip
+                                        runParse(clip)
+                                    } else {
+                                        onShowMessage(if (lang.isEnglish) "Clipboard is empty" else "کلیپ‌بورد خالی است")
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.2.dp, EmeraldPrimary),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .testTag("smart_food_paste_output_button")
+                            ) {
+                                Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(17.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(tr("چسباندن از کلیپ‌بورد", "Paste Clipboard"), color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                            }
+
+                            Button(
+                                onClick = { runParse(aiOutputText) },
+                                enabled = aiOutputText.isNotBlank(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = SaffronAccent),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .testTag("smart_food_parse_button")
+                            ) {
+                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(17.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(tr("استخراج مشخصات", "Extract Data"), fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = aiOutputText,
+                            onValueChange = {
+                                aiOutputText = it
+                                if (parseError != null) parseError = null
+                            },
+                            label = { Text(tr("متن خروجی هوش مصنوعی (JSON یا لیست مقادیر)", "AI Response (JSON or values)")) },
+                            placeholder = {
+                                Text(tr("پاسخ هوش مصنوعی را اینجا جای‌گذاری کنید...", "Paste the AI response here..."))
+                            },
+                            minLines = 4,
+                            maxLines = 7,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = EmeraldPrimary,
+                                unfocusedBorderColor = WarmBorder,
+                                focusedContainerColor = PureWhiteSurface,
+                                unfocusedContainerColor = PureWhiteSurface
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("smart_food_output_input")
+                        )
+
+                        // Parse Error Banner
+                        parseError?.let { errMsg ->
+                            Surface(
+                                color = WarningContainer,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.WarningAmber,
+                                        contentDescription = null,
+                                        tint = WarningCrimson,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = errMsg,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = WarningCrimson
+                                    )
+                                }
+                            }
+                        }
+
+                        // Parsed Single Food — Editable Preview & Save
+                        if (parsedFoods.size == 1) {
+                            Surface(
+                                color = EmeraldContainer,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = EmeraldPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = tr(
+                                            "مشخصات با موفقیت استخراج شد! در صورت نیاز ویرایش کرده و ذخیره کنید.",
+                                            "Nutrition data extracted! Review or edit before saving."
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = OnEmeraldContainer
+                                    )
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = editName,
+                                onValueChange = { editName = it },
+                                label = { Text(tr("نام ماده غذایی *", "Food Name *")) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                items(FOOD_CATEGORIES.drop(1)) { cat ->
+                                    FilterChip(
+                                        selected = editCategory == cat,
+                                        onClick = { editCategory = cat },
+                                        label = { Text(cat, style = MaterialTheme.typography.labelSmall) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = EmeraldContainer,
+                                            selectedLabelColor = EmeraldPrimary
+                                        )
+                                    )
+                                }
+                            }
+
+                            PersianNumericField(
+                                value = editCal,
+                                onValueChange = { editCal = it },
+                                label = tr("کالری در ۱۰۰ گرم *", "Calories / 100g *"),
+                                suffix = tr("کالری", "kcal"),
+                                allowDecimal = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PersianNumericField(
+                                    value = editProtein,
+                                    onValueChange = { editProtein = it },
+                                    label = tr("پروتئین", "Protein"),
+                                    allowDecimal = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                PersianNumericField(
+                                    value = editCarbs,
+                                    onValueChange = { editCarbs = it },
+                                    label = tr("کربو", "Carbs"),
+                                    allowDecimal = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                PersianNumericField(
+                                    value = editFat,
+                                    onValueChange = { editFat = it },
+                                    label = tr("چربی", "Fat"),
+                                    allowDecimal = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PersianNumericField(
+                                    value = editSugar,
+                                    onValueChange = { editSugar = it },
+                                    label = tr("قند", "Sugar"),
+                                    allowDecimal = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                PersianNumericField(
+                                    value = editSalt,
+                                    onValueChange = { editSalt = it },
+                                    label = tr("نمک", "Salt"),
+                                    allowDecimal = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                PersianNumericField(
+                                    value = editTransFat,
+                                    onValueChange = { editTransFat = it },
+                                    label = tr("ترانس", "Trans"),
+                                    allowDecimal = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = editUnitLabel,
+                                    onValueChange = { editUnitLabel = it },
+                                    label = { Text(tr("واحد (مثلاً عدد)", "Unit")) },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                PersianNumericField(
+                                    value = editUnitGrams,
+                                    onValueChange = { editUnitGrams = it },
+                                    label = tr("وزن ۱ واحد", "Unit g"),
+                                    suffix = tr("گرم", "g"),
+                                    allowDecimal = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            fun buildEditedInput(): CustomFoodInput? {
+                                val cleanName = editName.trim()
+                                val cals = PersianTextUtils.parseDoubleOrNull(editCal) ?: -1.0
+                                if (cleanName.isBlank() || cals < 0.0) return null
+                                return CustomFoodInput(
+                                    name = cleanName,
+                                    category = editCategory,
+                                    caloriesPer100g = cals,
+                                    proteinPer100g = PersianTextUtils.parseDoubleOrNull(editProtein) ?: 0.0,
+                                    carbsPer100g = PersianTextUtils.parseDoubleOrNull(editCarbs) ?: 0.0,
+                                    fatPer100g = PersianTextUtils.parseDoubleOrNull(editFat) ?: 0.0,
+                                    sugarPer100g = PersianTextUtils.parseDoubleOrNull(editSugar) ?: 0.0,
+                                    saltPer100g = PersianTextUtils.parseDoubleOrNull(editSalt) ?: 0.0,
+                                    transFatPer100g = PersianTextUtils.parseDoubleOrNull(editTransFat) ?: 0.0,
+                                    customUnitLabel = editUnitLabel.trim(),
+                                    customUnitGrams = PersianTextUtils.parseDoubleOrNull(editUnitGrams) ?: 0.0
+                                )
+                            }
+
+                            val validEdited = editName.isNotBlank() && (PersianTextUtils.parseDoubleOrNull(editCal) ?: -1.0) >= 0.0
+
+                            Button(
+                                onClick = {
+                                    buildEditedInput()?.let { input ->
+                                        onSaveFoods(listOf(input), null)
+                                        onDismiss()
+                                    }
+                                },
+                                enabled = validEdited,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("smart_food_save_only_button")
+                            ) {
+                                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(tr("ذخیره در لیست غذاهای من", "Save to My Foods"), fontWeight = FontWeight.Bold)
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    buildEditedInput()?.let { input ->
+                                        onSaveFoods(listOf(input), selectedMeal)
+                                        onDismiss()
+                                    }
+                                },
+                                enabled = validEdited,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.2.dp, SaffronAccent),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("smart_food_save_and_log_button")
+                            ) {
+                                Text(
+                                    text = tr(
+                                        "ذخیره و ثبت فوری در ${selectedMeal.label}",
+                                        "Save & Log to ${selectedMeal.localizedLabel(lang)}"
+                                    ),
+                                    color = SaffronAccent,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        } else if (parsedFoods.size > 1) {
+                            // Multiple Foods Extracted (JSON Array)
+                            Surface(
+                                color = EmeraldContainer,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = tr(
+                                        "${fmtInt(parsedFoods.size)} ماده غذایی از خروجی هوش مصنوعی شناسایی شد:",
+                                        "${fmtInt(parsedFoods.size)} foods extracted from AI output:"
+                                    ),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = OnEmeraldContainer,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+
+                            parsedFoods.forEach { item ->
+                                Surface(
+                                    color = SoftCreamVariant,
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, WarmBorder),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = item.name,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Text(
+                                                text = "${fmtInt(item.caloriesPer100g.roundToInt())} ${tr("کالری / ۱۰۰گ", "kcal / 100g")}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = EmeraldPrimary
+                                            )
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Text("${tr("پ", "P")}: ${fmtDec(item.proteinPer100g, 1)}", style = MaterialTheme.typography.labelSmall, color = ProteinColor, fontWeight = FontWeight.Bold)
+                                            Text("${tr("ک", "C")}: ${fmtDec(item.carbsPer100g, 1)}", style = MaterialTheme.typography.labelSmall, color = CarbsColor, fontWeight = FontWeight.Bold)
+                                            Text("${tr("چ", "F")}: ${fmtDec(item.fatPer100g, 1)}", style = MaterialTheme.typography.labelSmall, color = FatColor, fontWeight = FontWeight.Bold)
+                                            if (item.customUnitLabel.isNotBlank() && item.customUnitGrams > 0.0) {
+                                                Text(
+                                                    text = "• ۱ ${item.customUnitLabel} = ${fmtDec(item.customUnitGrams, 1)}گ",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = InkMuted
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider(color = WarmBorder.copy(alpha = 0.6f))
+
+                            Button(
+                                onClick = {
+                                    onSaveFoods(parsedFoods, null)
+                                    onDismiss()
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp)
+                                    .testTag("smart_food_save_all_button")
+                            ) {
+                                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = tr(
+                                        "ذخیره همه ${fmtInt(parsedFoods.size)} ماده غذایی",
+                                        "Save All ${fmtInt(parsedFoods.size)} Foods"
+                                    ),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmartTabPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = if (selected) EmeraldPrimary else SoftCreamVariant,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, if (selected) EmeraldPrimary else WarmBorder),
+        modifier = modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) OnBrandWhite else MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

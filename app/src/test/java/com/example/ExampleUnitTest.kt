@@ -476,4 +476,154 @@ class ExampleUnitTest {
         assertTrue(durationFa.contains("ساعت"))
         assertTrue(durationFa.contains("دقیقه"))
     }
+
+    @Test
+    fun smartFoodAiHelperExtractsUrlHintBuildsPromptAndParsesFormats() {
+        val pistachioUrl = "https://fitamin.ir/mag/foods/calories/%D9%BE%D8%B3%D8%AA%D9%87-%D8%AA%D8%A7%D8%B2%D9%87/"
+        assertEquals("پسته تازه", com.example.utils.SmartFoodAiHelper.extractFoodNameHintFromUrl(pistachioUrl))
+
+        val prompt = com.example.utils.SmartFoodAiHelper.buildExtractionPrompt(pistachioUrl)
+        assertTrue(prompt.contains(pistachioUrl))
+        assertTrue(prompt.contains("پسته تازه"))
+        assertTrue(prompt.contains("caloriesPer100g"))
+        assertTrue(prompt.contains("unitLabel"))
+
+        // 1. Markdown fenced JSON with Persian digits & Persian decimal mark
+        val fencedJson = """
+            این هم اطلاعات ارزش غذایی پسته تازه:
+            ```json
+            {
+              "name": "پسته تازه",
+              "category": "میوه و تنقلات",
+              "caloriesPer100g": ۵۶۲,
+              "proteinPer100g": ۲۰٫۲,
+              "carbsPer100g": ۲۷٫۲,
+              "fatPer100g": ۴۵٫۳,
+              "sugarPer100g": ۷٫۷,
+              "saltPer100g": ۰,
+              "transFatPer100g": ۰,
+              "unitLabel": "عدد",
+              "unitGrams": ۱٫۵
+            }
+            ```
+        """.trimIndent()
+        val parsedSingle = com.example.utils.SmartFoodAiHelper.parseAiFoodOutput(fencedJson)
+        assertTrue(parsedSingle is com.example.utils.SmartFoodParseResult.Success)
+        val food = (parsedSingle as com.example.utils.SmartFoodParseResult.Success).foods.single()
+        assertEquals("پسته تازه", food.name)
+        assertEquals("میوه و تنقلات", food.category)
+        assertEquals(562.0, food.caloriesPer100g, 0.01)
+        assertEquals(20.2, food.proteinPer100g, 0.01)
+        assertEquals(27.2, food.carbsPer100g, 0.01)
+        assertEquals(45.3, food.fatPer100g, 0.01)
+        assertEquals("عدد", food.customUnitLabel)
+        assertEquals(1.5, food.customUnitGrams, 0.01)
+
+        // 2. JSON array with multiple foods
+        val jsonArray = """
+            [
+              {"name": "پسته خام", "caloriesPer100g": 560, "proteinPer100g": 20.0, "carbsPer100g": 27.0, "fatPer100g": 45.0},
+              {"name": "پسته بوداده", "caloriesPer100g": 569, "proteinPer100g": 21.0, "carbsPer100g": 28.0, "fatPer100g": 46.0}
+            ]
+        """.trimIndent()
+        val parsedArray = com.example.utils.SmartFoodAiHelper.parseAiFoodOutput(jsonArray)
+        assertTrue(parsedArray is com.example.utils.SmartFoodParseResult.Success)
+        assertEquals(2, (parsedArray as com.example.utils.SmartFoodParseResult.Success).foods.size)
+
+        // 3. Fallback Persian key-value lines
+        val plainKv = """
+            - نام: بادام درختی خام
+            - کالری: ۵۷۹ کیلوکالری
+            - پروتئین: ۲۱٫۲ گرم
+            - کربوهیدرات: ۲۱٫۶ گرم
+            - چربی: ۴۹٫۹ گرم
+            - واحد: عدد
+            - وزن واحد: ۱٫۲ گرم
+        """.trimIndent()
+        val parsedKv = com.example.utils.SmartFoodAiHelper.parseAiFoodOutput(plainKv)
+        assertTrue(parsedKv is com.example.utils.SmartFoodParseResult.Success)
+        val almond = (parsedKv as com.example.utils.SmartFoodParseResult.Success).foods.single()
+        assertEquals("بادام درختی خام", almond.name)
+        assertEquals(579.0, almond.caloriesPer100g, 0.01)
+        assertEquals(21.2, almond.proteinPer100g, 0.01)
+        assertEquals("عدد", almond.customUnitLabel)
+        assertEquals(1.2, almond.customUnitGrams, 0.01)
+
+        // 4. Empty input returns Error
+        val emptyResult = com.example.utils.SmartFoodAiHelper.parseAiFoodOutput("   ")
+        assertTrue(emptyResult is com.example.utils.SmartFoodParseResult.Error)
+    }
+
+    @Test
+    fun backupPayloadSupportsV1BackwardCompatibilityAndV2RoundTrip() {
+        val moshi = com.squareup.moshi.Moshi.Builder()
+            .addLast(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
+            .build()
+        val adapter = moshi.adapter(com.example.data.BackupPayload::class.java).lenient()
+
+        // Legacy v1 JSON (no appVersion, no preferences)
+        val legacyV1Json = """
+            {
+              "version": 1,
+              "exportedAt": 1700000000000,
+              "profile": {
+                "id": 1,
+                "name": "سارا",
+                "gender": "female",
+                "age": 28,
+                "heightCm": 165.0,
+                "currentWeightKg": 64.0,
+                "startWeightKg": 68.0,
+                "targetWeightKg": 58.0,
+                "weeklyPace": "moderate",
+                "activityLevel": "light",
+                "onboardingCompleted": true
+              },
+              "customFoods": [
+                {
+                  "id": "custom_1",
+                  "name": "پسته تازه",
+                  "category": "میوه و تنقلات",
+                  "caloriesPer100g": 562.0,
+                  "proteinPer100g": 20.2,
+                  "carbsPer100g": 27.2,
+                  "fatPer100g": 45.3,
+                  "defaultUnit": "عدد",
+                  "defaultUnitGrams": 1.5
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsedV1 = adapter.fromJson(legacyV1Json)!!
+        assertEquals(1, parsedV1.version)
+        assertEquals("سارا", parsedV1.profile?.name)
+        assertEquals(1, parsedV1.customFoods.size)
+        assertEquals("پسته تازه", parsedV1.customFoods.first().name)
+        assertEquals(null, parsedV1.preferences)
+
+        // Modern v2 round-trip with BackupPreferences
+        val v2Payload = com.example.data.BackupPayload(
+            version = 2,
+            appVersion = "1.0",
+            exportedAt = 1796200000000L,
+            profile = parsedV1.profile,
+            customFoods = parsedV1.customFoods,
+            preferences = com.example.data.BackupPreferences(
+                language = "fa",
+                themeMode = "system",
+                biweeklyWeighInEnabled = true,
+                biweeklyWeighInWeekday = 3,
+                biweeklyWeighInNextDueDate = "2026-12-16",
+                guidedTourCompleted = true
+            )
+        )
+        val jsonV2 = adapter.toJson(v2Payload)
+        val restoredV2 = adapter.fromJson(jsonV2)!!
+        assertEquals(2, restoredV2.version)
+        assertEquals("1.0", restoredV2.appVersion)
+        assertEquals("system", restoredV2.preferences?.themeMode)
+        assertEquals(3, restoredV2.preferences?.biweeklyWeighInWeekday)
+        assertEquals("2026-12-16", restoredV2.preferences?.biweeklyWeighInNextDueDate)
+        assertEquals(true, restoredV2.preferences?.guidedTourCompleted)
+    }
 }

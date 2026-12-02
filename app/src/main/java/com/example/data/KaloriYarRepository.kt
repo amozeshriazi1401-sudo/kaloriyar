@@ -189,9 +189,13 @@ class KaloriYarRepository(
         }
     }
 
-    suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
+    suspend fun exportBackupJson(
+        preferences: BackupPreferences? = null,
+        appVersion: String = "1.0"
+    ): String = withContext(Dispatchers.IO) {
         val payload = BackupPayload(
-            version = 1,
+            version = 2,
+            appVersion = appVersion,
             exportedAt = System.currentTimeMillis(),
             profile = dao.getProfileOnce(),
             foodLogs = dao.getAllFoodLogsOnce(),
@@ -199,20 +203,59 @@ class KaloriYarRepository(
             favorites = dao.getFavoritesOnce(),
             activityLogs = dao.getAllActivityLogsOnce(),
             waterLogs = dao.getAllWaterLogsOnce(),
-            weightEntries = dao.getAllWeightEntriesOnce()
+            weightEntries = dao.getAllWeightEntriesOnce(),
+            preferences = preferences
         )
         moshi.adapter(BackupPayload::class.java).indent("  ").toJson(payload)
     }
 
-    suspend fun importBackupJson(json: String): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun inspectBackupJson(json: String): Result<BackupInspectionSummary> = withContext(Dispatchers.IO) {
         try {
-            val adapter = moshi.adapter(BackupPayload::class.java)
+            val adapter = moshi.adapter(BackupPayload::class.java).lenient()
+            val payload = adapter.fromJson(json)
+                ?: return@withContext Result.failure(IllegalArgumentException("فایل پشتیبان نامعتبر است"))
+
+            val hasAnyData = payload.profile != null ||
+                payload.foodLogs.isNotEmpty() ||
+                payload.customFoods.isNotEmpty() ||
+                payload.activityLogs.isNotEmpty() ||
+                payload.waterLogs.isNotEmpty() ||
+                payload.weightEntries.isNotEmpty()
+            if (!hasAnyData) {
+                return@withContext Result.failure(IllegalArgumentException("این فایل حاوی اطلاعات کالری‌یار نیست"))
+            }
+
+            Result.success(
+                BackupInspectionSummary(
+                    schemaVersion = payload.version,
+                    appVersion = payload.appVersion,
+                    exportedAt = payload.exportedAt,
+                    profileName = payload.profile?.name.orEmpty(),
+                    hasProfile = payload.profile != null,
+                    foodLogsCount = payload.foodLogs.size,
+                    customFoodsCount = payload.customFoods.size,
+                    activityLogsCount = payload.activityLogs.size,
+                    waterLogsCount = payload.waterLogs.size,
+                    weightEntriesCount = payload.weightEntries.size,
+                    hasPreferences = payload.preferences != null
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun importBackupJson(json: String): Result<BackupPayload> = withContext(Dispatchers.IO) {
+        try {
+            val adapter = moshi.adapter(BackupPayload::class.java).lenient()
             val payload = adapter.fromJson(json)
                 ?: return@withContext Result.failure(IllegalArgumentException("فایل پشتیبان نامعتبر است"))
 
             database.withTransaction {
                 clearAllInternal()
-                payload.profile?.let { dao.upsertProfile(it.copy(id = 1)) }
+                payload.profile?.let {
+                    dao.upsertProfile(it.copy(id = 1, onboardingCompleted = true))
+                }
                 if (payload.customFoods.isNotEmpty()) dao.insertCustomFoods(payload.customFoods)
                 if (payload.favorites.isNotEmpty()) dao.insertFavorites(payload.favorites)
                 if (payload.foodLogs.isNotEmpty()) dao.insertFoodLogs(payload.foodLogs.map { it.copy(id = 0) })
@@ -220,7 +263,7 @@ class KaloriYarRepository(
                 if (payload.waterLogs.isNotEmpty()) dao.insertWaterLogs(payload.waterLogs)
                 if (payload.weightEntries.isNotEmpty()) dao.insertWeightEntries(payload.weightEntries.map { it.copy(id = 0) })
             }
-            Result.success(Unit)
+            Result.success(payload)
         } catch (e: Exception) {
             Result.failure(e)
         }

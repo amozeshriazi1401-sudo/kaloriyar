@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -69,6 +70,7 @@ import com.example.data.FoodItem
 import com.example.data.FoodUnit
 import com.example.data.MealType
 import com.example.ui.components.PersianNumericField
+import com.example.ui.components.SmartFoodImportDialog
 import com.example.ui.components.SoftCard
 import com.example.ui.theme.CarbsColor
 import com.example.ui.theme.EmeraldContainer
@@ -106,9 +108,11 @@ fun FoodLoggerScreen(
     onLogFood: (FoodItem, MealType, FoodUnit, Double) -> Unit,
     onLogQuickAdd: (String, MealType, Int, Double, Double, Double) -> Unit,
     onSaveCustomFood: (CustomFoodInput) -> Unit,
+    onSaveSmartFoods: (List<CustomFoodInput>, MealType?) -> Unit = { list, _ -> list.forEach(onSaveCustomFood) },
     onDeleteCustomFood: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
-    onCopyFromYesterday: (MealType?) -> Unit
+    onCopyFromYesterday: (MealType?) -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("همه") }
@@ -116,6 +120,7 @@ fun FoodLoggerScreen(
     var activeFoodForModal by remember { mutableStateOf<FoodItem?>(null) }
     var showQuickAddDialog by remember { mutableStateOf(false) }
     var showCustomFoodDialog by remember { mutableStateOf(false) }
+    var showSmartAiImportDialog by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
 
     val filteredFoods = remember(
@@ -201,6 +206,67 @@ fun FoodLoggerScreen(
                             color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(vertical = 10.dp)
+                        )
+                    }
+                }
+            }
+
+            // Prominent Smart AI Food Import Strip (Link -> Prompt -> Paste AI Output)
+            Surface(
+                color = SaffronContainer,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, SaffronAccent.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { showSmartAiImportDialog = true }
+                    .testTag("food_smart_ai_import_button")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = SaffronAccent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = tr("ثبت هوشمند غذا از لینک سایت (هوش مصنوعی)", "Smart Food Import from Link (AI)"),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = tr(
+                                    "لینک سایت (مثل فیتامین) را بدهید ← پرامپت بگیرید ← خروجی AI را ثبت کنید",
+                                    "Paste nutrition link → copy prompt → import AI output"
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkMuted
+                            )
+                        }
+                    }
+                    Surface(
+                        color = SaffronAccent,
+                        shape = RoundedCornerShape(9.dp)
+                    ) {
+                        Text(
+                            text = tr("شروع", "Open"),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
                 }
@@ -481,6 +547,17 @@ fun FoodLoggerScreen(
                 onSaveCustomFood(input)
                 showCustomFoodDialog = false
             }
+        )
+    }
+
+    if (showSmartAiImportDialog) {
+        SmartFoodImportDialog(
+            selectedMeal = selectedMeal,
+            onDismiss = { showSmartAiImportDialog = false },
+            onSaveFoods = { inputs, alsoLogMeal ->
+                onSaveSmartFoods(inputs, alsoLogMeal)
+            },
+            onShowMessage = onShowMessage
         )
     }
 

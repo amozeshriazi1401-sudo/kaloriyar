@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -74,6 +75,7 @@ import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.ExerciseColor
 import com.example.ui.theme.FatColor
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.OnEmeraldContainer
 import com.example.ui.theme.ProteinColor
 import com.example.ui.theme.PureWhiteSurface
 import com.example.ui.theme.SaffronAccent
@@ -85,6 +87,8 @@ import com.example.ui.theme.WarningCrimson
 import com.example.ui.theme.WaterColor
 import com.example.utils.AppLanguage
 import com.example.utils.BiweeklyWeighInSchedule
+import com.example.utils.JalaliCalendar
+import com.example.utils.MovementAnalyzer
 import com.example.utils.NutritionCalculator
 import com.example.utils.PersianTextUtils
 import com.example.utils.fmtDec
@@ -98,6 +102,7 @@ fun SettingsScreen(
     uiState: KaloriYarUiState,
     currentLanguage: AppLanguage = AppLanguage.FA,
     currentThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    lastBackupTimestamp: Long? = null,
     biweeklySchedule: BiweeklyWeighInSchedule = BiweeklyWeighInSchedule(),
     needsNotificationRuntimePermission: Boolean = false,
     onSelectWeighInWeekday: (Int) -> Unit = {},
@@ -110,6 +115,7 @@ fun SettingsScreen(
     onReplayGuidedTour: () -> Unit = {},
     onSaveProfile: (UserProfileEntity) -> Unit,
     onExportJsonClick: () -> Unit,
+    onShareJsonClick: () -> Unit = {},
     onImportJsonClick: () -> Unit,
     onClearAllData: () -> Unit
 ) {
@@ -223,8 +229,8 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = tr(
-                                        "مینیمالیسم گرم و ارگانیک با پشتیبانی کامل از حالت روشن و تاریک",
-                                        "Warm Organic Minimalism with full Light & Dark mode support"
+                                        "به‌صورت پیش‌فرض مطابق تنظیمات تاریک/روشن گوشی است (در گوشی‌های بدون حالت تاریک، روشن نمایش داده می‌شود)",
+                                        "Follows your phone's Dark/Light theme by default (falls back to Light if unsupported)"
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = InkMuted
@@ -237,9 +243,9 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             val modes = listOf(
+                                Triple(AppThemeMode.SYSTEM, tr("مطابق گوشی", "System"), Icons.Rounded.BrightnessAuto),
                                 Triple(AppThemeMode.LIGHT, tr("روشن", "Light"), Icons.Rounded.LightMode),
-                                Triple(AppThemeMode.DARK, tr("تاریک", "Dark"), Icons.Rounded.DarkMode),
-                                Triple(AppThemeMode.SYSTEM, tr("سیستم", "System"), Icons.Rounded.BrightnessAuto)
+                                Triple(AppThemeMode.DARK, tr("تاریک", "Dark"), Icons.Rounded.DarkMode)
                             )
                             modes.forEach { (mode, label, icon) ->
                                 val selected = currentThemeMode == mode
@@ -254,7 +260,7 @@ fun SettingsScreen(
                                         .testTag("settings_theme_${mode.key}")
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(vertical = 11.dp, horizontal = 6.dp),
+                                        modifier = Modifier.padding(vertical = 11.dp, horizontal = 4.dp),
                                         horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -264,12 +270,13 @@ fun SettingsScreen(
                                             tint = if (selected) MaterialTheme.colorScheme.onPrimary else EmeraldPrimary,
                                             modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(5.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = label,
-                                            style = MaterialTheme.typography.labelLarge,
+                                            style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1
                                         )
                                     }
                                 }
@@ -566,7 +573,10 @@ fun SettingsScreen(
 
             // 2. Transparent Scientific Formulas Card
             item {
-                SoftCard(containerColor = EmeraldContainer.copy(alpha = 0.35f), borderColor = EmeraldPrimary.copy(alpha = 0.3f)) {
+                SoftCard(
+                    containerColor = EmeraldContainer,
+                    borderColor = EmeraldPrimary.copy(alpha = 0.28f)
+                ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -578,17 +588,19 @@ fun SettingsScreen(
                                 text = tr("فرمول‌های محاسبه شفاف (Mifflin-St Jeor)", "Scientific Formulas (Mifflin-St Jeor)"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = EmeraldPrimary
+                                color = OnEmeraldContainer
                             )
                         }
                         val genderOffset = if (gender == Gender.MALE) "+ ${fmtInt(5)}" else "− ${fmtInt(161)}"
                         Text(
                             text = "BMR = (${fmtInt(10)} × ${fmtDec(parsedWeight, 1)}) + (${fmtDec(6.25, 2)} × ${fmtDec(parsedHeight, 0)}) − (${fmtInt(5)} × ${fmtInt(parsedAge)}) $genderOffset = ${fmtInt(liveTargets.bmr)} ${tr("کالری", "kcal")}",
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OnEmeraldContainer
                         )
                         Text(
                             text = "TDEE = ${fmtInt(liveTargets.bmr)} × ${fmtDec(activityLevel.multiplier, 3)} = ${fmtInt(liveTargets.tdee)} ${tr("کالری", "kcal")}",
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OnEmeraldContainer
                         )
                         Text(
                             text = tr(
@@ -761,48 +773,118 @@ fun SettingsScreen(
                 }
             }
 
-            // 4. Backup & Restore (JSON Export / Import)
+            // 4. Backup & Restore (Version-Safe JSON Export / Share / Import)
             item {
-                SoftCard {
+                SoftCard(borderColor = EmeraldPrimary.copy(alpha = 0.25f)) {
                     Column(
                         modifier = Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         SectionTitle(
-                            title = tr("پشتیبان‌گیری و بازیابی (JSON)", "Backup & Restore (JSON)"),
-                            subtitle = tr("ذخیره کامل داده‌ها روی گوشی یا انتقال به دستگاه دیگر", "Save all your data locally or transfer to another device")
+                            title = tr("پشتیبان‌گیری و انتقال به نسخه جدید", "Backup & Upgrade Transfer"),
+                            subtitle = tr(
+                                "ذخیره کامل پروفایل، وعده‌ها، غذاهای سفارشی، ورزش، آب، وزن‌ها و تنظیمات در یک فایل سازگار با تمام نسخه‌های بعدی",
+                                "Save your full profile, meals, custom foods, workouts, water, weights & preferences for future app updates"
+                            )
                         )
+
+                        // Current Backup Inventory Summary
+                        Surface(
+                            color = SoftCreamVariant,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = tr(
+                                        "اطلاعات آماده پشتیبان‌گیری: ${fmtInt(uiState.allFoodLogs.size)} وعده • ${fmtInt(uiState.customFoods.size)} غذای سفارشی • ${fmtInt(uiState.allActivityLogs.size)} فعالیت • ${fmtInt(uiState.weightEntries.size)} وزن",
+                                        "Ready to back up: ${fmtInt(uiState.allFoodLogs.size)} meals • ${fmtInt(uiState.customFoods.size)} custom foods • ${fmtInt(uiState.allActivityLogs.size)} activities • ${fmtInt(uiState.weightEntries.size)} weights"
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                if (lastBackupTimestamp != null) {
+                                    val backupTimeStr = MovementAnalyzer.formatClockTime(lastBackupTimestamp, currentLanguage)
+                                    val backupDateKey = remember(lastBackupTimestamp) {
+                                        val cal = java.util.Calendar.getInstance().apply { timeInMillis = lastBackupTimestamp }
+                                        String.format(
+                                            java.util.Locale.US,
+                                            "%04d-%02d-%02d",
+                                            cal.get(java.util.Calendar.YEAR),
+                                            cal.get(java.util.Calendar.MONTH) + 1,
+                                            cal.get(java.util.Calendar.DAY_OF_MONTH)
+                                        )
+                                    }
+                                    Text(
+                                        text = tr(
+                                            "آخرین پشتیبان‌گیری: ${JalaliCalendar.formatShortPersianDate(backupDateKey)} ساعت $backupTimeStr",
+                                            "Last backup: $backupDateKey at $backupTimeStr"
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = EmeraldPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Text(
+                                    text = tr(
+                                        "راهنمای نصب نسخه جدید: قبل از نصب نسخه جدید «ذخیره فایل پشتیبان» یا «ارسال فایل» را بزنید. در نسخه جدید می‌توانید از همان صفحه اول یا همین بخش با «بازیابی فایل» تمام اطلاعاتتان را برگردانید.",
+                                        "Upgrading to a new version: export or share your backup file first, then restore it right from the welcome screen or here."
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkMuted
+                                )
+                            }
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            OutlinedButton(
+                            Button(
                                 onClick = onExportJsonClick,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                                modifier = Modifier
+                                    .weight(1.1f)
+                                    .height(48.dp)
+                                    .testTag("settings_export_button")
+                            ) {
+                                Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(tr("ذخیره فایل", "Save Backup"), fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+
+                            OutlinedButton(
+                                onClick = onShareJsonClick,
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.2.dp, EmeraldPrimary),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
-                                    .testTag("settings_export_button")
+                                    .testTag("settings_share_backup_button")
                             ) {
-                                Icon(Icons.Rounded.Upload, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(tr("خروجی JSON", "Export JSON"), color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Rounded.Share, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(17.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(tr("ارسال فایل", "Share File"), color = EmeraldPrimary, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
+                        }
 
-                            OutlinedButton(
-                                onClick = onImportJsonClick,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.2.dp, SaffronAccent),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("settings_import_button")
-                            ) {
-                                Icon(Icons.Rounded.Download, contentDescription = null, tint = SaffronAccent, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(tr("بازیابی JSON", "Import JSON"), color = SaffronAccent, fontWeight = FontWeight.Bold)
-                            }
+                        OutlinedButton(
+                            onClick = onImportJsonClick,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.2.dp, SaffronAccent),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("settings_import_button")
+                        ) {
+                            Icon(Icons.Rounded.Download, contentDescription = null, tint = SaffronAccent, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(tr("بازیابی اطلاعات از فایل پشتیبان (JSON)", "Restore from Backup File (JSON)"), color = SaffronAccent, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

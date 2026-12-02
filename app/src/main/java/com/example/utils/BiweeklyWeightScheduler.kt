@@ -289,6 +289,31 @@ class BiweeklyWeightReminderManager(private val context: Context) {
         _schedule.value = readSchedule(emptyList())
     }
 
+    fun restoreFromBackup(
+        enabled: Boolean,
+        weekdayIndex: Int,
+        nextDueDateKey: String,
+        weightEntries: List<WeightEntryEntity>
+    ) {
+        val safeWeekday = weekdayIndex.coerceIn(0, 6)
+        val resolvedDue = nextDueDateKey.ifBlank {
+            val todayKey = JalaliCalendar.getTodayDateKey()
+            val ref = weightEntries.maxByOrNull { it.dateKey }?.dateKey ?: todayKey
+            BiweeklyWeightScheduler.computeNextBiweeklyDueDate(safeWeekday, ref)
+        }
+        prefs.edit()
+            .putBoolean(KEY_ENABLED, enabled)
+            .putInt(KEY_WEEKDAY, safeWeekday)
+            .putString(KEY_NEXT_DUE_DATE, resolvedDue)
+            .apply()
+        if (enabled && resolvedDue.isNotBlank()) {
+            scheduleAlarmForDate(resolvedDue, getHour(), getMinute())
+        } else {
+            cancelAlarm()
+        }
+        refreshState(weightEntries)
+    }
+
     fun rescheduleFromPrefs() {
         if (!prefs.getBoolean(KEY_ENABLED, true)) return
         val due = prefs.getString(KEY_NEXT_DUE_DATE, "").orEmpty()
