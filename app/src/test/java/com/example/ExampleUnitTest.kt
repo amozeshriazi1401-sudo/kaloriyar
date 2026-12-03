@@ -660,4 +660,86 @@ class ExampleUnitTest {
         }
         assertTrue(foods.size >= 220)
     }
+
+    @Test
+    fun foodsDatabaseIncludes500MergedIranianFoodsAndBatchJsonParsingWorks() {
+        val moshi = com.squareup.moshi.Moshi.Builder()
+            .addLast(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
+            .build()
+        val foodsFile = java.io.File("src/main/assets/foods.json")
+        val foodsType = com.squareup.moshi.Types.newParameterizedType(List::class.java, com.example.data.FoodItem::class.java)
+        val foods = moshi.adapter<List<com.example.data.FoodItem>>(foodsType).fromJson(foodsFile.readText())!!
+
+        // Verify all 728 foods exist with strictly unique IDs and valid categories
+        assertTrue("Expected at least 728 foods, got ${foods.size}", foods.size >= 728)
+        assertEquals(foods.size, foods.map { it.id }.toSet().size)
+        val validCategories = com.example.data.FOOD_CATEGORIES.drop(1).toSet()
+        assertTrue(foods.all { it.category in validCategories })
+        assertTrue(foods.all { it.units.isNotEmpty() && it.per100g.calories >= 0.0 })
+
+        val normalizedNames = foods.map { PersianTextUtils.normalizePersian(it.name) }.toSet()
+        val sampleNewlyAdded = listOf(
+            "مرصع‌پلو با مرغ",
+            "قیمه‌نثار قزوین",
+            "کباب ترش گیلانی",
+            "کباب دنده کرمانشاهی",
+            "چلو ماهیچه گوسفندی",
+            "اکبرجوجه با رب انار",
+            "کوفته تبریزی",
+            "پیتزا مارگاریتا"
+        )
+        sampleNewlyAdded.forEach { dish ->
+            val needle = PersianTextUtils.normalizePersian(dish)
+            assertTrue("Missing merged food: $dish", needle in normalizedNames)
+        }
+
+        // Verify direct batch JSON file parsing with UTF-8 BOM
+        val batchFileWithBom = "\uFEFF" + """
+            [
+              {
+                "name": "مرصع‌پلو با مرغ",
+                "category": "غذاهای اصلی و پلوها",
+                "caloriesPer100g": 195,
+                "proteinPer100g": 10.5,
+                "carbsPer100g": 25.0,
+                "fatPer100g": 6.0,
+                "sugarPer100g": 6.5,
+                "saltPer100g": 0.9,
+                "transFatPer100g": 0.0,
+                "unitLabel": "قاشق غذاخوری",
+                "unitGrams": 25
+              },
+              {
+                "name": "کباب ترش گیلانی",
+                "category": "غذاهای اصلی و پلوها",
+                "caloriesPer100g": 268,
+                "proteinPer100g": 22.0,
+                "carbsPer100g": 5.5,
+                "fatPer100g": 17.5,
+                "sugarPer100g": 2.2,
+                "saltPer100g": 1.1,
+                "transFatPer100g": 0.2,
+                "unitLabel": "سیخ",
+                "unitGrams": 180
+              }
+            ]
+        """.trimIndent()
+        val parsed = com.example.utils.SmartFoodAiHelper.parseAiFoodOutput(batchFileWithBom)
+        assertTrue(parsed is com.example.utils.SmartFoodParseResult.Success)
+        val items = (parsed as com.example.utils.SmartFoodParseResult.Success).foods
+        assertEquals(2, items.size)
+        assertEquals("مرصع‌پلو با مرغ", items[0].name)
+        assertEquals("قاشق غذاخوری", items[0].customUnitLabel)
+        assertEquals(25.0, items[0].customUnitGrams, 0.01)
+        assertEquals("کباب ترش گیلانی", items[1].name)
+        assertEquals(180.0, items[1].customUnitGrams, 0.01)
+
+        // Also test parsing the full 500-item uploaded JSON file directly if present in workspace
+        val uploaded500 = java.io.File("../public/assets/aistudio/iranian_foods_500_fd1ab572.json")
+        if (uploaded500.exists()) {
+            val parsed500 = com.example.utils.SmartFoodAiHelper.parseAiFoodOutput(uploaded500.readText())
+            assertTrue(parsed500 is com.example.utils.SmartFoodParseResult.Success)
+            assertEquals(500, (parsed500 as com.example.utils.SmartFoodParseResult.Success).foods.size)
+        }
+    }
 }

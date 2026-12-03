@@ -98,6 +98,12 @@ class KaloriYarRepository(
 
     suspend fun saveCustomFood(food: CustomFoodEntity) = dao.upsertCustomFood(food)
 
+    suspend fun saveCustomFoods(foods: List<CustomFoodEntity>) {
+        if (foods.isNotEmpty()) {
+            dao.insertCustomFoods(foods)
+        }
+    }
+
     suspend fun deleteCustomFood(id: String) = dao.deleteCustomFoodById(id)
 
     suspend fun toggleFavorite(foodId: String, currentlyFavorite: Boolean) {

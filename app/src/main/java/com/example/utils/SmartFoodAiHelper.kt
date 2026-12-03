@@ -126,11 +126,11 @@ object SmartFoodAiHelper {
      * - Fallback plain-text key-value lines (`نام: ...`, `کالری: ...`, `پروتئین: ...`)
      */
     fun parseAiFoodOutput(rawText: String): SmartFoodParseResult {
-        val trimmed = rawText.trim()
+        val trimmed = rawText.removePrefix("\uFEFF").trim()
         if (trimmed.isEmpty()) {
             return SmartFoodParseResult.Error(
-                messageFa = "لطفاً ابتدا خروجی هوش مصنوعی را در کادر بالا جای‌گذاری کنید.",
-                messageEn = "Please paste the AI response into the box above first."
+                messageFa = "لطفاً ابتدا فایل JSON را انتخاب کنید یا خروجی هوش مصنوعی را در کادر بالا جای‌گذاری نمایید.",
+                messageEn = "Please pick a JSON file or paste the AI response into the box above first."
             )
         }
 

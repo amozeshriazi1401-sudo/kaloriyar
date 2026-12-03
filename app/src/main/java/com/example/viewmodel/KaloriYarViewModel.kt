@@ -648,10 +648,25 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
     fun saveSmartCustomFoods(inputs: List<CustomFoodInput>, alsoLogMeal: MealType? = null) {
         if (inputs.isEmpty()) return
         viewModelScope.launch {
-            val savedEntities = mutableListOf<CustomFoodEntity>()
+            val existingNormalized = uiState.value.allFoods
+                .map { PersianTextUtils.normalizePersian(it.name) }
+                .filter { it.isNotEmpty() }
+                .toMutableSet()
+
+            val entitiesToSave = mutableListOf<CustomFoodEntity>()
+            var skippedDuplicates = 0
+
             inputs.forEach { input ->
                 val cleanName = input.name.trim()
                 if (cleanName.isBlank()) return@forEach
+                val normName = PersianTextUtils.normalizePersian(cleanName)
+                if (inputs.size > 1 && normName.isNotEmpty() && normName in existingNormalized) {
+                    skippedDuplicates++
+                    return@forEach
+                }
+                if (normName.isNotEmpty()) {
+                    existingNormalized.add(normName)
+                }
                 val cleanUnit = input.customUnitLabel.trim()
                 val hasCustomServing = cleanUnit.isNotEmpty() && cleanUnit != "گرم" && input.customUnitGrams > 0.0
                 val custom = CustomFoodEntity(
@@ -668,14 +683,30 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                     defaultUnit = if (hasCustomServing) cleanUnit else "گرم",
                     defaultUnitGrams = if (hasCustomServing) input.customUnitGrams else 1.0
                 )
-                repository.saveCustomFood(custom)
-                savedEntities.add(custom)
+                entitiesToSave.add(custom)
             }
 
-            if (savedEntities.isEmpty()) return@launch
+            if (entitiesToSave.isEmpty()) {
+                if (skippedDuplicates > 0) {
+                    emitToast(
+                        trLang(
+                            _language.value,
+                            "همه ${PersianTextUtils.formatInt(skippedDuplicates)} غذای فایل قبلاً در برنامه موجود بودند",
+                            "All $skippedDuplicates foods in this file already exist in the app"
+                        )
+                    )
+                }
+                return@launch
+            }
 
-            if (alsoLogMeal != null && savedEntities.size == 1) {
-                val foodItem = repository.customFoodEntityToFoodItem(savedEntities.first())
+            if (entitiesToSave.size == 1) {
+                repository.saveCustomFood(entitiesToSave.first())
+            } else {
+                repository.saveCustomFoods(entitiesToSave)
+            }
+
+            if (alsoLogMeal != null && entitiesToSave.size == 1) {
+                val foodItem = repository.customFoodEntityToFoodItem(entitiesToSave.first())
                 val defaultUnit = foodItem.units.firstOrNull { it.label == foodItem.defaultUnit } ?: foodItem.units.first()
                 val defaultQty = if (defaultUnit.label == "گرم") 100.0 else 1.0
                 val totalGrams = defaultUnit.grams * defaultQty
@@ -705,20 +736,28 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                         "Saved '${foodItem.name}' and logged to ${alsoLogMeal.localizedLabel(_language.value)}"
                     )
                 )
-            } else if (savedEntities.size == 1) {
+            } else if (entitiesToSave.size == 1 && skippedDuplicates == 0) {
                 emitToast(
                     trLang(
                         _language.value,
-                        "ماده غذایی «${savedEntities.first().name}» ذخیره شد و از این پس قابل ثبت است",
-                        "Saved '${savedEntities.first().name}' to My Foods"
+                        "ماده غذایی «${entitiesToSave.first().name}» ذخیره شد و از این پس قابل ثبت است",
+                        "Saved '${entitiesToSave.first().name}' to My Foods"
+                    )
+                )
+            } else if (skippedDuplicates > 0) {
+                emitToast(
+                    trLang(
+                        _language.value,
+                        "${PersianTextUtils.formatInt(entitiesToSave.size)} غذای جدید اضافه شد (${PersianTextUtils.formatInt(skippedDuplicates)} مورد تکراری نادیده گرفته شد)",
+                        "Added ${entitiesToSave.size} new foods ($skippedDuplicates duplicates skipped)"
                     )
                 )
             } else {
                 emitToast(
                     trLang(
                         _language.value,
-                        "${PersianTextUtils.formatInt(savedEntities.size)} ماده غذایی با موفقیت به لیست غذاهای من اضافه شد!",
-                        "${savedEntities.size} foods saved to My Foods!"
+                        "${PersianTextUtils.formatInt(entitiesToSave.size)} ماده غذایی با موفقیت به لیست غذاهای من اضافه شد!",
+                        "${entitiesToSave.size} foods saved to My Foods!"
                     )
                 )
             }

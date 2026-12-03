@@ -97,10 +97,10 @@ private val TOUR_STEPS = listOf(
         badgeEn = "Food Logger",
         titleFa = "ثبت آسان غذاهای ایرانی و پیشنهاد هوشمند",
         titleEn = "Log Iranian Foods & Smart Picks",
-        bodyFa = "بیش از ۲۳۰ غذا و میوه ایرانی با واحدهای آشنا (قاشق، کفگیر، کف دست، عدد، گرم) همراه با تب «پیشنهاد هوشمند» متناسب با کالری باقیمانده هر وعده آماده است.",
-        bodyEn = "Search 230+ foods and fruits with familiar units, plus Smart Meal Suggestions tailored to your selected meal and remaining calories.",
-        tipFa = "نکته: اگر غذای دلخواه‌تان در لیست نبود، از «ثبت هوشمند از لینک سایت» یا «غذای سفارشی» استفاده کنید.",
-        tipEn = "Tip: Use Smart Link Import, Custom Food, or Quick Add anytime to add new items."
+        bodyFa = "بیش از ۷۰۰ غذا، خورشت، میوه و نوشیدنی ایرانی با واحدهای آشنا (قاشق، کفگیر، کف دست، عدد، گرم) همراه با تب «پیشنهاد هوشمند» متناسب با کالری باقیمانده هر وعده آماده است.",
+        bodyEn = "Search 700+ foods, stews, fruits & drinks with familiar units, plus Smart Meal Suggestions tailored to your selected meal and remaining calories.",
+        tipFa = "نکته: می‌توانید فایل‌های JSON غذا را مستقیم وارد برنامه کنید تا گروهی اضافه شوند، یا از «ثبت هوشمند با AI» استفاده کنید.",
+        tipEn = "Tip: Import JSON food files directly in bulk, or use Smart Link Import & Custom Food anytime."
     ),
     TourStep(
         tab = AppTab.ACTIVITY,

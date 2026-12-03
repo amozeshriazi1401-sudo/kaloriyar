@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -132,6 +133,8 @@ fun FoodLoggerScreen(
     var showQuickAddDialog by remember { mutableStateOf(false) }
     var showCustomFoodDialog by remember { mutableStateOf(false) }
     var showSmartAiImportDialog by remember { mutableStateOf(false) }
+    var smartDialogInitialTab by remember { mutableStateOf(0) }
+    var smartDialogAutoPickFile by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
 
     val summary = uiState.selectedDaySummary
@@ -267,63 +270,102 @@ fun FoodLoggerScreen(
                 }
             }
 
-            // Prominent Smart AI Food Import Strip (Link -> Prompt -> Paste AI Output)
-            Surface(
-                color = SaffronContainer,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, SaffronAccent.copy(alpha = 0.45f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { showSmartAiImportDialog = true }
-                    .testTag("food_smart_ai_import_button")
+            // Smart AI Link Import & Direct Batch JSON File Import Strip
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
+                Surface(
+                    color = SaffronContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, SaffronAccent.copy(alpha = 0.45f)),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            smartDialogInitialTab = 0
+                            smartDialogAutoPickFile = false
+                            showSmartAiImportDialog = true
+                        }
+                        .testTag("food_smart_ai_import_button")
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
                             tint = SaffronAccent,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
+                        Spacer(modifier = Modifier.width(7.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = tr("ثبت هوشمند غذا از لینک سایت (هوش مصنوعی)", "Smart Food Import from Link (AI)"),
+                                text = tr("ثبت هوشمند (AI)", "Smart AI Link"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = tr(
-                                    "لینک سایت (مثل فیتامین) را بدهید ← پرامپت بگیرید ← خروجی AI را ثبت کنید",
-                                    "Paste nutrition link → copy prompt → import AI output"
-                                ),
+                                text = tr("از لینک سایت و پرامپت", "URL link → prompt"),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = InkMuted
+                                color = InkMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
-                    Surface(
-                        color = SaffronAccent,
-                        shape = RoundedCornerShape(9.dp)
+                }
+
+                Surface(
+                    color = EmeraldContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            smartDialogInitialTab = 1
+                            smartDialogAutoPickFile = true
+                            showSmartAiImportDialog = true
+                        }
+                        .testTag("food_batch_json_file_import_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = tr("شروع", "Open"),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        Icon(
+                            imageVector = Icons.Rounded.UploadFile,
+                            contentDescription = null,
+                            tint = EmeraldPrimary,
+                            modifier = Modifier.size(19.dp)
                         )
+                        Spacer(modifier = Modifier.width(7.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tr("ورود فایل JSON", "Import JSON File"),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = OnEmeraldContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = tr("افزودن گروهی از فایل", "Bulk add from file"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = OnEmeraldContainer.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -766,13 +808,22 @@ fun FoodLoggerScreen(
     }
 
     if (showSmartAiImportDialog) {
+        val existingNormalizedNames = remember(uiState.allFoods) {
+            uiState.allFoods.map { PersianTextUtils.normalizePersian(it.name) }.toSet()
+        }
         SmartFoodImportDialog(
             selectedMeal = selectedMeal,
-            onDismiss = { showSmartAiImportDialog = false },
+            onDismiss = {
+                showSmartAiImportDialog = false
+                smartDialogAutoPickFile = false
+            },
             onSaveFoods = { inputs, alsoLogMeal ->
                 onSaveSmartFoods(inputs, alsoLogMeal)
             },
-            onShowMessage = onShowMessage
+            onShowMessage = onShowMessage,
+            initialTab = smartDialogInitialTab,
+            autoLaunchFilePicker = smartDialogAutoPickFile,
+            existingNormalizedFoodNames = existingNormalizedNames
         )
     }
 

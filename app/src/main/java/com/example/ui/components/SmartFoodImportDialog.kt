@@ -4,6 +4,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,12 +35,15 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -49,16 +56,21 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,12 +117,16 @@ fun SmartFoodImportDialog(
     selectedMeal: MealType,
     onDismiss: () -> Unit,
     onSaveFoods: (foods: List<CustomFoodInput>, alsoLogToMeal: MealType?) -> Unit,
-    onShowMessage: (String) -> Unit
+    onShowMessage: (String) -> Unit,
+    initialTab: Int = 0,
+    autoLaunchFilePicker: Boolean = false,
+    existingNormalizedFoodNames: Set<String> = emptySet()
 ) {
     val context = LocalContext.current
     val lang = LocalAppLanguage.current
+    val coroutineScope = rememberCoroutineScope()
 
-    var activeTab by remember { mutableIntStateOf(0) } // 0 = Prompt Builder, 1 = AI Output Importer
+    var activeTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 1)) } // 0 = Prompt Builder, 1 = File / AI Output Importer
 
     // Tab 0 state
     var urlInput by remember { mutableStateOf("") }
@@ -127,6 +143,8 @@ fun SmartFoodImportDialog(
 
     // Tab 1 state
     var aiOutputText by remember { mutableStateOf("") }
+    var loadedFileName by remember { mutableStateOf<String?>(null) }
+    var isParsingFile by remember { mutableStateOf(false) }
     var parseError by remember { mutableStateOf<String?>(null) }
     var parsedFoods by remember { mutableStateOf<List<CustomFoodInput>>(emptyList()) }
 
@@ -157,19 +175,80 @@ fun SmartFoodImportDialog(
         editUnitGrams = if (item.customUnitGrams > 0.0) item.customUnitGrams.toString().removeSuffix(".0") else ""
     }
 
-    fun runParse(raw: String) {
-        when (val result = SmartFoodAiHelper.parseAiFoodOutput(raw)) {
-            is SmartFoodParseResult.Success -> {
-                parseError = null
-                parsedFoods = result.foods
-                if (result.foods.size == 1) {
-                    populateEditorFromSingle(result.foods.first())
+    fun runParseAsync(raw: String, fromFileName: String? = null) {
+        isParsingFile = true
+        parseError = null
+        coroutineScope.launch {
+            val result = withContext(Dispatchers.Default) {
+                SmartFoodAiHelper.parseAiFoodOutput(raw)
+            }
+            isParsingFile = false
+            loadedFileName = fromFileName
+            when (result) {
+                is SmartFoodParseResult.Success -> {
+                    parseError = null
+                    parsedFoods = result.foods
+                    if (result.foods.size == 1) {
+                        populateEditorFromSingle(result.foods.first())
+                    }
+                }
+                is SmartFoodParseResult.Error -> {
+                    parsedFoods = emptyList()
+                    parseError = if (lang.isEnglish) result.messageEn else result.messageFa
                 }
             }
-            is SmartFoodParseResult.Error -> {
-                parsedFoods = emptyList()
-                parseError = if (lang.isEnglish) result.messageEn else result.messageFa
+        }
+    }
+
+    fun resolveDisplayName(uri: Uri): String {
+        return try {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                val colIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (colIndex >= 0 && cursor.moveToFirst()) {
+                    cursor.getString(colIndex)
+                } else null
+            } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "foods.json"
+        } catch (_: Exception) {
+            "foods.json"
+        }
+    }
+
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        activeTab = 1
+        isParsingFile = true
+        parseError = null
+        coroutineScope.launch {
+            val displayName = withContext(Dispatchers.IO) { resolveDisplayName(uri) }
+            val rawText = withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                } catch (_: Exception) {
+                    null
+                }
             }
+            if (rawText == null) {
+                isParsingFile = false
+                loadedFileName = null
+                parsedFoods = emptyList()
+                parseError = if (lang.isEnglish) {
+                    "Could not read the selected file. Please choose a valid JSON or text file."
+                } else {
+                    "خواندن فایل انتخاب‌شده ممکن نشد. لطفاً یک فایل JSON یا متنی معتبر انتخاب کنید."
+                }
+            } else {
+                // Keep raw text box light when importing large files to avoid UI lag
+                aiOutputText = if (rawText.length <= 12_000) rawText else ""
+                runParseAsync(rawText, fromFileName = displayName)
+            }
+        }
+    }
+
+    LaunchedEffect(autoLaunchFilePicker) {
+        if (autoLaunchFilePicker) {
+            filePickerLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
         }
     }
 
@@ -235,14 +314,14 @@ fun SmartFoodImportDialog(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = tr("ثبت هوشمند ماده غذایی (AI)", "Smart Food Import (AI)"),
+                                text = tr("ثبت هوشمند و ورود گروهی غذا", "Smart & Batch Food Import"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold
                             )
                             Text(
                                 text = tr(
-                                    "استخراج کالری و ماکروها از لینک سایت (مثل فیتامین) با هوش مصنوعی",
-                                    "Extract calories & macros from any nutrition link using your AI"
+                                    "ورود مستقیم فایل JSON (گروهی) یا استخراج از لینک سایت با هوش مصنوعی",
+                                    "Import JSON food files in bulk or extract from nutrition links"
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = InkMuted
@@ -261,7 +340,7 @@ fun SmartFoodImportDialog(
                     }
                 }
 
-                // Separate Two-Tab Switcher: 1. Prompt from Link | 2. Import AI Output
+                // Separate Two-Tab Switcher: 1. Prompt from Link | 2. File / AI Output Import
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -275,7 +354,7 @@ fun SmartFoodImportDialog(
                             .testTag("smart_food_tab_prompt")
                     )
                     SmartTabPill(
-                        label = tr("۲. ثبت خروجی AI", "2. Paste AI Output"),
+                        label = tr("۲. فایل JSON / خروجی AI", "2. JSON File / AI"),
                         selected = activeTab == 1,
                         onClick = { activeTab = 1 },
                         modifier = Modifier
@@ -531,72 +610,221 @@ fun SmartFoodImportDialog(
                             )
                         }
                     } else {
-                        // TAB 1: PASTE AI OUTPUT & SAVE
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        // TAB 1: DIRECT JSON FILE BATCH IMPORT OR PASTE AI OUTPUT
+                        Surface(
+                            color = EmeraldContainer,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.4f)),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            OutlinedButton(
-                                onClick = {
-                                    val clip = readClipboardText()
-                                    if (clip.isNotBlank()) {
-                                        aiOutputText = clip
-                                        runParse(clip)
-                                    } else {
-                                        onShowMessage(if (lang.isEnglish) "Clipboard is empty" else "کلیپ‌بورد خالی است")
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.UploadFile,
+                                        contentDescription = null,
+                                        tint = EmeraldPrimary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = tr("ورود گروهی مستقیم از فایل JSON", "Direct Batch JSON File Import"),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = OnEmeraldContainer
+                                        )
+                                        Text(
+                                            text = tr(
+                                                "فایل JSON لیست غذاها را از گوشی انتخاب کنید تا همه غذاهای جدید یکجا اضافه شوند (تکراری‌ها خودکار حذف می‌شوند).",
+                                                "Pick a JSON food list file from your phone to bulk-add all new items (duplicates skipped automatically)."
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = OnEmeraldContainer.copy(alpha = 0.85f)
+                                        )
                                     }
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.2.dp, EmeraldPrimary),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                                    .testTag("smart_food_paste_output_button")
-                            ) {
-                                Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(17.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(tr("چسباندن از کلیپ‌بورد", "Paste Clipboard"), color = EmeraldPrimary, fontWeight = FontWeight.Bold)
-                            }
+                                }
 
-                            Button(
-                                onClick = { runParse(aiOutputText) },
-                                enabled = aiOutputText.isNotBlank(),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = SaffronAccent),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                                    .testTag("smart_food_parse_button")
-                            ) {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(17.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(tr("استخراج مشخصات", "Extract Data"), fontWeight = FontWeight.Bold)
+                                Button(
+                                    onClick = {
+                                        filePickerLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                                    },
+                                    enabled = !isParsingFile,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(46.dp)
+                                        .testTag("smart_food_pick_json_file_button")
+                                ) {
+                                    Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (loadedFileName != null) {
+                                            tr("انتخاب فایل JSON دیگر", "Choose Another JSON File")
+                                        } else {
+                                            tr("انتخاب فایل JSON از گوشی", "Pick JSON File from Phone")
+                                        },
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
 
-                        OutlinedTextField(
-                            value = aiOutputText,
-                            onValueChange = {
-                                aiOutputText = it
-                                if (parseError != null) parseError = null
-                            },
-                            label = { Text(tr("متن خروجی هوش مصنوعی (JSON یا لیست مقادیر)", "AI Response (JSON or values)")) },
-                            placeholder = {
-                                Text(tr("پاسخ هوش مصنوعی را اینجا جای‌گذاری کنید...", "Paste the AI response here..."))
-                            },
-                            minLines = 4,
-                            maxLines = 7,
-                            shape = RoundedCornerShape(14.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = EmeraldPrimary,
-                                unfocusedBorderColor = WarmBorder,
-                                focusedContainerColor = PureWhiteSurface,
-                                unfocusedContainerColor = PureWhiteSurface
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("smart_food_output_input")
-                        )
+                        if (isParsingFile) {
+                            Surface(
+                                color = SoftCreamVariant,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.4.dp,
+                                        color = EmeraldPrimary
+                                    )
+                                    Text(
+                                        text = tr("در حال خواندن و بررسی غذاهای فایل...", "Reading and validating foods in file..."),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+
+                        loadedFileName?.let { fName ->
+                            Surface(
+                                color = SoftCreamVariant,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, WarmBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Description,
+                                            contentDescription = null,
+                                            tint = EmeraldPrimary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = fName,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            loadedFileName = null
+                                            parsedFoods = emptyList()
+                                            aiOutputText = ""
+                                            parseError = null
+                                        },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = tr("حذف فایل", "Clear file"),
+                                            tint = InkMuted,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Manual Paste Section (hidden while a large file is loaded to keep UI clean & fast)
+                        if (loadedFileName == null || aiOutputText.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val clip = readClipboardText()
+                                        if (clip.isNotBlank()) {
+                                            aiOutputText = if (clip.length <= 12_000) clip else ""
+                                            val clipLabel = if (lang.isEnglish) "Clipboard" else "کلیپ‌بورد"
+                                            runParseAsync(clip, fromFileName = if (clip.length > 12_000) clipLabel else null)
+                                        } else {
+                                            onShowMessage(if (lang.isEnglish) "Clipboard is empty" else "کلیپ‌بورد خالی است")
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.2.dp, EmeraldPrimary),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                        .testTag("smart_food_paste_output_button")
+                                ) {
+                                    Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(17.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(tr("چسباندن متن", "Paste Text"), color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                                }
+
+                                Button(
+                                    onClick = { runParseAsync(aiOutputText, fromFileName = null) },
+                                    enabled = aiOutputText.isNotBlank() && !isParsingFile,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = SaffronAccent),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                        .testTag("smart_food_parse_button")
+                                ) {
+                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(17.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(tr("استخراج مشخصات", "Extract Data"), fontWeight = FontWeight.Bold)
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = aiOutputText,
+                                onValueChange = {
+                                    aiOutputText = it
+                                    loadedFileName = null
+                                    if (parseError != null) parseError = null
+                                },
+                                label = { Text(tr("یا متن خروجی هوش مصنوعی (JSON) را اینجا بچسبانید", "Or paste AI response (JSON) here")) },
+                                placeholder = {
+                                    Text(tr("پاسخ هوش مصنوعی را اینجا جای‌گذاری کنید...", "Paste the AI response here..."))
+                                },
+                                minLines = 3,
+                                maxLines = 6,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = EmeraldPrimary,
+                                    unfocusedBorderColor = WarmBorder,
+                                    focusedContainerColor = PureWhiteSurface,
+                                    unfocusedContainerColor = PureWhiteSurface
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("smart_food_output_input")
+                            )
+                        }
 
                         // Parse Error Banner
                         parseError?.let { errMsg ->
@@ -820,25 +1048,110 @@ fun SmartFoodImportDialog(
                                 )
                             }
                         } else if (parsedFoods.size > 1) {
-                            // Multiple Foods Extracted (JSON Array)
+                            // Multiple Foods Extracted (JSON Array / Batch File)
+                            val batchAnalysis = remember(parsedFoods, existingNormalizedFoodNames) {
+                                val seen = existingNormalizedFoodNames.toMutableSet()
+                                val fresh = mutableListOf<CustomFoodInput>()
+                                var dupCount = 0
+                                parsedFoods.forEach { item ->
+                                    val norm = PersianTextUtils.normalizePersian(item.name)
+                                    if (norm.isNotEmpty() && norm in seen) {
+                                        dupCount++
+                                    } else {
+                                        if (norm.isNotEmpty()) seen.add(norm)
+                                        fresh.add(item)
+                                    }
+                                }
+                                val catCounts = fresh.groupingBy { it.category }.eachCount()
+                                    .entries.sortedByDescending { it.value }
+                                Triple(fresh, dupCount, catCounts)
+                            }
+                            val newFoods = batchAnalysis.first
+                            val duplicateCount = batchAnalysis.second
+                            val categoryCounts = batchAnalysis.third
+
                             Surface(
-                                color = EmeraldContainer,
+                                color = if (newFoods.isNotEmpty()) EmeraldContainer else SaffronContainer,
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = tr(
-                                        "${fmtInt(parsedFoods.size)} ماده غذایی از خروجی هوش مصنوعی شناسایی شد:",
-                                        "${fmtInt(parsedFoods.size)} foods extracted from AI output:"
-                                    ),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = OnEmeraldContainer,
-                                    modifier = Modifier.padding(12.dp)
-                                )
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = tr(
+                                            "${fmtInt(parsedFoods.size)} ماده غذایی شناسایی شد",
+                                            "${fmtInt(parsedFoods.size)} foods detected"
+                                        ),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (newFoods.isNotEmpty()) OnEmeraldContainer else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Surface(
+                                            color = PureWhiteSurface,
+                                            shape = RoundedCornerShape(8.dp),
+                                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.4f))
+                                        ) {
+                                            Text(
+                                                text = tr(
+                                                    "${fmtInt(newFoods.size)} غذای جدید",
+                                                    "${fmtInt(newFoods.size)} new"
+                                                ),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = EmeraldPrimary,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                        if (duplicateCount > 0) {
+                                            Surface(
+                                                color = PureWhiteSurface,
+                                                shape = RoundedCornerShape(8.dp),
+                                                border = BorderStroke(1.dp, SaffronAccent.copy(alpha = 0.5f))
+                                            ) {
+                                                Text(
+                                                    text = tr(
+                                                        "${fmtInt(duplicateCount)} تکراری (نادیده گرفته می‌شود)",
+                                                        "${fmtInt(duplicateCount)} duplicates skipped"
+                                                    ),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = SaffronAccent,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
 
-                            parsedFoods.forEach { item ->
+                            if (categoryCounts.isNotEmpty()) {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    items(categoryCounts) { (cat, count) ->
+                                        Surface(
+                                            color = SoftCreamVariant,
+                                            shape = RoundedCornerShape(10.dp),
+                                            border = BorderStroke(1.dp, WarmBorder)
+                                        ) {
+                                            Text(
+                                                text = "$cat (${fmtInt(count)})",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            val previewList = remember(newFoods, parsedFoods) {
+                                (if (newFoods.isNotEmpty()) newFoods else parsedFoods).take(20)
+                            }
+                            val remainingHidden = ((if (newFoods.isNotEmpty()) newFoods else parsedFoods).size - previewList.size).coerceAtLeast(0)
+
+                            previewList.forEach { item ->
                                 Surface(
                                     color = SoftCreamVariant,
                                     shape = RoundedCornerShape(14.dp),
@@ -883,13 +1196,27 @@ fun SmartFoodImportDialog(
                                 }
                             }
 
+                            if (remainingHidden > 0) {
+                                Text(
+                                    text = tr(
+                                        "و ${fmtInt(remainingHidden)} غذای دیگر آماده افزودن گروهی...",
+                                        "And ${fmtInt(remainingHidden)} more foods ready to import..."
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = InkMuted,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
                             HorizontalDivider(color = WarmBorder.copy(alpha = 0.6f))
 
                             Button(
                                 onClick = {
-                                    onSaveFoods(parsedFoods, null)
+                                    onSaveFoods(newFoods, null)
                                     onDismiss()
                                 },
+                                enabled = newFoods.isNotEmpty(),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
                                 modifier = Modifier
@@ -900,10 +1227,17 @@ fun SmartFoodImportDialog(
                                 Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = tr(
-                                        "ذخیره همه ${fmtInt(parsedFoods.size)} ماده غذایی",
-                                        "Save All ${fmtInt(parsedFoods.size)} Foods"
-                                    ),
+                                    text = if (newFoods.isNotEmpty()) {
+                                        tr(
+                                            "افزودن گروهی ${fmtInt(newFoods.size)} غذای جدید",
+                                            "Bulk Import ${fmtInt(newFoods.size)} New Foods"
+                                        )
+                                    } else {
+                                        tr(
+                                            "همه غذاهای فایل قبلاً در برنامه موجودند",
+                                            "All foods in file already exist"
+                                        )
+                                    },
                                     fontWeight = FontWeight.Bold
                                 )
                             }
