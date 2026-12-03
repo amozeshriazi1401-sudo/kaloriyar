@@ -626,4 +626,38 @@ class ExampleUnitTest {
         assertEquals("2026-12-16", restoredV2.preferences?.biweeklyWeighInNextDueDate)
         assertEquals(true, restoredV2.preferences?.guidedTourCompleted)
     }
+
+    @Test
+    fun foodsDatabaseIncludesAll100RequestedFruits() {
+        val moshi = com.squareup.moshi.Moshi.Builder()
+            .addLast(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
+            .build()
+        val foodsFile = java.io.File("src/main/assets/foods.json")
+        val foodsType = com.squareup.moshi.Types.newParameterizedType(List::class.java, com.example.data.FoodItem::class.java)
+        val foods = moshi.adapter<List<com.example.data.FoodItem>>(foodsType).fromJson(foodsFile.readText())!!
+
+        // Verify all IDs are strictly unique
+        assertEquals(foods.size, foods.map { it.id }.toSet().size)
+
+        val normalizedNames = foods.map { PersianTextUtils.normalizePersian(it.name) }
+        val requested100Fruits = listOf(
+            "سیب", "موز", "پرتقال", "نارنگی", "لیمو شیرین", "لیموترش", "هندوانه", "خربزه", "طالبی", "گرمک",
+            "انگور", "انار", "هلو", "شلیل", "زردآلو", "آلو زرد", "آلو قرمز", "آلو سیاه", "گیلاس", "آلبالو",
+            "گلابی", "به", "کیوی", "توت فرنگی", "تمشک", "شاه‌توت", "توت سفید", "توت سیاه", "انجیر", "خرما",
+            "خرمالو", "نارگیل", "آناناس", "انبه", "پاپایا", "گریپ‌فروت", "نارنج", "بالنگ", "ازگیل", "زالزالک",
+            "سنجد", "عناب", "زغال‌اخته", "فندق", "پسته تازه", "بادام تازه", "گردو تازه", "بادام هندی", "بادام زمینی", "شاه‌بلوط",
+            "گوجه سبز", "چغاله بادام", "خیار", "گوجه فرنگی", "آووکادو", "بلوبری", "کرنبری", "انگور فرنگی", "پشن فروت", "دراگون فروت",
+            "لیچی", "گواوا", "دوریان", "جک فروت", "رامبوتان", "لانگان", "پوملو", "کامکوات", "نارنگی یافا", "پرتقال خونی",
+            "نارنگی کلمانتین", "لیموشیرین فلسطینی", "لیمو عمانی تازه", "انگور یاقوتی", "انگور عسگری", "انگور شانی", "انگور ریش‌بابا",
+            "سیب گلاب", "سیب زرد", "سیب قرمز", "گلابی شاه‌میوه", "گلابی بیروتی", "هلو انجیری", "هلو زعفرانی", "شلیل شبرنگ",
+            "زردآلو شکرپاره", "آلوچه", "آلو بخارا تازه", "انجیر سیاه", "انجیر زرد", "خرمای مضافتی", "خرمای پیارم", "خرمای کبکاب",
+            "خرمای زاهدی", "خرمالو گوجه‌ای", "خرمالو موزی", "طالبی سمسوری", "هندوانه محبوبی", "خربزه مشهدی", "ملون"
+        )
+        assertEquals(100, requested100Fruits.size)
+        requested100Fruits.forEach { fruit ->
+            val needle = PersianTextUtils.normalizePersian(fruit)
+            assertTrue("Missing fruit in foods.json: $fruit", normalizedNames.any { it.contains(needle) })
+        }
+        assertTrue(foods.size >= 220)
+    }
 }

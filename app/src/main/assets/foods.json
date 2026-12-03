@@ -1637,5 +1637,1095 @@
       { "label": "پرس (۶ عدد)", "grams": 210 },
       { "label": "گرم", "grams": 1 }
     ]
+  },
+  {
+    "id": "fruit-narenji",
+    "name": "نارنگی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 53, "protein": 0.8, "carbs": 13.3, "fat": 0.3, "sugar": 10.6 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 90 },
+      { "label": "عدد کوچک", "grams": 65 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-limoo-shirin",
+    "name": "لیمو شیرین",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 43, "protein": 0.8, "carbs": 9.3, "fat": 0.3, "sugar": 1.7 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 120 },
+      { "label": "عدد بزرگ", "grams": 160 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-limoo-torsh",
+    "name": "لیموترش",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 29, "protein": 1.1, "carbs": 9.3, "fat": 0.3, "sugar": 2.5 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 65 },
+      { "label": "قاشق غذاخوری آب‌لیمو", "grams": 15 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-kharbozeh",
+    "name": "خربزه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 34, "protein": 0.8, "carbs": 8.2, "fat": 0.2, "sugar": 7.9 },
+    "defaultUnit": "برش متوسط",
+    "units": [
+      { "label": "برش متوسط", "grams": 180 },
+      { "label": "کاسه خردشده", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-talebi",
+    "name": "طالبی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 34, "protein": 0.8, "carbs": 8.2, "fat": 0.2, "sugar": 7.9 },
+    "defaultUnit": "قاچ متوسط",
+    "units": [
+      { "label": "قاچ متوسط", "grams": 160 },
+      { "label": "کاسه خردشده", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-garmak",
+    "name": "گرمک",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 32, "protein": 0.7, "carbs": 7.8, "fat": 0.2, "sugar": 7.2 },
+    "defaultUnit": "قاچ متوسط",
+    "units": [
+      { "label": "قاچ متوسط", "grams": 160 },
+      { "label": "کاسه خردشده", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-angoor",
+    "name": "انگور",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 69, "protein": 0.7, "carbs": 18.1, "fat": 0.2, "sugar": 15.5 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 150 },
+      { "label": "حبه", "grams": 5 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-holoo",
+    "name": "هلو",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 39, "protein": 0.9, "carbs": 9.5, "fat": 0.3, "sugar": 8.4 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 150 },
+      { "label": "عدد کوچک", "grams": 100 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-shalil",
+    "name": "شلیل",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 44, "protein": 1.1, "carbs": 10.6, "fat": 0.3, "sugar": 7.9 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 140 },
+      { "label": "عدد کوچک", "grams": 95 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-zardaloo",
+    "name": "زردآلو",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 48, "protein": 1.4, "carbs": 11.1, "fat": 0.4, "sugar": 9.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 35 },
+      { "label": "لیوان", "grams": 155 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-aloo-zard",
+    "name": "آلو زرد",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 46, "protein": 0.7, "carbs": 11.4, "fat": 0.3, "sugar": 9.9 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 55 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-aloo-ghermez",
+    "name": "آلو قرمز",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 46, "protein": 0.7, "carbs": 11.4, "fat": 0.3, "sugar": 9.9 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 65 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-aloo-siah",
+    "name": "آلو سیاه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 49, "protein": 0.7, "carbs": 12.1, "fat": 0.3, "sugar": 10.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 60 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-gilas",
+    "name": "گیلاس",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 63, "protein": 1.1, "carbs": 16.0, "fat": 0.2, "sugar": 12.8 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 140 },
+      { "label": "عدد", "grams": 8 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-albaloo",
+    "name": "آلبالو",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 50, "protein": 1.0, "carbs": 12.2, "fat": 0.3, "sugar": 8.5 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 140 },
+      { "label": "عدد", "grams": 6 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-golabi",
+    "name": "گلابی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 57, "protein": 0.4, "carbs": 15.2, "fat": 0.1, "sugar": 9.8 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 170 },
+      { "label": "عدد کوچک", "grams": 120 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-beh",
+    "name": "به",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 57, "protein": 0.4, "carbs": 15.3, "fat": 0.1, "sugar": 10.5 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 150 },
+      { "label": "برش متوسط", "grams": 35 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-kiwi",
+    "name": "کیوی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 61, "protein": 1.1, "carbs": 14.7, "fat": 0.5, "sugar": 9.0 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 75 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-toot-farangi",
+    "name": "توت فرنگی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 32, "protein": 0.7, "carbs": 7.7, "fat": 0.3, "sugar": 4.9 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 150 },
+      { "label": "عدد متوسط", "grams": 15 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-tameshk",
+    "name": "تمشک",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 52, "protein": 1.2, "carbs": 11.9, "fat": 0.7, "sugar": 4.4 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 125 },
+      { "label": "مشت کوچک", "grams": 35 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-shahtoot",
+    "name": "شاه‌توت",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 43, "protein": 1.4, "carbs": 9.8, "fat": 0.4, "sugar": 8.1 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 140 },
+      { "label": "مشت کوچک", "grams": 35 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-toot-sefid",
+    "name": "توت سفید",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 43, "protein": 1.4, "carbs": 9.8, "fat": 0.4, "sugar": 8.1 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 140 },
+      { "label": "مشت کوچک", "grams": 35 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-toot-siah",
+    "name": "توت سیاه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 43, "protein": 1.4, "carbs": 9.6, "fat": 0.5, "sugar": 4.9 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 140 },
+      { "label": "مشت کوچک", "grams": 35 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-anjir",
+    "name": "انجیر",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 74, "protein": 0.8, "carbs": 19.2, "fat": 0.3, "sugar": 16.3 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 50 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-khormaloo",
+    "name": "خرمالو",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 70, "protein": 0.6, "carbs": 18.6, "fat": 0.2, "sugar": 12.5 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 165 },
+      { "label": "عدد کوچک", "grams": 110 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-nargil",
+    "name": "نارگیل",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 354, "protein": 3.3, "carbs": 15.2, "fat": 33.5, "sugar": 6.2 },
+    "defaultUnit": "تکه متوسط",
+    "units": [
+      { "label": "تکه متوسط", "grams": 45 },
+      { "label": "قاشق غذاخوری رنده‌شده", "grams": 10 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-ananas",
+    "name": "آناناس",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 50, "protein": 0.5, "carbs": 13.1, "fat": 0.1, "sugar": 9.9 },
+    "defaultUnit": "حلقه متوسط",
+    "units": [
+      { "label": "حلقه متوسط", "grams": 85 },
+      { "label": "لیوان خردشده", "grams": 165 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-anbeh",
+    "name": "انبه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 60, "protein": 0.8, "carbs": 15.0, "fat": 0.4, "sugar": 13.7 },
+    "defaultUnit": "لیوان خردشده",
+    "units": [
+      { "label": "لیوان خردشده", "grams": 165 },
+      { "label": "عدد متوسط (بدون هسته)", "grams": 200 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-papaya",
+    "name": "پاپایا",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 43, "protein": 0.5, "carbs": 10.8, "fat": 0.3, "sugar": 7.8 },
+    "defaultUnit": "لیوان خردشده",
+    "units": [
+      { "label": "لیوان خردشده", "grams": 145 },
+      { "label": "برش متوسط", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-grapefruit",
+    "name": "گریپ‌فروت",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 42, "protein": 0.8, "carbs": 10.7, "fat": 0.1, "sugar": 6.9 },
+    "defaultUnit": "نصف عدد",
+    "units": [
+      { "label": "نصف عدد", "grams": 125 },
+      { "label": "عدد کامل", "grams": 250 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-narenj",
+    "name": "نارنج",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 37, "protein": 0.8, "carbs": 9.1, "fat": 0.2, "sugar": 4.5 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 100 },
+      { "label": "قاشق غذاخوری آب‌نارنج", "grams": 15 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-balang",
+    "name": "بالنگ",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 35, "protein": 0.7, "carbs": 8.8, "fat": 0.2, "sugar": 4.0 },
+    "defaultUnit": "برش متوسط",
+    "units": [
+      { "label": "برش متوسط", "grams": 80 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-azgil",
+    "name": "ازگیل",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 47, "protein": 0.4, "carbs": 12.1, "fat": 0.2, "sugar": 8.5 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 25 },
+      { "label": "کاسه کوچک", "grams": 100 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-zalzalak",
+    "name": "زالزالک",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 52, "protein": 0.6, "carbs": 13.4, "fat": 0.3, "sugar": 7.8 },
+    "defaultUnit": "مشت کوچک",
+    "units": [
+      { "label": "مشت کوچک", "grams": 50 },
+      { "label": "عدد", "grams": 8 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-senjed",
+    "name": "سنجد",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 132, "protein": 2.5, "carbs": 31.0, "fat": 0.8, "sugar": 18.0 },
+    "defaultUnit": "مشت کوچک (۱۰ عدد)",
+    "units": [
+      { "label": "مشت کوچک (۱۰ عدد)", "grams": 40 },
+      { "label": "عدد", "grams": 4 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-onab",
+    "name": "عناب",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 79, "protein": 1.2, "carbs": 20.2, "fat": 0.2, "sugar": 13.5 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 8 },
+      { "label": "مشت کوچک (۱۰ عدد)", "grams": 80 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-zoghal-akhteh",
+    "name": "زغال‌اخته",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 46, "protein": 0.4, "carbs": 12.2, "fat": 0.1, "sugar": 4.3 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 100 },
+      { "label": "مشت کوچک", "grams": 40 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-fandogh",
+    "name": "فندق",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 628, "protein": 15.0, "carbs": 16.7, "fat": 60.8, "sugar": 4.3 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 1.4 },
+      { "label": "مشت کوچک (۲۵ گرم)", "grams": 25 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-pesteh-tazeh",
+    "name": "پسته تازه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 365, "protein": 13.0, "carbs": 18.5, "fat": 29.0, "sugar": 5.2 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 1.5 },
+      { "label": "مشت کوچک (۳۰ گرم)", "grams": 30 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-badam-tazeh",
+    "name": "بادام تازه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 340, "protein": 12.5, "carbs": 13.5, "fat": 28.5, "sugar": 3.5 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 1.5 },
+      { "label": "مشت کوچک (۳۰ گرم)", "grams": 30 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-gerdoo-tazeh",
+    "name": "گردو تازه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 485, "protein": 11.5, "carbs": 10.5, "fat": 47.0, "sugar": 2.2 },
+    "defaultUnit": "عدد کامل",
+    "units": [
+      { "label": "عدد کامل", "grams": 6 },
+      { "label": "نیمه گردو", "grams": 3 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-badam-hendi",
+    "name": "بادام هندی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 553, "protein": 18.2, "carbs": 30.2, "fat": 43.9, "sugar": 5.9 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 1.6 },
+      { "label": "مشت کوچک (۲۵ گرم)", "grams": 25 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-badam-zamini",
+    "name": "بادام زمینی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 567, "protein": 25.8, "carbs": 16.1, "fat": 49.2, "sugar": 4.7 },
+    "defaultUnit": "مشت کوچک (۲۵ گرم)",
+    "units": [
+      { "label": "مشت کوچک (۲۵ گرم)", "grams": 25 },
+      { "label": "عدد", "grams": 1 },
+      { "label": "قاشق غذاخوری", "grams": 10 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-shah-baloot",
+    "name": "شاه‌بلوط",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 213, "protein": 2.4, "carbs": 45.5, "fat": 2.3, "sugar": 10.6 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 12 },
+      { "label": "۵ عدد", "grams": 60 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-gojeh-sabz",
+    "name": "گوجه سبز",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 41, "protein": 0.7, "carbs": 10.1, "fat": 0.2, "sugar": 6.5 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 140 },
+      { "label": "عدد", "grams": 12 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-chaghaleh-badam",
+    "name": "چغاله بادام",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 48, "protein": 2.8, "carbs": 7.5, "fat": 1.2, "sugar": 2.0 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 120 },
+      { "label": "عدد", "grams": 8 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-gojeh-farangi",
+    "name": "گوجه فرنگی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 18, "protein": 0.9, "carbs": 3.9, "fat": 0.2, "sugar": 2.6 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 120 },
+      { "label": "عدد گیلاسی", "grams": 17 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-avocado",
+    "name": "آووکادو",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 160, "protein": 2.0, "carbs": 8.5, "fat": 14.7, "sugar": 0.7 },
+    "defaultUnit": "نصف عدد",
+    "units": [
+      { "label": "نصف عدد", "grams": 75 },
+      { "label": "عدد متوسط", "grams": 150 },
+      { "label": "قاشق غذاخوری", "grams": 15 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-blueberry",
+    "name": "بلوبری",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 57, "protein": 0.7, "carbs": 14.5, "fat": 0.3, "sugar": 10.0 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 148 },
+      { "label": "مشت کوچک", "grams": 40 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-cranberry",
+    "name": "کرنبری",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 46, "protein": 0.5, "carbs": 12.0, "fat": 0.1, "sugar": 4.3 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 100 },
+      { "label": "مشت کوچک", "grams": 35 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-angoor-farangi",
+    "name": "انگور فرنگی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 44, "protein": 0.9, "carbs": 10.2, "fat": 0.6, "sugar": 7.4 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 150 },
+      { "label": "مشت کوچک", "grams": 40 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-passion-fruit",
+    "name": "پشن فروت",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 97, "protein": 2.2, "carbs": 23.4, "fat": 0.7, "sugar": 11.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 20 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-dragon-fruit",
+    "name": "دراگون فروت",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 60, "protein": 1.2, "carbs": 13.0, "fat": 0.4, "sugar": 8.0 },
+    "defaultUnit": "نصف عدد",
+    "units": [
+      { "label": "نصف عدد", "grams": 150 },
+      { "label": "لیوان خردشده", "grams": 180 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-lychee",
+    "name": "لیچی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 66, "protein": 0.8, "carbs": 16.5, "fat": 0.4, "sugar": 15.2 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 10 },
+      { "label": "لیوان", "grams": 190 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-guava",
+    "name": "گواوا",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 68, "protein": 2.6, "carbs": 14.3, "fat": 1.0, "sugar": 8.9 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 90 },
+      { "label": "لیوان خردشده", "grams": 165 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-durian",
+    "name": "دوریان",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 147, "protein": 1.5, "carbs": 27.1, "fat": 5.3, "sugar": 14.0 },
+    "defaultUnit": "تکه متوسط",
+    "units": [
+      { "label": "تکه متوسط", "grams": 60 },
+      { "label": "پیمانه", "grams": 120 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-jackfruit",
+    "name": "جک فروت",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 95, "protein": 1.7, "carbs": 23.3, "fat": 0.6, "sugar": 19.1 },
+    "defaultUnit": "لیوان خردشده",
+    "units": [
+      { "label": "لیوان خردشده", "grams": 165 },
+      { "label": "تکه", "grams": 35 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-rambutan",
+    "name": "رامبوتان",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 82, "protein": 0.7, "carbs": 20.9, "fat": 0.2, "sugar": 14.5 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 10 },
+      { "label": "لیوان", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-longan",
+    "name": "لانگان",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 60, "protein": 1.3, "carbs": 15.1, "fat": 0.1, "sugar": 13.0 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 5 },
+      { "label": "لیوان", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-pomelo",
+    "name": "پوملو",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 38, "protein": 0.8, "carbs": 9.6, "fat": 0.0, "sugar": 7.0 },
+    "defaultUnit": "پره متوسط",
+    "units": [
+      { "label": "پره متوسط", "grams": 45 },
+      { "label": "لیوان خردشده", "grams": 190 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-kumquat",
+    "name": "کامکوات",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 71, "protein": 1.9, "carbs": 15.9, "fat": 0.9, "sugar": 9.4 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 19 },
+      { "label": "۵ عدد", "grams": 95 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-narenji-yafa",
+    "name": "نارنگی یافا",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 50, "protein": 0.8, "carbs": 12.6, "fat": 0.3, "sugar": 10.0 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 110 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-porteghal-khooni",
+    "name": "پرتقال خونی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 50, "protein": 0.9, "carbs": 12.2, "fat": 0.2, "sugar": 9.6 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 140 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-narenji-clementine",
+    "name": "نارنگی کلمانتین",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 47, "protein": 0.9, "carbs": 12.0, "fat": 0.2, "sugar": 9.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 75 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-limoo-shirin-felestini",
+    "name": "لیموشیرین فلسطینی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 45, "protein": 0.8, "carbs": 10.2, "fat": 0.3, "sugar": 3.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 140 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-limoo-omani-tazeh",
+    "name": "لیمو عمانی تازه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 30, "protein": 0.7, "carbs": 10.5, "fat": 0.2, "sugar": 1.7 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 45 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-angoor-yaghooti",
+    "name": "انگور یاقوتی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 72, "protein": 0.7, "carbs": 18.8, "fat": 0.2, "sugar": 16.2 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 150 },
+      { "label": "مشت کوچک", "grams": 50 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-angoor-askari",
+    "name": "انگور عسگری",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 68, "protein": 0.7, "carbs": 17.8, "fat": 0.2, "sugar": 15.4 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 150 },
+      { "label": "حبه", "grams": 4 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-angoor-shani",
+    "name": "انگور شانی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 70, "protein": 0.7, "carbs": 18.2, "fat": 0.2, "sugar": 15.8 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 150 },
+      { "label": "حبه", "grams": 6 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-angoor-rishbaba",
+    "name": "انگور ریش‌بابا",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 69, "protein": 0.7, "carbs": 18.0, "fat": 0.2, "sugar": 15.5 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 150 },
+      { "label": "حبه", "grams": 8 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-sib-golab",
+    "name": "سیب گلاب",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 54, "protein": 0.3, "carbs": 14.2, "fat": 0.2, "sugar": 10.8 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 65 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-sib-zard",
+    "name": "سیب زرد",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 55, "protein": 0.3, "carbs": 14.4, "fat": 0.2, "sugar": 11.0 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 160 },
+      { "label": "عدد کوچک", "grams": 110 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-sib-ghermez",
+    "name": "سیب قرمز",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 52, "protein": 0.3, "carbs": 13.8, "fat": 0.2, "sugar": 10.4 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 160 },
+      { "label": "عدد کوچک", "grams": 110 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-golabi-shahmiveh",
+    "name": "گلابی شاه‌میوه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 58, "protein": 0.4, "carbs": 15.4, "fat": 0.1, "sugar": 10.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 180 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-golabi-beirouti",
+    "name": "گلابی بیروتی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 56, "protein": 0.4, "carbs": 15.0, "fat": 0.1, "sugar": 9.6 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 175 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-holoo-anjiri",
+    "name": "هلو انجیری",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 42, "protein": 0.9, "carbs": 10.2, "fat": 0.3, "sugar": 8.8 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 95 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-holoo-zaferani",
+    "name": "هلو زعفرانی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 40, "protein": 0.9, "carbs": 9.8, "fat": 0.3, "sugar": 8.6 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 160 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-shalil-shabrang",
+    "name": "شلیل شبرنگ",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 45, "protein": 1.1, "carbs": 10.8, "fat": 0.3, "sugar": 8.2 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 140 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-zardaloo-shekarpareh",
+    "name": "زردآلو شکرپاره",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 50, "protein": 1.4, "carbs": 11.6, "fat": 0.4, "sugar": 9.8 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 35 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-aloocheh",
+    "name": "آلوچه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 43, "protein": 0.7, "carbs": 10.6, "fat": 0.2, "sugar": 7.5 },
+    "defaultUnit": "لیوان",
+    "units": [
+      { "label": "لیوان", "grams": 140 },
+      { "label": "عدد", "grams": 15 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-aloo-bokhara-tazeh",
+    "name": "آلو بخارا تازه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 48, "protein": 0.7, "carbs": 11.8, "fat": 0.3, "sugar": 9.8 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 55 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-anjir-siah",
+    "name": "انجیر سیاه",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 76, "protein": 0.8, "carbs": 19.6, "fat": 0.3, "sugar": 16.8 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 50 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-anjir-zard",
+    "name": "انجیر زرد",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 72, "protein": 0.8, "carbs": 18.8, "fat": 0.3, "sugar": 15.8 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 45 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-khorma-mazafati",
+    "name": "خرمای مضافتی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 277, "protein": 2.2, "carbs": 74.5, "fat": 0.3, "sugar": 64.0 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 12 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-khorma-piyarom",
+    "name": "خرمای پیارم",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 290, "protein": 2.5, "carbs": 77.0, "fat": 0.4, "sugar": 66.5 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 10 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-khorma-kabkab",
+    "name": "خرمای کبکاب",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 285, "protein": 2.4, "carbs": 75.8, "fat": 0.4, "sugar": 65.0 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 11 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-khorma-zahedi",
+    "name": "خرمای زاهدی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 295, "protein": 2.6, "carbs": 78.2, "fat": 0.4, "sugar": 66.0 },
+    "defaultUnit": "عدد",
+    "units": [
+      { "label": "عدد", "grams": 9 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-khormaloo-gojehi",
+    "name": "خرمالو گوجه‌ای",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 68, "protein": 0.6, "carbs": 18.2, "fat": 0.2, "sugar": 12.0 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 160 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-khormaloo-moozi",
+    "name": "خرمالو موزی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 72, "protein": 0.6, "carbs": 19.0, "fat": 0.2, "sugar": 13.0 },
+    "defaultUnit": "عدد متوسط",
+    "units": [
+      { "label": "عدد متوسط", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-talebi-samsoori",
+    "name": "طالبی سمسوری",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 35, "protein": 0.8, "carbs": 8.4, "fat": 0.2, "sugar": 8.0 },
+    "defaultUnit": "قاچ متوسط",
+    "units": [
+      { "label": "قاچ متوسط", "grams": 160 },
+      { "label": "کاسه خردشده", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-hendevaneh-mahboobi",
+    "name": "هندوانه محبوبی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 31, "protein": 0.6, "carbs": 7.8, "fat": 0.2, "sugar": 6.5 },
+    "defaultUnit": "قاچ متوسط",
+    "units": [
+      { "label": "قاچ متوسط", "grams": 250 },
+      { "label": "کاسه خردشده", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-kharbozeh-mashhadi",
+    "name": "خربزه مشهدی",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 36, "protein": 0.8, "carbs": 8.6, "fat": 0.2, "sugar": 8.2 },
+    "defaultUnit": "برش متوسط",
+    "units": [
+      { "label": "برش متوسط", "grams": 180 },
+      { "label": "کاسه خردشده", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
+  },
+  {
+    "id": "fruit-melon",
+    "name": "ملون",
+    "category": "میوه و تنقلات",
+    "per100g": { "calories": 36, "protein": 0.6, "carbs": 9.1, "fat": 0.1, "sugar": 8.1 },
+    "defaultUnit": "قاچ متوسط",
+    "units": [
+      { "label": "قاچ متوسط", "grams": 160 },
+      { "label": "کاسه خردشده", "grams": 150 },
+      { "label": "گرم", "grams": 1 }
+    ]
   }
 ]

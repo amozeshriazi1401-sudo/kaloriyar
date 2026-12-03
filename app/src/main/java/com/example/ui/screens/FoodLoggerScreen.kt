@@ -43,6 +43,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -59,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -77,14 +79,19 @@ import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.FatColor
 import com.example.ui.theme.InkMuted
+import com.example.ui.theme.OnEmeraldContainer
 import com.example.ui.theme.ProteinColor
 import com.example.ui.theme.PureWhiteSurface
 import com.example.ui.theme.SaffronAccent
 import com.example.ui.theme.SaffronContainer
 import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
+import com.example.ui.theme.WarningContainer
 import com.example.ui.theme.WarningCrimson
 import com.example.utils.LocalAppLanguage
+import com.example.utils.MealSuggester
+import com.example.utils.MealSuggestion
+import com.example.utils.NutritionCalculator
 import com.example.utils.PersianTextUtils
 import com.example.utils.fmtInt
 import com.example.utils.localizedLabel
@@ -94,8 +101,9 @@ import kotlin.math.roundToInt
 
 private enum class FoodSubTab(val labelFa: String, val labelEn: String) {
     ALL("همه غذاها", "All"),
+    SMART("پیشنهاد هوشمند", "Smart"),
     RECENT("اخیر", "Recent"),
-    FAVORITES("محبوب‌ها ⭐", "Favorites ⭐"),
+    FAVORITES("محبوب‌ها", "Favorites"),
     MINE("غذاهای من", "My Foods")
 }
 
@@ -123,6 +131,55 @@ fun FoodLoggerScreen(
     var showSmartAiImportDialog by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
 
+    val summary = uiState.selectedDaySummary
+    val mealBudgets = remember(summary.effectiveGoalCalories) {
+        NutritionCalculator.calculateMealBudgets(summary.effectiveGoalCalories)
+    }
+    val consumedByMeal = remember(summary.foodLogs) {
+        MealType.entries.associateWith { meal ->
+            summary.foodLogs.filter { it.mealType == meal.key }.sumOf { it.calories }
+        }
+    }
+    val selectedMealGoal = mealBudgets[selectedMeal] ?: 400
+    val selectedMealConsumed = consumedByMeal[selectedMeal] ?: 0
+    val selectedMealRemaining = selectedMealGoal - selectedMealConsumed
+    val remainingProtein = (uiState.targets.proteinGrams - summary.proteinGrams).coerceAtLeast(0.0)
+    val suggestionBudget = when {
+        summary.remainingCalories <= 0 -> 0
+        selectedMealRemaining >= 80 -> minOf(summary.remainingCalories, selectedMealRemaining)
+        else -> summary.remainingCalories
+    }
+
+    val smartSuggestions = remember(
+        uiState.allFoods,
+        suggestionBudget,
+        selectedMeal,
+        remainingProtein,
+        searchQuery,
+        selectedCategory
+    ) {
+        val baseSuggestions = if (suggestionBudget > 0) {
+            MealSuggester.suggestMeals(
+                foods = uiState.allFoods,
+                remainingCalories = suggestionBudget,
+                mealType = selectedMeal,
+                remainingProteinGrams = remainingProtein,
+                onlyPreferredCategories = selectedCategory == "همه"
+            )
+        } else {
+            MealSuggester.suggestUltraLightPicks(uiState.allFoods)
+        }
+
+        val normalizedQuery = PersianTextUtils.normalizePersian(searchQuery)
+        baseSuggestions.filter { item ->
+            val catOk = selectedCategory == "همه" || item.food.category == selectedCategory
+            val queryOk = normalizedQuery.isEmpty() ||
+                PersianTextUtils.normalizePersian(item.food.name).contains(normalizedQuery) ||
+                PersianTextUtils.normalizePersian(item.food.category).contains(normalizedQuery)
+            catOk && queryOk
+        }
+    }
+
     val filteredFoods = remember(
         uiState.allFoods,
         uiState.recentFoodIds,
@@ -133,6 +190,7 @@ fun FoodLoggerScreen(
     ) {
         val baseList = when (activeSubTab) {
             FoodSubTab.ALL -> uiState.allFoods
+            FoodSubTab.SMART -> emptyList()
             FoodSubTab.RECENT -> {
                 val map = uiState.allFoods.associateBy { it.id }
                 uiState.recentFoodIds.mapNotNull { map[it] }
@@ -310,8 +368,8 @@ fun FoodLoggerScreen(
                 placeholder = {
                     Text(
                         tr(
-                            "جستجوی غذا (مثلاً قورمه‌سبزی، سیب‌پلو، سنگک...)",
-                            "Search foods (e.g. Sib-Polo, Ghormeh Sabzi, Sangak...)"
+                            "جستجوی غذا و میوه (قورمه‌سبزی، سیب‌پلو، انبه، سنگک...)",
+                            "Search foods & fruits (Sib-Polo, Mango, Sangak...)"
                         )
                     )
                 },
@@ -336,32 +394,56 @@ fun FoodLoggerScreen(
                     .testTag("food_search_input")
             )
 
-            // Sub-tabs: All / Recent / Favorites / My Foods
-            Row(
+            // Sub-tabs: All / Smart Suggestions / Recent / Favorites / My Foods
+            LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                FoodSubTab.entries.forEach { tab ->
+                items(FoodSubTab.entries) { tab ->
                     val selected = activeSubTab == tab
+                    val isSmartTab = tab == FoodSubTab.SMART
+                    val selectedBg = if (isSmartTab) EmeraldContainer else SaffronContainer
+                    val selectedFg = if (isSmartTab) EmeraldPrimary else SaffronAccent
                     Surface(
-                        color = if (selected) SaffronContainer else SoftCreamVariant.copy(alpha = 0.7f),
+                        color = if (selected) selectedBg else PureWhiteSurface,
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, if (selected) SaffronAccent else WarmBorder),
+                        border = BorderStroke(
+                            width = if (selected) 1.3.dp else 1.dp,
+                            color = if (selected) selectedFg else WarmBorder
+                        ),
                         modifier = Modifier
-                            .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { activeSubTab = tab }
+                            .testTag("food_subtab_${tab.name.lowercase()}")
                     ) {
-                        Text(
-                            text = if (lang.isEnglish) tab.labelEn else tab.labelFa,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (selected) SaffronAccent else MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(vertical = 9.dp, horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (isSmartTab) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = if (selected) EmeraldPrimary else SaffronAccent,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            } else if (tab == FoodSubTab.FAVORITES) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = SaffronAccent,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                            Text(
+                                text = if (lang.isEnglish) tab.labelEn else tab.labelFa,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selected) selectedFg else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -391,8 +473,143 @@ fun FoodLoggerScreen(
                 }
             }
 
-            // Food List
-            if (filteredFoods.isEmpty()) {
+            // Food List or Smart Meal Suggestions
+            if (activeSubTab == FoodSubTab.SMART) {
+                val selectedMealLabel = selectedMeal.localizedLabel(lang)
+                val mealRatio = (selectedMealConsumed.toFloat() / selectedMealGoal.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                val isOverMeal = selectedMealConsumed > selectedMealGoal
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp)
+                ) {
+                    // Meal Budget Summary Card
+                    item(key = "smart_meal_budget_header") {
+                        SoftCard(
+                            containerColor = if (summary.remainingCalories <= 0 || isOverMeal) WarningContainer else EmeraldContainer,
+                            borderColor = if (summary.remainingCalories <= 0 || isOverMeal) WarningCrimson.copy(alpha = 0.35f) else EmeraldPrimary.copy(alpha = 0.3f)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = tr(
+                                            "پیشنهادهای هوشمند برای $selectedMealLabel",
+                                            "Smart Picks for $selectedMealLabel"
+                                        ),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (summary.remainingCalories <= 0 || isOverMeal) WarningCrimson else OnEmeraldContainer
+                                    )
+                                    Surface(
+                                        color = PureWhiteSurface,
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(1.dp, WarmBorder)
+                                    ) {
+                                        Text(
+                                            text = if (selectedMealRemaining > 0) {
+                                                tr("${fmtInt(selectedMealRemaining)} کالری مانده", "${fmtInt(selectedMealRemaining)} left")
+                                            } else {
+                                                tr("سهم تکمیل شد", "Goal reached")
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isOverMeal) WarningCrimson else EmeraldPrimary,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+
+                                LinearProgressIndicator(
+                                    progress = { mealRatio },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(6.dp)),
+                                    color = if (isOverMeal) WarningCrimson else EmeraldPrimary,
+                                    trackColor = PureWhiteSurface,
+                                    strokeCap = StrokeCap.Round
+                                )
+
+                                Text(
+                                    text = if (summary.remainingCalories > 0) {
+                                        tr(
+                                            "سهم $selectedMealLabel: ${fmtInt(selectedMealConsumed)} از ${fmtInt(selectedMealGoal)} کالری • باقیمانده کل روز: ${fmtInt(summary.remainingCalories)} کالری",
+                                            "$selectedMealLabel: ${fmtInt(selectedMealConsumed)} / ${fmtInt(selectedMealGoal)} kcal • Daily left: ${fmtInt(summary.remainingCalories)} kcal"
+                                        )
+                                    } else {
+                                        tr(
+                                            "سقف کالری امروز تکمیل شده؛ گزینه‌های بسیار سبک و کم‌کالری نمایش داده می‌شوند:",
+                                            "Daily calorie limit reached; showing ultra-light picks:"
+                                        )
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (summary.remainingCalories <= 0) WarningCrimson else OnEmeraldContainer
+                                )
+                            }
+                        }
+                    }
+
+                    if (smartSuggestions.isEmpty()) {
+                        item(key = "smart_meal_empty") {
+                            SoftCard(modifier = Modifier.padding(top = 4.dp)) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = InkMuted,
+                                        modifier = Modifier.size(34.dp)
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = tr(
+                                            "پیشنهادی با این فیلتر یافت نشد",
+                                            "No smart suggestions match this filter"
+                                        ),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = tr(
+                                            "فیلتر دسته یا متن جستجو را پاک کنید، یا از تب «همه غذاها» مقدار دلخواه بر حسب گرم وارد کنید.",
+                                            "Clear the search or category filter, or switch to All Foods to log a custom portion."
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = InkMuted,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        items(smartSuggestions, key = { "smart_${it.food.id}_${it.quantity}" }) { suggestion ->
+                            SmartLoggerSuggestionCard(
+                                suggestion = suggestion,
+                                isFavorite = uiState.favoriteFoodIds.contains(suggestion.food.id),
+                                onCardClick = { activeFoodForModal = suggestion.food },
+                                onQuickLogClick = {
+                                    onLogFood(suggestion.food, selectedMeal, suggestion.unit, suggestion.quantity)
+                                },
+                                onToggleFavorite = { onToggleFavorite(suggestion.food.id) }
+                            )
+                        }
+                    }
+                }
+            } else if (filteredFoods.isEmpty()) {
                 SoftCard(modifier = Modifier.padding(top = 8.dp)) {
                     Column(
                         modifier = Modifier
@@ -622,6 +839,137 @@ fun FoodLoggerScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun SmartLoggerSuggestionCard(
+    suggestion: MealSuggestion,
+    isFavorite: Boolean,
+    onCardClick: () -> Unit,
+    onQuickLogClick: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    val badgeBg = when (suggestion.fitBadge) {
+        "پروتئین بالا" -> EmeraldContainer
+        "پیشنهاد عالی" -> SaffronContainer
+        else -> SoftCreamVariant
+    }
+    val badgeText = when (suggestion.fitBadge) {
+        "پروتئین بالا" -> ProteinColor
+        "پیشنهاد عالی" -> SaffronAccent
+        else -> InkMuted
+    }
+
+    SoftCard(
+        modifier = Modifier
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onCardClick)
+            .testTag("smart_food_item_${suggestion.food.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = suggestion.food.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Surface(
+                        color = badgeBg,
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = suggestion.fitBadge,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = badgeText,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = "${PersianTextUtils.formatDecimal(suggestion.quantity, 1)} ${suggestion.unit.label} • ${PersianTextUtils.formatInt(suggestion.calories)} کالری",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = EmeraldPrimary
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "پروتئین ${PersianTextUtils.formatDecimal(suggestion.protein, 1)}گ",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ProteinColor
+                    )
+                    Text(
+                        text = "کربو ${PersianTextUtils.formatDecimal(suggestion.carbs, 1)}گ",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = CarbsColor
+                    )
+                    Text(
+                        text = "چربی ${PersianTextUtils.formatDecimal(suggestion.fat, 1)}گ",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = FatColor
+                    )
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                        contentDescription = "علاقه‌مندی",
+                        tint = if (isFavorite) SaffronAccent else InkMuted
+                    )
+                }
+                Surface(
+                    color = EmeraldPrimary,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onQuickLogClick)
+                        .testTag("smart_food_quick_log_${suggestion.food.id}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "ثبت ${suggestion.food.name}",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = tr("ثبت", "Log"),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

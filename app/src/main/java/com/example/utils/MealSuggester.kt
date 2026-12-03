@@ -35,9 +35,9 @@ object MealSuggester {
 
     private fun preferredCategoriesFor(mealType: MealType): Set<String> {
         return when (mealType) {
-            MealType.BREAKFAST -> setOf("صبحانه", "نان و لبنیات", "آش و سوپ", "نوشیدنی", "میوه و تنقلات")
-            MealType.LUNCH -> setOf("غذاهای اصلی و پلوها", "خورشت‌ها", "آش و سوپ", "میوه و تنقلات")
-            MealType.DINNER -> setOf("غذاهای اصلی و پلوها", "خورشت‌ها", "آش و سوپ", "نان و لبنیات", "میوه و تنقلات")
+            MealType.BREAKFAST -> setOf("صبحانه", "نان و لبنیات", "آش و سوپ")
+            MealType.LUNCH -> setOf("غذاهای اصلی و پلوها", "خورشت‌ها", "آش و سوپ")
+            MealType.DINNER -> setOf("غذاهای اصلی و پلوها", "خورشت‌ها", "آش و سوپ", "نان و لبنیات")
             MealType.SNACK -> setOf("میوه و تنقلات", "دسر و شیرینی", "نوشیدنی", "نان و لبنیات")
         }
     }
