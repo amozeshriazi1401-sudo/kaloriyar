@@ -75,7 +75,7 @@ fun formatLocalizedShortDate(dateKey: String): String {
 
 fun AppTab.localizedLabel(lang: AppLanguage): String = if (lang.isEnglish) {
     when (this) {
-        AppTab.DASHBOARD -> "Today"
+        AppTab.DASHBOARD -> "Home"
         AppTab.FOOD -> "Food"
         AppTab.ACTIVITY -> "Activity"
         AppTab.ANALYTICS -> "Reports"

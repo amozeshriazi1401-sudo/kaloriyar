@@ -52,7 +52,7 @@ import java.util.UUID
 import kotlin.math.roundToInt
 
 enum class AppTab(val route: String, val label: String) {
-    DASHBOARD("dashboard", "امروز"),
+    DASHBOARD("dashboard", "خانه"),
     FOOD("food", "ثبت غذا"),
     ACTIVITY("activity", "ورزش"),
     ANALYTICS("analytics", "گزارش‌ها"),

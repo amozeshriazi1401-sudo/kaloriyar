@@ -144,11 +144,6 @@ fun DashboardScreen(
     val mealBudgets = remember(summary.effectiveGoalCalories) {
         NutritionCalculator.calculateMealBudgets(summary.effectiveGoalCalories)
     }
-    val consumedByMeal = remember(summary.foodLogs) {
-        MealType.entries.associateWith { meal ->
-            summary.foodLogs.filter { it.mealType == meal.key }.sumOf { it.calories }
-        }
-    }
 
     val greetingName = uiState.profile?.name?.takeIf { it.isNotBlank() }
 
@@ -458,19 +453,6 @@ fun DashboardScreen(
                     schedule = biweeklySchedule,
                     onLogWeightClick = { showWeightDialog = true },
                     onOpenChartClick = onOpenWeightChart
-                )
-            }
-
-            // Smart Meal Suggestions based on Remaining Daily Calories & Per-Meal Calorie Budget
-            item {
-                val remainingProtein = (uiState.targets.proteinGrams - summary.proteinGrams).coerceAtLeast(0.0)
-                MealSuggestionCard(
-                    foods = uiState.allFoods,
-                    remainingCalories = summary.remainingCalories,
-                    remainingProteinGrams = remainingProtein,
-                    mealBudgets = mealBudgets,
-                    consumedByMeal = consumedByMeal,
-                    onQuickLogSuggestion = onQuickLogFood
                 )
             }
 

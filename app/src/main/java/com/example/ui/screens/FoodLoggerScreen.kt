@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -102,7 +106,6 @@ import kotlin.math.roundToInt
 private enum class FoodSubTab(val labelFa: String, val labelEn: String) {
     ALL("همه غذاها", "All"),
     SMART("پیشنهاد هوشمند", "Smart"),
-    RECENT("اخیر", "Recent"),
     FAVORITES("محبوب‌ها", "Favorites"),
     MINE("غذاهای من", "My Foods")
 }
@@ -182,7 +185,6 @@ fun FoodLoggerScreen(
 
     val filteredFoods = remember(
         uiState.allFoods,
-        uiState.recentFoodIds,
         uiState.favoriteFoodIds,
         searchQuery,
         selectedCategory,
@@ -191,10 +193,6 @@ fun FoodLoggerScreen(
         val baseList = when (activeSubTab) {
             FoodSubTab.ALL -> uiState.allFoods
             FoodSubTab.SMART -> emptyList()
-            FoodSubTab.RECENT -> {
-                val map = uiState.allFoods.associateBy { it.id }
-                uiState.recentFoodIds.mapNotNull { map[it] }
-            }
             FoodSubTab.FAVORITES -> uiState.allFoods.filter { uiState.favoriteFoodIds.contains(it.id) }
             FoodSubTab.MINE -> uiState.customFoods
         }
@@ -352,12 +350,12 @@ fun FoodLoggerScreen(
                         .testTag("food_custom_create_button")
                 )
                 UtilityPillButton(
-                    label = tr("کپی دیروز", "Copy Yesterday"),
+                    label = tr("کپی نام غذاها", "Copy Names"),
                     icon = Icons.Rounded.ContentCopy,
                     onClick = { showCopyDialog = true },
                     modifier = Modifier
-                        .weight(1f)
-                        .testTag("food_copy_yesterday_button")
+                        .weight(1.1f)
+                        .testTag("food_copy_names_button")
                 )
             }
 
@@ -779,63 +777,156 @@ fun FoodLoggerScreen(
     }
 
     if (showCopyDialog) {
+        val context = LocalContext.current
+        val lang = LocalAppLanguage.current
+        val builtInAndAllNames = remember(uiState.allFoods) {
+            uiState.allFoods.map { it.name }.distinct()
+        }
+        val myCustomNames = remember(uiState.customFoods) {
+            uiState.customFoods.map { it.name }.distinct()
+        }
+
+        fun copyListToClipboard(clipLabel: String, names: List<String>, successMsg: String, emptyMsg: String) {
+            if (names.isEmpty()) {
+                onShowMessage(emptyMsg)
+                return
+            }
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            clipboard?.setPrimaryClip(ClipData.newPlainText(clipLabel, names.joinToString("\n")))
+            onShowMessage(successMsg)
+            showCopyDialog = false
+        }
+
         AlertDialog(
             onDismissRequest = { showCopyDialog = false },
             containerColor = PureWhiteSurface,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("کپی وعده از روز قبل", fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    text = tr("کپی نام غذاها", "Copy Food Names"),
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "کدام وعده از روز قبل به این روز کپی شود؟",
+                        text = tr(
+                            "فقط اسم غذاها (خط به خط) در حافظه کپی می‌شود تا ببینید چه غذاهایی در برنامه هست:",
+                            "Copies only the food names (one per line) to your clipboard:"
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = InkMuted
                     )
-                    MealType.entries.forEach { meal ->
-                        Surface(
-                            color = SoftCreamVariant,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    onCopyFromYesterday(meal)
-                                    showCopyDialog = false
-                                }
-                        ) {
-                            Text(
-                                text = "کپی وعده ${meal.label} دیروز",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(14.dp)
-                            )
-                        }
-                    }
+
                     Surface(
                         color = EmeraldContainer,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable {
-                                onCopyFromYesterday(null)
-                                showCopyDialog = false
+                                copyListToClipboard(
+                                    clipLabel = "All KaloriYar Foods",
+                                    names = builtInAndAllNames,
+                                    successMsg = if (lang.isEnglish) {
+                                        "Copied ${builtInAndAllNames.size} app food names"
+                                    } else {
+                                        "نام ${PersianTextUtils.formatInt(builtInAndAllNames.size)} غذای برنامه کپی شد"
+                                    },
+                                    emptyMsg = if (lang.isEnglish) "No foods available" else "غذایی در برنامه موجود نیست"
+                                )
                             }
+                            .testTag("copy_all_app_food_names_button")
                     ) {
-                        Text(
-                            text = "کپی تمام وعده‌های دیروز",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary,
-                            modifier = Modifier.padding(14.dp)
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = tr("کپی اسم کل غذاهای برنامه", "Copy All App Food Names"),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = OnEmeraldContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                color = PureWhiteSurface,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "${fmtInt(builtInAndAllNames.size)} ${tr("مورد", "items")}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Surface(
+                        color = SaffronContainer,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, SaffronAccent.copy(alpha = 0.4f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable {
+                                copyListToClipboard(
+                                    clipLabel = "My Custom Foods",
+                                    names = myCustomNames,
+                                    successMsg = if (lang.isEnglish) {
+                                        "Copied ${myCustomNames.size} custom food names"
+                                    } else {
+                                        "نام ${PersianTextUtils.formatInt(myCustomNames.size)} غذای ثبت‌شده شما کپی شد"
+                                    },
+                                    emptyMsg = if (lang.isEnglish) {
+                                        "You haven't saved any custom foods yet"
+                                    } else {
+                                        "هنوز غذایی به صورت شخصی ثبت نکرده‌اید"
+                                    }
+                                )
+                            }
+                            .testTag("copy_my_custom_food_names_button")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = tr("کپی اسم غذاهای ثبت‌شده من", "Copy My Saved Food Names"),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                color = PureWhiteSurface,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "${fmtInt(myCustomNames.size)} ${tr("مورد", "items")}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SaffronAccent,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
                     }
                 }
             },
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showCopyDialog = false }) {
-                    Text("بستن", color = InkMuted)
+                    Text(tr("بستن", "Close"), color = InkMuted)
                 }
             }
         )

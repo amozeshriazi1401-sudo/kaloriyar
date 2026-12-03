@@ -81,26 +81,26 @@ private val TOUR_STEPS = listOf(
     TourStep(
         tab = AppTab.DASHBOARD,
         icon = Icons.Rounded.Home,
-        badgeFa = "بخش امروز (داشبورد)",
-        badgeEn = "Today Dashboard",
+        badgeFa = "بخش خانه (صفحه اصلی)",
+        badgeEn = "Home Dashboard",
         titleFa = "خوش آمدید! کنترل روزانه کالری و آب",
         titleEn = "Welcome! Daily Calories & Water",
-        bodyFa = "اینجا حلقه کالری روزانه، نوارهای زنده پروتئین، کربوهیدرات و چربی، سهم پیشنهادی هر وعده و ردیاب آب روزانه را یکجا می‌بینید.",
-        bodyEn = "Track your daily calorie ring, live protein/carbs/fat bars, per-meal calorie budgets, smart meal suggestions, and water intake in one place.",
-        tipFa = "نکته: با دکمه‌های + و − می‌توانید سریع لیوان آب اضافه کنید یا با کارت پیشنهاد وعده، غذای مناسب کالری باقیمانده را با یک لمس ثبت کنید.",
-        tipEn = "Tip: Tap + / − to log water glasses, or use Smart Meal Suggestions to log a fitting meal in one tap."
+        bodyFa = "اینجا حلقه کالری باقیمانده کنار کل کالری و مصرف‌شده، نوارهای زنده پروتئین، کربوهیدرات و چربی، سهم هر وعده و ردیاب آب روزانه را یکجا می‌بینید.",
+        bodyEn = "Track your remaining calorie ring alongside total & consumed calories, live protein/carbs/fat bars, per-meal budgets, and water intake in one place.",
+        tipFa = "نکته: با دکمه‌های + و − می‌توانید سریع لیوان آب اضافه کنید یا برای دیدن جزئیات کالری سوزانده‌شده روی «ورزش» ضربه بزنید.",
+        tipEn = "Tip: Tap + / − to log water glasses, or tap Exercise to view your detailed calorie burn breakdown."
     ),
     TourStep(
         tab = AppTab.FOOD,
         icon = Icons.Rounded.RestaurantMenu,
         badgeFa = "بخش ثبت غذا",
         badgeEn = "Food Logger",
-        titleFa = "ثبت آسان غذاهای ایرانی و دلخواه",
-        titleEn = "Log Iranian & Custom Foods",
-        bodyFa = "بیش از ۱۳۵ غذای ایرانی از جمله انواع برنج کته و آبکش، نان‌ها و سیب‌پلو کرمانشاهی با واحدهای آشنا (قاشق، کفگیر، کف دست، گرم) آماده است.",
-        bodyEn = "Search 135+ foods with familiar units (spoon, serving, slice, grams). You can also quick-add calories, save custom foods, or copy yesterday's meals.",
-        tipFa = "نکته: اگر غذای دلخواه‌تان در لیست نبود، با «غذای سفارشی» یا «ثبت سریع» در چند ثانیه اضافه کنید.",
-        tipEn = "Tip: Use Custom Food or Quick Add anytime to record packaged snacks or homemade dishes."
+        titleFa = "ثبت آسان غذاهای ایرانی و پیشنهاد هوشمند",
+        titleEn = "Log Iranian Foods & Smart Picks",
+        bodyFa = "بیش از ۲۳۰ غذا و میوه ایرانی با واحدهای آشنا (قاشق، کفگیر، کف دست، عدد، گرم) همراه با تب «پیشنهاد هوشمند» متناسب با کالری باقیمانده هر وعده آماده است.",
+        bodyEn = "Search 230+ foods and fruits with familiar units, plus Smart Meal Suggestions tailored to your selected meal and remaining calories.",
+        tipFa = "نکته: اگر غذای دلخواه‌تان در لیست نبود، از «ثبت هوشمند از لینک سایت» یا «غذای سفارشی» استفاده کنید.",
+        tipEn = "Tip: Use Smart Link Import, Custom Food, or Quick Add anytime to add new items."
     ),
     TourStep(
         tab = AppTab.ACTIVITY,

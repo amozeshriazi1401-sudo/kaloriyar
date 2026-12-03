@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,9 +36,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.CarbsColor
 import com.example.ui.theme.EmeraldContainer
@@ -129,61 +132,125 @@ fun CalorieRingCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Box(
-                modifier = Modifier.size(198.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokeWidth = 20.dp.toPx()
-                    val diameter = size.minDimension - strokeWidth
-                    val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-                    val arcSize = Size(diameter, diameter)
-
-                    // Soft background track
-                    drawArc(
-                        color = ringTrackColor,
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-
-                    // Active gradient sweep
-                    if (animatedSweep > 0.5f) {
-                        drawArc(
-                            brush = Brush.sweepGradient(
-                                colors = listOf(ringPrimaryColor, ringSecondaryColor, ringPrimaryColor)
-                            ),
-                            startAngle = -90f,
-                            sweepAngle = animatedSweep,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+            // Physical Left: Total Goal Calories | Center: Remaining Ring | Physical Right: Consumed Calories
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("calorie_ring_hero_row"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // Left Side: Total Daily Calories (number + label only, no progress bar)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 6.dp)
+                            .testTag("calorie_hero_total_goal"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = fmtInt(summary.effectiveGoalCalories),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = EmeraldPrimary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = tr("کل کالری", "Total"),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = InkMuted,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
                         )
                     }
-                }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = if (isOverLimit) tr("مازاد مصرف", "Over Budget") else tr("کالری باقیمانده", "Calories Left"),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isOverLimit) WarningCrimson else InkMuted
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = fmtInt(abs(summary.remainingCalories)),
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isOverLimit) WarningCrimson else EmeraldPrimary
-                    )
-                    Text(
-                        text = tr("کیلوکالری", "kcal"),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = InkMuted
-                    )
+                    // Center: Remaining Calories Ring
+                    Box(
+                        modifier = Modifier.size(168.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val strokeWidth = 17.dp.toPx()
+                            val diameter = size.minDimension - strokeWidth
+                            val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+                            val arcSize = Size(diameter, diameter)
+
+                            // Soft background track
+                            drawArc(
+                                color = ringTrackColor,
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                            )
+
+                            // Active gradient sweep
+                            if (animatedSweep > 0.5f) {
+                                drawArc(
+                                    brush = Brush.sweepGradient(
+                                        colors = listOf(ringPrimaryColor, ringSecondaryColor, ringPrimaryColor)
+                                    ),
+                                    startAngle = -90f,
+                                    sweepAngle = animatedSweep,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                                )
+                            }
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = if (isOverLimit) tr("مازاد مصرف", "Over Budget") else tr("کالری باقیمانده", "Remaining"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isOverLimit) WarningCrimson else InkMuted
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = fmtInt(abs(summary.remainingCalories)),
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (isOverLimit) WarningCrimson else EmeraldPrimary
+                            )
+                            Text(
+                                text = tr("کیلوکالری", "kcal"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkMuted
+                            )
+                        }
+                    }
+
+                    // Right Side: Consumed Calories (number + label only, no progress bar)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 6.dp)
+                            .testTag("calorie_hero_consumed"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = fmtInt(summary.consumedCalories),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (isOverLimit) WarningCrimson else SaffronAccent,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = tr("مصرف‌شده", "Consumed"),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = InkMuted,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
 
