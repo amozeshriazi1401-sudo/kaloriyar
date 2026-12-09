@@ -352,7 +352,7 @@ fun ActivityScreen(
                     }
 
                     items(filteredActivities, key = { it.id }) { act ->
-                        val kcalPer30Min = NutritionCalculator.calculateActivityCalories(act.met, weightKg, 30)
+                        val kcalPer30Min = NutritionCalculator.calculateActivityCalories(act.met, weightKg, 30, heightCm)
                         SoftCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(22.dp))
@@ -514,7 +514,7 @@ fun ActivityScreen(
     selectedActivity?.let { act ->
         var minutesText by remember(act.id) { mutableStateOf("30") }
         val mins = (PersianTextUtils.parseIntOrNull(minutesText) ?: 0).coerceAtLeast(0)
-        val previewBurn = NutritionCalculator.calculateActivityCalories(act.met, weightKg, mins)
+        val previewBurn = NutritionCalculator.calculateActivityCalories(act.met, weightKg, mins, heightCm)
 
         AlertDialog(
             onDismissRequest = { selectedActivity = null },
@@ -526,6 +526,15 @@ fun ActivityScreen(
                     if (act.description.isNotBlank()) {
                         Text(act.description, style = MaterialTheme.typography.bodySmall, color = InkMuted)
                     }
+                    Text(
+                        text = tr(
+                            "محاسبه اختصاصی بر اساس وزن ${fmtDec(weightKg, 1)} ک‌گ و قد ${fmtDec(heightCm, 0)} س‌م",
+                            "Personalized for ${fmtDec(weightKg, 1)} kg & ${fmtDec(heightCm, 0)} cm"
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = EmeraldPrimary,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     PersianNumericField(
                         value = minutesText,
                         onValueChange = { minutesText = it },

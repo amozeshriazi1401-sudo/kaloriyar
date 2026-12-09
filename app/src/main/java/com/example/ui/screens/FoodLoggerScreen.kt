@@ -3,6 +3,9 @@ package com.example.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,10 +35,14 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.UploadFile
@@ -60,17 +67,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.example.data.CustomFoodInput
 import com.example.data.FOOD_CATEGORIES
 import com.example.data.FoodItem
@@ -93,6 +104,7 @@ import com.example.ui.theme.SoftCreamVariant
 import com.example.ui.theme.WarmBorder
 import com.example.ui.theme.WarningContainer
 import com.example.ui.theme.WarningCrimson
+import com.example.utils.FoodExportHelper
 import com.example.utils.LocalAppLanguage
 import com.example.utils.MealSuggester
 import com.example.utils.MealSuggestion
@@ -102,7 +114,11 @@ import com.example.utils.fmtInt
 import com.example.utils.localizedLabel
 import com.example.utils.tr
 import com.example.viewmodel.KaloriYarUiState
+import java.io.File
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class FoodSubTab(val labelFa: String, val labelEn: String) {
     ALL("همه غذاها", "All"),
@@ -136,6 +152,44 @@ fun FoodLoggerScreen(
     var smartDialogInitialTab by remember { mutableStateOf(0) }
     var smartDialogAutoPickFile by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
+    var pendingExportFoods by remember { mutableStateOf<List<FoodItem>>(emptyList()) }
+
+    val screenContext = LocalContext.current
+    val screenLang = LocalAppLanguage.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val exportFoodsFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val foodsToSave = pendingExportFoods
+        if (uri != null && foodsToSave.isNotEmpty()) {
+            coroutineScope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val json = FoodExportHelper.exportFoodsToJson(foodsToSave)
+                        screenContext.contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(json.toByteArray(Charsets.UTF_8))
+                        } ?: error("OutputStream was null")
+                        true
+                    }.getOrDefault(false)
+                }
+                if (saved) {
+                    onShowMessage(
+                        if (screenLang.isEnglish) {
+                            "Exported ${foodsToSave.size} foods with full nutrition info as JSON"
+                        } else {
+                            "فایل کامل ${PersianTextUtils.formatInt(foodsToSave.size)} غذا با کل اطلاعات غذایی ذخیره شد"
+                        }
+                    )
+                } else {
+                    onShowMessage(
+                        if (screenLang.isEnglish) "Could not save food export file"
+                        else "خطا در ذخیره فایل خروجی غذاها"
+                    )
+                }
+            }
+        }
+    }
 
     val summary = uiState.selectedDaySummary
     val mealBudgets = remember(summary.effectiveGoalCalories) {
@@ -392,8 +446,8 @@ fun FoodLoggerScreen(
                         .testTag("food_custom_create_button")
                 )
                 UtilityPillButton(
-                    label = tr("کپی نام غذاها", "Copy Names"),
-                    icon = Icons.Rounded.ContentCopy,
+                    label = tr("خروجی / کپی", "Export / Copy"),
+                    icon = Icons.Rounded.Download,
                     onClick = { showCopyDialog = true },
                     modifier = Modifier
                         .weight(1.1f)
@@ -830,22 +884,66 @@ fun FoodLoggerScreen(
     if (showCopyDialog) {
         val context = LocalContext.current
         val lang = LocalAppLanguage.current
-        val builtInAndAllNames = remember(uiState.allFoods) {
-            uiState.allFoods.map { it.name }.distinct()
-        }
-        val myCustomNames = remember(uiState.customFoods) {
-            uiState.customFoods.map { it.name }.distinct()
-        }
+        val allFoodsList = uiState.allFoods
+        val customFoodsList = uiState.customFoods
 
-        fun copyListToClipboard(clipLabel: String, names: List<String>, successMsg: String, emptyMsg: String) {
-            if (names.isEmpty()) {
-                onShowMessage(emptyMsg)
-                return
-            }
+        fun copyTextToClipboard(clipLabel: String, text: String, successMsg: String) {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            clipboard?.setPrimaryClip(ClipData.newPlainText(clipLabel, names.joinToString("\n")))
+            clipboard?.setPrimaryClip(ClipData.newPlainText(clipLabel, text))
             onShowMessage(successMsg)
             showCopyDialog = false
+        }
+
+        fun shareFoodsJsonFile(foods: List<FoodItem>, onlyCustom: Boolean) {
+            if (foods.isEmpty()) {
+                onShowMessage(
+                    if (lang.isEnglish) "No foods available to share"
+                    else "غذایی برای اشتراک‌گذاری وجود ندارد"
+                )
+                return
+            }
+            coroutineScope.launch {
+                val uri = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val json = FoodExportHelper.exportFoodsToJson(foods)
+                        val exportDir = File(context.cacheDir, "backups").apply { mkdirs() }
+                        val fileName = FoodExportHelper.buildExportFilename(onlyCustom)
+                        val file = File(exportDir, fileName)
+                        file.writeText(json, Charsets.UTF_8)
+                        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                    }.getOrNull()
+                }
+                if (uri != null) {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(
+                            Intent.EXTRA_SUBJECT,
+                            if (lang.isEnglish) "KaloriYar Foods Export" else "خروجی کامل غذاهای کالری‌یار"
+                        )
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    runCatching {
+                        context.startActivity(
+                            Intent.createChooser(
+                                shareIntent,
+                                if (lang.isEnglish) "Share Foods JSON File" else "اشتراک‌گذاری فایل کامل غذاها"
+                            )
+                        )
+                    }.onFailure {
+                        onShowMessage(
+                            if (lang.isEnglish) "No app found to share the file"
+                            else "برنامه‌ای برای اشتراک‌گذاری فایل پیدا نشد"
+                        )
+                    }
+                    showCopyDialog = false
+                } else {
+                    onShowMessage(
+                        if (lang.isEnglish) "Could not prepare export file"
+                        else "خطا در آماده‌سازی فایل خروجی"
+                    )
+                }
+            }
         }
 
         AlertDialog(
@@ -854,124 +952,148 @@ fun FoodLoggerScreen(
             shape = RoundedCornerShape(22.dp),
             title = {
                 Text(
-                    text = tr("کپی نام غذاها", "Copy Food Names"),
+                    text = tr("خروجی و کپی اطلاعات غذاها", "Export & Copy Food Data"),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     Text(
                         text = tr(
-                            "فقط اسم غذاها (خط به خط) در حافظه کپی می‌شود تا ببینید چه غذاهایی در برنامه هست:",
-                            "Copies only the food names (one per line) to your clipboard:"
+                            "می‌توانید کل اطلاعات غذایی (کالری، پروتئین، کربوهیدرات، چربی، قند، نمک و واحدها) را به صورت فایل JSON ذخیره یا ارسال کنید، یا متن آن را کپی نمایید:",
+                            "Export complete nutrition info (calories, macros, units) as a JSON file, share it, or copy to clipboard:"
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = InkMuted
                     )
 
-                    Surface(
-                        color = EmeraldContainer,
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable {
-                                copyListToClipboard(
-                                    clipLabel = "All KaloriYar Foods",
-                                    names = builtInAndAllNames,
-                                    successMsg = if (lang.isEnglish) {
-                                        "Copied ${builtInAndAllNames.size} app food names"
-                                    } else {
-                                        "نام ${PersianTextUtils.formatInt(builtInAndAllNames.size)} غذای برنامه کپی شد"
-                                    },
-                                    emptyMsg = if (lang.isEnglish) "No foods available" else "غذایی در برنامه موجود نیست"
-                                )
+                    FoodExportGroupCard(
+                        title = tr("کل غذاهای برنامه", "All App Foods"),
+                        count = allFoodsList.size,
+                        containerColor = EmeraldContainer,
+                        accentColor = EmeraldPrimary,
+                        titleColor = OnEmeraldContainer,
+                        saveTag = "export_all_foods_json_file_button",
+                        shareTag = "share_all_foods_json_file_button",
+                        copyJsonTag = "copy_all_foods_json_button",
+                        copyNamesTag = "copy_all_app_food_names_button",
+                        onSaveJsonFile = {
+                            if (allFoodsList.isEmpty()) {
+                                onShowMessage(if (lang.isEnglish) "No foods available" else "غذایی در برنامه موجود نیست")
+                            } else {
+                                pendingExportFoods = allFoodsList
+                                showCopyDialog = false
+                                exportFoodsFileLauncher.launch(FoodExportHelper.buildExportFilename(onlyCustom = false))
                             }
-                            .testTag("copy_all_app_food_names_button")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = tr("کپی اسم کل غذاهای برنامه", "Copy All App Food Names"),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = OnEmeraldContainer,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Surface(
-                                color = PureWhiteSurface,
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    text = "${fmtInt(builtInAndAllNames.size)} ${tr("مورد", "items")}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = EmeraldPrimary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
+                        },
+                        onShareJsonFile = { shareFoodsJsonFile(allFoodsList, onlyCustom = false) },
+                        onCopyFullJson = {
+                            if (allFoodsList.isEmpty()) {
+                                onShowMessage(if (lang.isEnglish) "No foods available" else "غذایی در برنامه موجود نیست")
+                            } else {
+                                coroutineScope.launch {
+                                    val json = withContext(Dispatchers.Default) {
+                                        FoodExportHelper.exportFoodsToJson(allFoodsList)
+                                    }
+                                    copyTextToClipboard(
+                                        clipLabel = "All KaloriYar Foods JSON",
+                                        text = json,
+                                        successMsg = if (lang.isEnglish) {
+                                            "Copied full JSON info for ${allFoodsList.size} foods"
+                                        } else {
+                                            "کل اطلاعات ${PersianTextUtils.formatInt(allFoodsList.size)} غذای برنامه (JSON) کپی شد"
+                                        }
+                                    )
+                                }
                             }
-                        }
-                    }
-
-                    Surface(
-                        color = SaffronContainer,
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, SaffronAccent.copy(alpha = 0.4f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable {
-                                copyListToClipboard(
-                                    clipLabel = "My Custom Foods",
-                                    names = myCustomNames,
+                        },
+                        onCopyNamesOnly = {
+                            val names = allFoodsList.map { it.name }.distinct()
+                            if (names.isEmpty()) {
+                                onShowMessage(if (lang.isEnglish) "No foods available" else "غذایی در برنامه موجود نیست")
+                            } else {
+                                copyTextToClipboard(
+                                    clipLabel = "All KaloriYar Food Names",
+                                    text = names.joinToString("\n"),
                                     successMsg = if (lang.isEnglish) {
-                                        "Copied ${myCustomNames.size} custom food names"
+                                        "Copied ${names.size} app food names"
                                     } else {
-                                        "نام ${PersianTextUtils.formatInt(myCustomNames.size)} غذای ثبت‌شده شما کپی شد"
-                                    },
-                                    emptyMsg = if (lang.isEnglish) {
-                                        "You haven't saved any custom foods yet"
-                                    } else {
-                                        "هنوز غذایی به صورت شخصی ثبت نکرده‌اید"
+                                        "نام ${PersianTextUtils.formatInt(names.size)} غذای برنامه کپی شد"
                                     }
                                 )
                             }
-                            .testTag("copy_my_custom_food_names_button")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = tr("کپی اسم غذاهای ثبت‌شده من", "Copy My Saved Food Names"),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Surface(
-                                color = PureWhiteSurface,
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    text = "${fmtInt(myCustomNames.size)} ${tr("مورد", "items")}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = SaffronAccent,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        }
+                    )
+
+                    FoodExportGroupCard(
+                        title = tr("غذاهای ثبت‌شده من", "My Added Foods"),
+                        count = customFoodsList.size,
+                        containerColor = SaffronContainer,
+                        accentColor = SaffronAccent,
+                        titleColor = MaterialTheme.colorScheme.onSurface,
+                        saveTag = "export_custom_foods_json_file_button",
+                        shareTag = "share_custom_foods_json_file_button",
+                        copyJsonTag = "copy_custom_foods_json_button",
+                        copyNamesTag = "copy_my_custom_food_names_button",
+                        onSaveJsonFile = {
+                            if (customFoodsList.isEmpty()) {
+                                onShowMessage(
+                                    if (lang.isEnglish) "You haven't added any custom foods yet"
+                                    else "هنوز غذایی به صورت شخصی ثبت نکرده‌اید"
+                                )
+                            } else {
+                                pendingExportFoods = customFoodsList
+                                showCopyDialog = false
+                                exportFoodsFileLauncher.launch(FoodExportHelper.buildExportFilename(onlyCustom = true))
+                            }
+                        },
+                        onShareJsonFile = { shareFoodsJsonFile(customFoodsList, onlyCustom = true) },
+                        onCopyFullJson = {
+                            if (customFoodsList.isEmpty()) {
+                                onShowMessage(
+                                    if (lang.isEnglish) "You haven't added any custom foods yet"
+                                    else "هنوز غذایی به صورت شخصی ثبت نکرده‌اید"
+                                )
+                            } else {
+                                coroutineScope.launch {
+                                    val json = withContext(Dispatchers.Default) {
+                                        FoodExportHelper.exportFoodsToJson(customFoodsList)
+                                    }
+                                    copyTextToClipboard(
+                                        clipLabel = "My KaloriYar Foods JSON",
+                                        text = json,
+                                        successMsg = if (lang.isEnglish) {
+                                            "Copied full JSON info for ${customFoodsList.size} custom foods"
+                                        } else {
+                                            "کل اطلاعات ${PersianTextUtils.formatInt(customFoodsList.size)} غذای ثبت‌شده شما (JSON) کپی شد"
+                                        }
+                                    )
+                                }
+                            }
+                        },
+                        onCopyNamesOnly = {
+                            val names = customFoodsList.map { it.name }.distinct()
+                            if (names.isEmpty()) {
+                                onShowMessage(
+                                    if (lang.isEnglish) "You haven't added any custom foods yet"
+                                    else "هنوز غذایی به صورت شخصی ثبت نکرده‌اید"
+                                )
+                            } else {
+                                copyTextToClipboard(
+                                    clipLabel = "My Custom Food Names",
+                                    text = names.joinToString("\n"),
+                                    successMsg = if (lang.isEnglish) {
+                                        "Copied ${names.size} custom food names"
+                                    } else {
+                                        "نام ${PersianTextUtils.formatInt(names.size)} غذای ثبت‌شده شما کپی شد"
+                                    }
                                 )
                             }
                         }
-                    }
+                    )
                 }
             },
             confirmButton = {},
@@ -981,6 +1103,153 @@ fun FoodLoggerScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun FoodExportGroupCard(
+    title: String,
+    count: Int,
+    containerColor: Color,
+    accentColor: Color,
+    titleColor: Color,
+    saveTag: String,
+    shareTag: String,
+    copyJsonTag: String,
+    copyNamesTag: String,
+    onSaveJsonFile: () -> Unit,
+    onShareJsonFile: () -> Unit,
+    onCopyFullJson: () -> Unit,
+    onCopyNamesOnly: () -> Unit
+) {
+    Surface(
+        color = containerColor,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    color = PureWhiteSurface,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "${fmtInt(count)} ${tr("مورد", "items")}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = accentColor,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ExportActionChip(
+                    label = tr("ذخیره فایل JSON", "Save JSON"),
+                    icon = Icons.Rounded.Download,
+                    accentColor = accentColor,
+                    onClick = onSaveJsonFile,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(saveTag)
+                )
+                ExportActionChip(
+                    label = tr("اشتراک‌گذاری", "Share File"),
+                    icon = Icons.Rounded.Share,
+                    accentColor = accentColor,
+                    onClick = onShareJsonFile,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(shareTag)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ExportActionChip(
+                    label = tr("کپی کل اطلاعات", "Copy Full JSON"),
+                    icon = Icons.Rounded.DataObject,
+                    accentColor = accentColor,
+                    onClick = onCopyFullJson,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(copyJsonTag)
+                )
+                ExportActionChip(
+                    label = tr("کپی فقط نام‌ها", "Copy Names"),
+                    icon = Icons.Rounded.FormatListBulleted,
+                    accentColor = InkMuted,
+                    onClick = onCopyNamesOnly,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(copyNamesTag)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExportActionChip(
+    label: String,
+    icon: ImageVector,
+    accentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = PureWhiteSurface,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, WarmBorder),
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

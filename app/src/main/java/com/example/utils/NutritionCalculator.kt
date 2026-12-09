@@ -152,17 +152,37 @@ object NutritionCalculator {
     }
 
     /**
-     * Exercise calories = MET * weight(kg) * (minutes / 60)
+     * Weight- and height-personalized exercise calorie calculation:
+     * Scales MET expenditure by user body weight and height-adjusted metabolic/lever factor (√(heightCm / 170)).
      */
-    fun calculateActivityCalories(met: Double, weightKg: Double, minutes: Int): Int {
-        return (met * weightKg * (minutes / 60.0)).roundToInt().coerceAtLeast(0)
+    fun calculateActivityCalories(
+        met: Double,
+        weightKg: Double,
+        minutes: Int,
+        heightCm: Double = 170.0
+    ): Int {
+        if (met <= 0.0 || minutes <= 0) return 0
+        val safeWeight = weightKg.coerceIn(30.0, 250.0)
+        val safeHeight = heightCm.coerceIn(120.0, 220.0)
+        val heightFactor = kotlin.math.sqrt(safeHeight / 170.0)
+        return (met * safeWeight * heightFactor * (minutes / 60.0)).roundToInt().coerceAtLeast(0)
     }
 
     /**
-     * Steps calories = steps * 0.04 * (weight / 70)
+     * Weight- and height-personalized walking step calories:
+     * Uses height-derived stride length (heightM * 0.415) -> distanceKm * weightKg * 0.72 kcal/kg/km.
      */
-    fun calculateStepsCalories(steps: Int, weightKg: Double): Int {
-        return (steps * 0.04 * (weightKg / 70.0)).roundToInt().coerceAtLeast(0)
+    fun calculateStepsCalories(
+        steps: Int,
+        weightKg: Double,
+        heightCm: Double = 170.0
+    ): Int {
+        if (steps <= 0) return 0
+        val safeWeight = weightKg.coerceIn(30.0, 250.0)
+        val safeHeightM = heightCm.coerceIn(120.0, 220.0) / 100.0
+        val strideMeters = (safeHeightM * 0.415).coerceIn(0.45, 1.15)
+        val distanceKm = (steps * strideMeters) / 1000.0
+        return (distanceKm * safeWeight * 0.72).roundToInt().coerceAtLeast(0)
     }
 
     /**

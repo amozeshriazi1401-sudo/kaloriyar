@@ -110,10 +110,14 @@ object MovementAnalyzer {
         val distanceKm = (safeSteps * strideMeters(heightCm, type)) / 1000.0
         val speedKmH = distanceKm / (effectiveMinutes / 60.0)
         val met = estimateMet(type, speedKmH)
-        val metCals = NutritionCalculator.calculateActivityCalories(met, safeWeight, effectiveMinutes)
-        val stepFloor = (NutritionCalculator.calculateStepsCalories(safeSteps, safeWeight) *
-            if (type == MovementType.RUNNING) 1.35 else 0.90).roundToInt()
-        val calories = maxOf(metCals, stepFloor).coerceAtLeast(1)
+        val metCals = NutritionCalculator.calculateActivityCalories(met, safeWeight, effectiveMinutes, heightCm)
+        val kcalPerKgPerKm = when (type) {
+            MovementType.RUNNING -> 1.03
+            MovementType.BRISK_WALKING -> 0.80
+            MovementType.WALKING -> 0.72
+        }
+        val biomechCals = (distanceKm * safeWeight * kcalPerKgPerKm).roundToInt()
+        val calories = maxOf(metCals, biomechCals).coerceAtLeast(1)
 
         return MovementAnalysis(
             type = type,
@@ -170,8 +174,14 @@ object MovementAnalyzer {
         val estimatedSteps = ((safeDist * 1000.0) / strideM).roundToInt().coerceAtLeast(1)
         val cadence = estimatedSteps.toDouble() / effectiveMinutes.toDouble()
         val met = estimateMet(type, speedKmH)
-        val calories = NutritionCalculator.calculateActivityCalories(met, safeWeight, effectiveMinutes)
-            .coerceAtLeast(1)
+        val metCals = NutritionCalculator.calculateActivityCalories(met, safeWeight, effectiveMinutes, heightCm)
+        val kcalPerKgPerKm = when (type) {
+            MovementType.RUNNING -> 1.03
+            MovementType.BRISK_WALKING -> 0.80
+            MovementType.WALKING -> 0.72
+        }
+        val biomechCals = (safeDist * safeWeight * kcalPerKgPerKm).roundToInt()
+        val calories = maxOf(metCals, biomechCals).coerceAtLeast(1)
 
         return MovementAnalysis(
             type = type,
@@ -208,9 +218,12 @@ object MovementAnalyzer {
                 (runningSteps / 150.0).roundToInt().coerceAtLeast(1)
             )
             val safeWeight = weightKg.coerceIn(30.0, 250.0)
-            val metCals = NutritionCalculator.calculateActivityCalories(9.0, safeWeight, runMins)
-            val stepRef = (NutritionCalculator.calculateStepsCalories(runningSteps, safeWeight) * 1.45).roundToInt()
-            maxOf(metCals, stepRef).coerceAtLeast(1)
+            val runDistKm = (runningSteps * strideMeters(heightCm, MovementType.RUNNING)) / 1000.0
+            val runSpeedKmH = runDistKm / (runMins / 60.0)
+            val runMet = estimateMet(MovementType.RUNNING, runSpeedKmH)
+            val metCals = NutritionCalculator.calculateActivityCalories(runMet, safeWeight, runMins, heightCm)
+            val biomechCals = (runDistKm * safeWeight * 1.03).roundToInt()
+            maxOf(metCals, biomechCals).coerceAtLeast(1)
         } else 0
 
         return walkCals + runCals
@@ -226,15 +239,17 @@ object MovementAnalyzer {
         if (steps <= 0) return 0
         val safeWeight = weightKg.coerceIn(30.0, 250.0)
         val mins = (durationSeconds / 60.0).coerceAtLeast(steps / if (type == MovementType.RUNNING) 155.0 else 105.0)
-        val met = when (type) {
-            MovementType.RUNNING -> 9.0
-            MovementType.BRISK_WALKING -> 4.5
-            MovementType.WALKING -> 3.5
+        val distKm = (steps * strideMeters(heightCm, type)) / 1000.0
+        val speedKmH = distKm / (mins / 60.0)
+        val met = estimateMet(type, speedKmH)
+        val metCals = NutritionCalculator.calculateActivityCalories(met, safeWeight, mins.roundToInt().coerceAtLeast(1), heightCm)
+        val kcalPerKgPerKm = when (type) {
+            MovementType.RUNNING -> 1.03
+            MovementType.BRISK_WALKING -> 0.80
+            MovementType.WALKING -> 0.72
         }
-        val metCals = (met * safeWeight * (mins / 60.0)).roundToInt()
-        val factor = if (type == MovementType.RUNNING) 1.45 else 1.0
-        val stepCals = (NutritionCalculator.calculateStepsCalories(steps, safeWeight) * factor).roundToInt()
-        return maxOf(metCals, stepCals).coerceAtLeast(1)
+        val biomechCals = (distKm * safeWeight * kcalPerKgPerKm).roundToInt()
+        return maxOf(metCals, biomechCals).coerceAtLeast(1)
     }
 
     fun estimateDistanceKm(

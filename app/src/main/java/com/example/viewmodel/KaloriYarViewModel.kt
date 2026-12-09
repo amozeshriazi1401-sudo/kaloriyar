@@ -292,11 +292,15 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         super.onCleared()
     }
 
-    private fun syncAutoStepsToDatabase(stepState: AutoStepState) {
+    private fun syncAutoStepsToDatabase(
+        stepState: AutoStepState,
+        weightOverride: Double? = null,
+        heightOverride: Double? = null
+    ) {
         if (stepState.todaySteps <= 0) return
         viewModelScope.launch {
-            val weight = uiState.value.profile?.currentWeightKg ?: 70.0
-            val height = uiState.value.profile?.heightCm ?: 170.0
+            val weight = weightOverride ?: uiState.value.profile?.currentWeightKg ?: 70.0
+            val height = heightOverride ?: uiState.value.profile?.heightCm ?: 170.0
             val burned = MovementAnalyzer.calculateAutoStepsTotalCalories(
                 walkingSteps = stepState.walkingSteps,
                 walkingDurationSeconds = stepState.walkingDurationSeconds,
@@ -782,7 +786,8 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         if (minutes <= 0) return
         viewModelScope.launch {
             val weight = uiState.value.profile?.currentWeightKg ?: 70.0
-            val burned = NutritionCalculator.calculateActivityCalories(activity.met, weight, minutes)
+            val height = uiState.value.profile?.heightCm ?: 170.0
+            val burned = NutritionCalculator.calculateActivityCalories(activity.met, weight, minutes, height)
             val entry = ActivityLogEntity(
                 dateKey = _selectedDateKey.value,
                 activityId = activity.id,
@@ -887,6 +892,13 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
             repository.addWeightEntry(dateKey, weightKg, note.trim())
             val syntheticEntry = WeightEntryEntity(dateKey = dateKey, weightKg = weightKg, note = note.trim())
             weightReminderManager.onWeightLogged(dateKey, uiState.value.weightEntries + syntheticEntry)
+            val currentAutoSteps = autoStepManager.state.value
+            if (currentAutoSteps.todaySteps > 0) {
+                syncAutoStepsToDatabase(
+                    stepState = currentAutoSteps,
+                    weightOverride = weightKg
+                )
+            }
             emitToast(
                 trLang(
                     _language.value,
@@ -918,6 +930,14 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 weightReminderManager.onWeightLogged(
                     todayKey,
                     uiState.value.weightEntries + WeightEntryEntity(dateKey = todayKey, weightKg = profile.currentWeightKg)
+                )
+            }
+            val currentAutoSteps = autoStepManager.state.value
+            if (currentAutoSteps.todaySteps > 0) {
+                syncAutoStepsToDatabase(
+                    stepState = currentAutoSteps,
+                    weightOverride = profile.currentWeightKg,
+                    heightOverride = profile.heightCm
                 )
             }
             emitToast("تنظیمات و مشخصات بدنی ذخیره شد")

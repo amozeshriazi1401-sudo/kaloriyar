@@ -756,4 +756,126 @@ class ExampleUnitTest {
             assertEquals(500, (parsed500 as com.example.utils.SmartFoodParseResult.Success).foods.size)
         }
     }
+
+    @Test
+    fun caloriesBurnedScaleWithBothWeightAndHeightAcrossPedometerAndExercises() {
+        // Exercises scale with both weight AND height
+        val actLightShort = NutritionCalculator.calculateActivityCalories(met = 6.0, weightKg = 60.0, minutes = 30, heightCm = 155.0)
+        val actHeavyShort = NutritionCalculator.calculateActivityCalories(met = 6.0, weightKg = 90.0, minutes = 30, heightCm = 155.0)
+        val actLightTall = NutritionCalculator.calculateActivityCalories(met = 6.0, weightKg = 60.0, minutes = 30, heightCm = 190.0)
+        assertTrue("Heavier user must burn more calories in exercises", actHeavyShort > actLightShort)
+        assertTrue("Taller user must burn more calories in exercises at same weight", actLightTall > actLightShort)
+
+        // Steps calorie formula scales with both weight AND height (via stride length)
+        val stepsLightShort = NutritionCalculator.calculateStepsCalories(steps = 5000, weightKg = 60.0, heightCm = 155.0)
+        val stepsHeavyShort = NutritionCalculator.calculateStepsCalories(steps = 5000, weightKg = 90.0, minutesWeightCheck(155.0))
+        val stepsLightTall = NutritionCalculator.calculateStepsCalories(steps = 5000, weightKg = 60.0, heightCm = 190.0)
+        assertTrue("Heavier user must burn more calories for same steps", stepsHeavyShort > stepsLightShort)
+        assertTrue("Taller user must burn more calories for same steps (longer stride)", stepsLightTall > stepsLightShort)
+
+        // MovementAnalyzer manual steps & auto steps scale with both weight and height
+        val walkShort = com.example.utils.MovementAnalyzer.analyzeFromSteps(5000, 50, weightKg = 70.0, heightCm = 155.0)
+        val walkTall = com.example.utils.MovementAnalyzer.analyzeFromSteps(5000, 50, weightKg = 70.0, heightCm = 190.0)
+        val walkHeavy = com.example.utils.MovementAnalyzer.analyzeFromSteps(5000, 50, weightKg = 95.0, heightCm = 155.0)
+        assertTrue(walkTall.distanceKm > walkShort.distanceKm)
+        assertTrue(walkTall.caloriesBurned > walkShort.caloriesBurned)
+        assertTrue(walkHeavy.caloriesBurned > walkShort.caloriesBurned)
+
+        val autoShort = com.example.utils.MovementAnalyzer.calculateAutoStepsTotalCalories(
+            walkingSteps = 4000,
+            walkingDurationSeconds = 2400,
+            runningSteps = 1000,
+            runningDurationSeconds = 400,
+            weightKg = 70.0,
+            heightCm = 155.0
+        )
+        val autoTall = com.example.utils.MovementAnalyzer.calculateAutoStepsTotalCalories(
+            walkingSteps = 4000,
+            walkingDurationSeconds = 2400,
+            runningSteps = 1000,
+            runningDurationSeconds = 400,
+            weightKg = 70.0,
+            heightCm = 190.0
+        )
+        val autoHeavy = com.example.utils.MovementAnalyzer.calculateAutoStepsTotalCalories(
+            walkingSteps = 4000,
+            walkingDurationSeconds = 2400,
+            runningSteps = 1000,
+            runningDurationSeconds = 400,
+            weightKg = 95.0,
+            heightCm = 155.0
+        )
+        assertTrue(autoTall > autoShort)
+        assertTrue(autoHeavy > autoShort)
+    }
+
+    private fun minutesWeightCheck(heightCm: Double): Double = heightCm
+
+    @Test
+    fun foodExportHelperExportsCompleteNutritionalJsonAndRoundTripsCleanly() {
+        val sampleFoods = listOf(
+            com.example.data.FoodItem(
+                id = "custom_pistachio",
+                name = "پسته تازه",
+                category = "میوه و تنقلات",
+                per100g = com.example.data.MacroPer100g(
+                    calories = 562.0,
+                    protein = 20.2,
+                    carbs = 27.2,
+                    fat = 45.3,
+                    sugar = 7.7,
+                    salt = 0.05,
+                    transFat = 0.0
+                ),
+                defaultUnit = "عدد",
+                units = listOf(
+                    com.example.data.FoodUnit("عدد", 1.5),
+                    com.example.data.FoodUnit("گرم", 1.0)
+                ),
+                isCustom = true
+            ),
+            com.example.data.FoodItem(
+                id = "ghormeh",
+                name = "خورشت قورمه‌سبزی",
+                category = "خورشت‌ها",
+                per100g = com.example.data.MacroPer100g(
+                    calories = 155.0,
+                    protein = 8.4,
+                    carbs = 7.2,
+                    fat = 10.5,
+                    sugar = 1.2,
+                    salt = 0.85,
+                    transFat = 0.1
+                ),
+                defaultUnit = "کاسه",
+                units = listOf(com.example.data.FoodUnit("کاسه", 250.0)),
+                isCustom = false
+            )
+        )
+
+        val json = com.example.utils.FoodExportHelper.exportFoodsToJson(sampleFoods)
+        assertTrue(json.contains("پسته تازه"))
+        assertTrue(json.contains("caloriesPer100g"))
+        assertTrue(json.contains("proteinPer100g"))
+        assertTrue(json.contains("unitLabel"))
+        assertTrue(json.contains("unitGrams"))
+
+        val parsed = com.example.utils.SmartFoodAiHelper.parseAiFoodOutput(json)
+        assertTrue(parsed is com.example.utils.SmartFoodParseResult.Success)
+        val restored = (parsed as com.example.utils.SmartFoodParseResult.Success).foods
+        assertEquals(2, restored.size)
+        assertEquals("پسته تازه", restored[0].name)
+        assertEquals(562.0, restored[0].caloriesPer100g, 0.01)
+        assertEquals(20.2, restored[0].proteinPer100g, 0.01)
+        assertEquals(45.3, restored[0].fatPer100g, 0.01)
+        assertEquals("عدد", restored[0].customUnitLabel)
+        assertEquals(1.5, restored[0].customUnitGrams, 0.01)
+        assertEquals("کاسه", restored[1].customUnitLabel)
+        assertEquals(250.0, restored[1].customUnitGrams, 0.01)
+
+        val allName = com.example.utils.FoodExportHelper.buildExportFilename(onlyCustom = false, todayDateKey = "2026-11-27")
+        val myName = com.example.utils.FoodExportHelper.buildExportFilename(onlyCustom = true, todayDateKey = "2026-11-27")
+        assertEquals("kaloriyar_all_foods_1405-09-06.json", allName)
+        assertEquals("kaloriyar_my_foods_1405-09-06.json", myName)
+    }
 }
