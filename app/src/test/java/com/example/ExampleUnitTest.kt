@@ -276,6 +276,20 @@ class ExampleUnitTest {
             assertTrue(report.formattedText.contains("چربی"))
             assertTrue(report.formattedText.contains("آب"))
         }
+
+        // Selecting yesterday (2026-11-29) on Home while today is 2026-11-30 produces Yesterday's full-day report
+        val yesterdayReport = com.example.utils.DietReportGenerator.generate(
+            uiState = uiState,
+            period = com.example.utils.ReportPeriod.DAY_1,
+            endDateKey = "2026-11-29",
+            todayDateKey = "2026-11-30"
+        )
+        assertEquals(1, yesterdayReport.loggedDaysCount)
+        assertEquals(290, yesterdayReport.avgCalories)
+        assertTrue(yesterdayReport.formattedText.contains("گزارش کامل ۱ روزه (دیروز"))
+        assertTrue(yesterdayReport.formattedText.contains("کل روز (۰۰:۰۰ تا ۲۴:۰۰)"))
+        assertTrue(yesterdayReport.formattedText.contains("برنج کته بدون روغن"))
+        assertTrue(!yesterdayReport.formattedText.contains("نان سنگک ماشینی"))
     }
 
     @Test

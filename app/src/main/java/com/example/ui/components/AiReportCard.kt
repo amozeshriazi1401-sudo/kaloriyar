@@ -69,6 +69,7 @@ import com.example.ui.theme.WaterColor
 import com.example.ui.theme.WaterContainer
 import com.example.utils.BiweeklyWeighInSchedule
 import com.example.utils.DietReportGenerator
+import com.example.utils.JalaliCalendar
 import com.example.utils.LocalAppLanguage
 import com.example.utils.MovementAnalyzer
 import com.example.utils.PersianTextUtils
@@ -90,11 +91,13 @@ import kotlinx.coroutines.delay
 fun AiDietReportCard(
     uiState: KaloriYarUiState,
     todayKey: String,
+    selectedDateKey: String = uiState.selectedDateKey,
     weighInSchedule: BiweeklyWeighInSchedule? = null,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lang = LocalAppLanguage.current
     var selectedPeriod by remember { mutableStateOf(ReportPeriod.DAY_1) }
     var reportTimestamp by remember { mutableStateOf(System.currentTimeMillis()) }
     var showPreview by remember { mutableStateOf(false) }
@@ -107,6 +110,41 @@ fun AiDietReportCard(
         }
     }
 
+    val isSelectedToday = selectedDateKey == todayKey
+    val isSelectedYesterday = remember(selectedDateKey, todayKey) {
+        selectedDateKey == JalaliCalendar.addDays(todayKey, -1)
+    }
+    val shortSelectedDate = formatLocalizedShortDate(selectedDateKey)
+    val effectiveEndDateKey = if (selectedPeriod == ReportPeriod.DAY_1) selectedDateKey else todayKey
+
+    val singleDayChipLabelFa = when {
+        isSelectedToday -> "۱ روزه (امروز)"
+        isSelectedYesterday -> "۱ روزه (دیروز)"
+        else -> "۱ روزه ($shortSelectedDate)"
+    }
+    val singleDayChipLabelEn = when {
+        isSelectedToday -> "Today (1d)"
+        isSelectedYesterday -> "Yesterday (1d)"
+        else -> "1d ($shortSelectedDate)"
+    }
+    val activePeriodLabel = if (selectedPeriod == ReportPeriod.DAY_1) {
+        if (lang.isEnglish) singleDayChipLabelEn else singleDayChipLabelFa
+    } else {
+        if (lang.isEnglish) {
+            when (selectedPeriod) {
+                ReportPeriod.DAY_1 -> singleDayChipLabelEn
+                ReportPeriod.DAYS_7 -> "7d"
+                ReportPeriod.DAYS_10 -> "10d"
+                ReportPeriod.MONTH_1 -> "1 mo"
+                ReportPeriod.MONTH_2 -> "2 mo"
+                ReportPeriod.MONTH_3 -> "3 mo"
+                ReportPeriod.MONTH_4 -> "4 mo"
+                ReportPeriod.MONTH_5 -> "5 mo"
+                ReportPeriod.MONTH_6 -> "6 mo"
+            }
+        } else selectedPeriod.shortLabel
+    }
+
     val report = remember(
         uiState.profile,
         uiState.targets,
@@ -116,15 +154,17 @@ fun AiDietReportCard(
         uiState.weightEntries,
         weighInSchedule,
         selectedPeriod,
+        effectiveEndDateKey,
         todayKey,
         reportTimestamp
     ) {
         DietReportGenerator.generate(
             uiState = uiState,
             period = selectedPeriod,
-            endDateKey = todayKey,
+            endDateKey = effectiveEndDateKey,
             weighInSchedule = weighInSchedule,
-            generatedAtMillis = reportTimestamp
+            generatedAtMillis = reportTimestamp,
+            todayDateKey = todayKey
         )
     }
 
@@ -170,17 +210,18 @@ fun AiDietReportCard(
                 }
             }
 
-            // Period Selector Strip (1d Today, 7d, 10d, 1m..6m)
-            val lang = LocalAppLanguage.current
+            // Period Selector Strip (1d Selected Day from Home, 7d, 10d, 1m..6m)
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(vertical = 2.dp)
             ) {
                 items(ReportPeriod.entries) { period ->
                     val selected = period == selectedPeriod
-                    val periodLabel = if (lang.isEnglish) {
+                    val periodLabel = if (period == ReportPeriod.DAY_1) {
+                        if (lang.isEnglish) singleDayChipLabelEn else singleDayChipLabelFa
+                    } else if (lang.isEnglish) {
                         when (period) {
-                            ReportPeriod.DAY_1 -> "Today (1d)"
+                            ReportPeriod.DAY_1 -> singleDayChipLabelEn
                             ReportPeriod.DAYS_7 -> "7d"
                             ReportPeriod.DAYS_10 -> "10d"
                             ReportPeriod.MONTH_1 -> "1 mo"
@@ -220,8 +261,9 @@ fun AiDietReportCard(
 
             // Date / Live Time Range Label
             Surface(
-                color = SoftCreamVariant.copy(alpha = 0.6f),
+                color = if (isSingleDay && !isSelectedToday) SaffronContainer else SoftCreamVariant,
                 shape = RoundedCornerShape(12.dp),
+                border = if (isSingleDay && !isSelectedToday) BorderStroke(1.dp, SaffronAccent.copy(alpha = 0.4f)) else null,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -233,10 +275,20 @@ fun AiDietReportCard(
                 ) {
                     Text(
                         text = if (isSingleDay) {
-                            tr(
-                                "امروز (${formatLocalizedShortDate(report.endDateKey)}) • ۰۰:۰۰ تا $generatedClockStr",
-                                "Today (${formatLocalizedShortDate(report.endDateKey)}) • 00:00 – $generatedClockStr"
-                            )
+                            when {
+                                isSelectedToday -> tr(
+                                    "امروز ($shortSelectedDate) • ۰۰:۰۰ تا $generatedClockStr",
+                                    "Today ($shortSelectedDate) • 00:00 – $generatedClockStr"
+                                )
+                                isSelectedYesterday -> tr(
+                                    "دیروز ($shortSelectedDate) • گزارش کامل روز",
+                                    "Yesterday ($shortSelectedDate) • Full Day Report"
+                                )
+                                else -> tr(
+                                    "روز انتخاب‌شده از خانه: $shortSelectedDate • کل روز",
+                                    "Selected from Home: $shortSelectedDate • Full Day"
+                                )
+                            }
                         } else {
                             tr(
                                 "بازه: ${formatLocalizedShortDate(report.startDateKey)} تا ${formatLocalizedShortDate(report.endDateKey)}",
@@ -269,28 +321,43 @@ fun AiDietReportCard(
             }
 
             // Compact 4-Metric Preview Strip
+            val singleDayCalLabel = when {
+                isSelectedToday -> tr("کالری امروز", "Today kcal")
+                isSelectedYesterday -> tr("کالری دیروز", "Yest. kcal")
+                else -> tr("کالری آن روز", "Day kcal")
+            }
+            val singleDayProteinLabel = when {
+                isSelectedToday -> tr("پروتئین امروز", "Protein")
+                isSelectedYesterday -> tr("پروتئین دیروز", "Protein")
+                else -> tr("پروتئین", "Protein")
+            }
+            val singleDayWaterLabel = when {
+                isSelectedToday -> tr("آب امروز", "Water")
+                isSelectedYesterday -> tr("آب دیروز", "Water")
+                else -> tr("آب", "Water")
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ReportMiniStat(
-                    label = if (isSingleDay) tr("کالری امروز", "Today kcal") else tr("میانگین کالری", "Avg kcal"),
+                    label = if (isSingleDay) singleDayCalLabel else tr("میانگین کالری", "Avg kcal"),
                     value = if (isSingleDay) fmtInt(report.avgCalories) else if (report.loggedDaysCount > 0) fmtInt(report.avgCalories) else "—",
-                    bg = SaffronContainer.copy(alpha = 0.7f),
+                    bg = SaffronContainer,
                     fg = SaffronAccent,
                     modifier = Modifier.weight(1f)
                 )
                 ReportMiniStat(
-                    label = if (isSingleDay) tr("پروتئین امروز", "Protein") else tr("پروتئین/روز", "Protein/d"),
+                    label = if (isSingleDay) singleDayProteinLabel else tr("پروتئین/روز", "Protein/d"),
                     value = if (isSingleDay) "${fmtDec(report.avgProteinGrams, 0)} ${tr("گ", "g")}" else if (report.loggedDaysCount > 0) "${fmtDec(report.avgProteinGrams, 0)} ${tr("گ", "g")}" else "—",
-                    bg = EmeraldContainer.copy(alpha = 0.65f),
+                    bg = EmeraldContainer,
                     fg = ProteinColor,
                     modifier = Modifier.weight(1f)
                 )
                 ReportMiniStat(
-                    label = if (isSingleDay) tr("آب امروز", "Water") else tr("آب/روز", "Water/d"),
+                    label = if (isSingleDay) singleDayWaterLabel else tr("آب/روز", "Water/d"),
                     value = "${fmtDec(report.avgWaterGlasses, if (isSingleDay) 0 else 1)} ${tr("لیوان", "gl")}",
-                    bg = WaterContainer.copy(alpha = 0.7f),
+                    bg = WaterContainer,
                     fg = WaterColor,
                     modifier = Modifier.weight(1f)
                 )
@@ -336,7 +403,7 @@ fun AiDietReportCard(
                     ) {
                         Text(
                             text = if (showPreview) tr("بستن پیش‌نمایش متن گزارش", "Hide Full Report Preview")
-                            else tr("مشاهده متن کامل گزارش (${selectedPeriod.shortLabel})", "Preview Full Report Text"),
+                            else tr("مشاهده متن کامل گزارش ($activePeriodLabel)", "Preview Full Report ($activePeriodLabel)"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = EmeraldPrimary
@@ -380,16 +447,23 @@ fun AiDietReportCard(
                         val freshReport = DietReportGenerator.generate(
                             uiState = uiState,
                             period = selectedPeriod,
-                            endDateKey = todayKey,
+                            endDateKey = effectiveEndDateKey,
                             weighInSchedule = weighInSchedule,
-                            generatedAtMillis = now
+                            generatedAtMillis = now,
+                            todayDateKey = todayKey
                         )
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         clipboard?.setPrimaryClip(
                             ClipData.newPlainText("گزارش رژیم کالری‌یار", freshReport.formattedText)
                         )
                         justCopied = true
-                        onShowMessage("گزارش ${selectedPeriod.shortLabel} کپی شد؛ حالا در هوش مصنوعی جای‌گذاری (Paste) کنید!")
+                        onShowMessage(
+                            if (lang.isEnglish) {
+                                "$activePeriodLabel report copied! Paste it into your AI assistant."
+                            } else {
+                                "گزارش $activePeriodLabel کپی شد؛ حالا در هوش مصنوعی جای‌گذاری (Paste) کنید!"
+                            }
+                        )
                     },
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
@@ -405,7 +479,7 @@ fun AiDietReportCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (justCopied) tr("کپی شد!", "Copied!") else tr("کپی گزارش ${selectedPeriod.shortLabel}", "Copy Report"),
+                        text = if (justCopied) tr("کپی شد!", "Copied!") else tr("کپی گزارش $activePeriodLabel", "Copy Report"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -418,13 +492,14 @@ fun AiDietReportCard(
                         val freshReport = DietReportGenerator.generate(
                             uiState = uiState,
                             period = selectedPeriod,
-                            endDateKey = todayKey,
+                            endDateKey = effectiveEndDateKey,
                             weighInSchedule = weighInSchedule,
-                            generatedAtMillis = now
+                            generatedAtMillis = now,
+                            todayDateKey = todayKey
                         )
                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "KaloriYar Diet Report (${selectedPeriod.fullLabel})")
+                            putExtra(Intent.EXTRA_SUBJECT, "KaloriYar Diet Report ($activePeriodLabel)")
                             putExtra(Intent.EXTRA_TEXT, freshReport.formattedText)
                         }
                         context.startActivity(Intent.createChooser(shareIntent, "Share Report"))

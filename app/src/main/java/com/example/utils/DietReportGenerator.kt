@@ -56,7 +56,8 @@ object DietReportGenerator {
         period: ReportPeriod,
         endDateKey: String = JalaliCalendar.getTodayDateKey(),
         weighInSchedule: BiweeklyWeighInSchedule? = null,
-        generatedAtMillis: Long = System.currentTimeMillis()
+        generatedAtMillis: Long = System.currentTimeMillis(),
+        todayDateKey: String = endDateKey
     ): DietReportSummary {
         val dateKeys = JalaliCalendar.getLastNDaysKeys(period.days, endDateKey)
         val startDateKey = dateKeys.first()
@@ -188,6 +189,7 @@ object DietReportGenerator {
         val text = if (period == ReportPeriod.DAY_1) {
             buildSingleDayReportText(
                 dateKey = endDateKey,
+                todayDateKey = todayDateKey,
                 generatedAtMillis = generatedAtMillis,
                 daySummary = todaySummary,
                 profile = profile,
@@ -278,6 +280,7 @@ object DietReportGenerator {
     @Suppress("LongParameterList")
     private fun buildSingleDayReportText(
         dateKey: String,
+        todayDateKey: String,
         generatedAtMillis: Long,
         daySummary: DailySummary,
         profile: UserProfileEntity,
@@ -296,55 +299,91 @@ object DietReportGenerator {
         val fmtDec = { v: Double -> PersianTextUtils.formatDecimal(v, 1) }
         val nowClock = MovementAnalyzer.formatClockTime(generatedAtMillis, AppLanguage.FA)
         val fullDate = JalaliCalendar.formatFullPersianDate(dateKey)
+        val isToday = dateKey == todayDateKey
+        val isYesterday = dateKey == JalaliCalendar.addDays(todayDateKey, -1)
+        val dayLabel = when {
+            isToday -> "امروز"
+            isYesterday -> "دیروز"
+            else -> "روز $fullDate"
+        }
 
-        sb.appendLine("سلام! لطفاً به‌عنوان متخصص تغذیه و رژیم‌درمانی، گزارش لحظه‌ای امروز من در «کالری‌یار» را (از ابتدای روز تا این لحظه) بررسی کن و دقیق بگو تا الان وضعیتم چطور بوده و برای باقیمانده امروز چه بخورم یا چه تغییری بدهم.")
-        sb.appendLine()
-        sb.appendLine("══════════════════════════════")
-        sb.appendLine("📊 گزارش لحظه‌ای امروز (۱ روزه — از شروع روز تا ساعت $nowClock)")
-        sb.appendLine("تاریخ: $fullDate")
-        sb.appendLine("بازه زمانی: از ساعت ۰۰:۰۰ تا ساعت $nowClock")
-        sb.appendLine("══════════════════════════════")
+        if (isToday) {
+            sb.appendLine("سلام! لطفاً به‌عنوان متخصص تغذیه و رژیم‌درمانی، گزارش لحظه‌ای امروز من در «کالری‌یار» را (از ابتدای روز تا این لحظه) بررسی کن و دقیق بگو تا الان وضعیتم چطور بوده و برای باقیمانده امروز چه بخورم یا چه تغییری بدهم.")
+            sb.appendLine()
+            sb.appendLine("══════════════════════════════")
+            sb.appendLine("📊 گزارش لحظه‌ای امروز (۱ روزه — از شروع روز تا ساعت $nowClock)")
+            sb.appendLine("تاریخ: $fullDate")
+            sb.appendLine("بازه زمانی: از ساعت ۰۰:۰۰ تا ساعت $nowClock")
+            sb.appendLine("══════════════════════════════")
+        } else {
+            val headerTag = if (isYesterday) "دیروز" else "روز انتخاب‌شده"
+            sb.appendLine("سلام! لطفاً به‌عنوان متخصص تغذیه و رژیم‌درمانی، گزارش کامل $dayLabel من در «کالری‌یار» را بررسی کن و دقیق بگو عملکرد آن روزم چطور بوده، چه کمبودها یا اضافه‌مصرف‌هایی داشته و برای روزهای بعد چه اصلاحی انجام بدهم.")
+            sb.appendLine()
+            sb.appendLine("══════════════════════════════")
+            sb.appendLine("📊 گزارش کامل ۱ روزه ($headerTag — $fullDate)")
+            sb.appendLine("تاریخ: $fullDate")
+            sb.appendLine("بازه زمانی: کل روز (۰۰:۰۰ تا ۲۴:۰۰)")
+            sb.appendLine("══════════════════════════════")
+        }
         sb.appendLine()
 
         // 1. Profile & Daily Targets
-        sb.appendLine("۱) مشخصات فردی و اهداف امروز:")
+        sb.appendLine("۱) مشخصات فردی و اهداف روزانه:")
         if (profile.name.isNotBlank()) {
             sb.appendLine("- نام: ${profile.name}")
         }
         sb.appendLine("- جنسیت: ${gender.label} | سن: ${fmtInt(profile.age)} سال | قد: ${fmtDec(profile.heightCm)} سانتی‌متر")
         sb.appendLine("- وزن فعلی: ${fmtDec(latestWeight)} ک‌گ | وزن هدف: ${fmtDec(profile.targetWeightKg)} ک‌گ | BMI: ${fmtDec(targets.bmi.value)} (${targets.bmi.label})")
         sb.appendLine("- سطح فعالیت: ${activity.label} | سرعت هدف: ${pace.label}")
-        sb.appendLine("- هدف کالری پایه امروز: ${fmtInt(daySummary.baseGoalCalories)} کالری | هدف موثر با ورزش: ${fmtInt(daySummary.effectiveGoalCalories)} کالری (کف ایمن: ${fmtInt(targets.safeFloorCalories)} کالری)")
-        sb.appendLine("- هدف ماکروهای امروز: پروتئین ${fmtInt(targets.proteinGrams)} گرم | کربوهیدرات ${fmtInt(targets.carbsGrams)} گرم | چربی ${fmtInt(targets.fatGrams)} گرم")
-        sb.appendLine("- هدف آب امروز: ${fmtInt(targets.waterGoalGlasses)} لیوان (${fmtInt(targets.waterGoalMl)} میلی‌لیتر)")
+        sb.appendLine("- هدف کالری پایه روزانه: ${fmtInt(daySummary.baseGoalCalories)} کالری | هدف موثر با ورزش: ${fmtInt(daySummary.effectiveGoalCalories)} کالری (کف ایمن: ${fmtInt(targets.safeFloorCalories)} کالری)")
+        sb.appendLine("- هدف ماکروهای روزانه: پروتئین ${fmtInt(targets.proteinGrams)} گرم | کربوهیدرات ${fmtInt(targets.carbsGrams)} گرم | چربی ${fmtInt(targets.fatGrams)} گرم")
+        sb.appendLine("- هدف آب روزانه: ${fmtInt(targets.waterGoalGlasses)} لیوان (${fmtInt(targets.waterGoalMl)} میلی‌لیتر)")
         sb.appendLine()
 
-        // 2. Live Calorie Balance up to this moment
-        sb.appendLine("۲) تراز کالری امروز تا ساعت $nowClock:")
+        // 2. Calorie Balance
+        if (isToday) {
+            sb.appendLine("۲) تراز کالری امروز تا ساعت $nowClock:")
+        } else {
+            sb.appendLine("۲) تراز کالری $dayLabel:")
+        }
         val effectiveGoal = daySummary.effectiveGoalCalories.coerceAtLeast(1)
         val consumedPct = ((daySummary.consumedCalories.toDouble() / effectiveGoal) * 100.0).roundToInt()
         val netCalories = (daySummary.consumedCalories - daySummary.burnedCalories).coerceAtLeast(0)
         val remaining = daySummary.remainingCalories
         val statusText = when {
-            daySummary.consumedCalories == 0 -> "هنوز وعده غذایی ثبت نشده است"
+            daySummary.consumedCalories == 0 -> if (isToday) "هنوز وعده غذایی ثبت نشده است" else "در این روز وعده غذایی ثبت نشده است"
             remaining < 0 -> "عبور از سقف مجاز (${fmtInt(abs(remaining))} کالری مازاد)"
             consumedPct >= 90 -> "نزدیک به سقف مجاز روزانه"
-            daySummary.consumedCalories < targets.safeFloorCalories -> "در جریان روز (هنوز کمتر از کف ایمن — تا پایان روز زمان باقی است)"
+            daySummary.consumedCalories < targets.safeFloorCalories -> if (isToday) {
+                "در جریان روز (هنوز کمتر از کف ایمن — تا پایان روز زمان باقی است)"
+            } else {
+                "کمتر از حداقل ایمن روزانه (${fmtInt(targets.safeFloorCalories)} کالری)"
+            }
             else -> "در محدوده سالم هدف"
         }
-        sb.appendLine("- کالری مصرف‌شده تا این لحظه: ${fmtInt(daySummary.consumedCalories)} کالری (${fmtInt(consumedPct)}٪ از هدف موثر ${fmtInt(daySummary.effectiveGoalCalories)})")
+        val consumedLabel = if (isToday) "کالری مصرف‌شده تا این لحظه" else "کل کالری مصرف‌شده"
+        val netLabel = if (isToday) "کالری خالص تا این لحظه" else "کالری خالص روز"
+        sb.appendLine("- $consumedLabel: ${fmtInt(daySummary.consumedCalories)} کالری (${fmtInt(consumedPct)}٪ از هدف موثر ${fmtInt(daySummary.effectiveGoalCalories)})")
         sb.appendLine("- کالری سوزانده‌شده از ورزش و قدم‌ها: ${fmtInt(daySummary.burnedCalories)} کالری")
-        sb.appendLine("- کالری خالص تا این لحظه: ${fmtInt(netCalories)} کالری")
+        sb.appendLine("- $netLabel: ${fmtInt(netCalories)} کالری")
         if (remaining >= 0) {
-            sb.appendLine("- کالری باقیمانده تا پایان امروز: ${fmtInt(remaining)} کالری")
+            if (isToday) {
+                sb.appendLine("- کالری باقیمانده تا پایان امروز: ${fmtInt(remaining)} کالری")
+            } else {
+                sb.appendLine("- کالری مصرف‌نشده نسبت به سقف روزانه: ${fmtInt(remaining)} کالری")
+            }
         } else {
-            sb.appendLine("- مازاد کالری نسبت به سقف امروز: +${fmtInt(abs(remaining))} کالری")
+            sb.appendLine("- مازاد کالری نسبت به سقف روزانه: +${fmtInt(abs(remaining))} کالری")
         }
-        sb.appendLine("- وضعیت فعلی: $statusText")
+        sb.appendLine("- وضعیت: $statusText")
         sb.appendLine()
 
-        // 3. Today's Macros so far + Remaining Grams
-        sb.appendLine("۳) وضعیت درشت‌مغذی‌ها تا این لحظه (پروتئین، کربوهیدرات، چربی):")
+        // 3. Macros + Remaining Grams
+        if (isToday) {
+            sb.appendLine("۳) وضعیت درشت‌مغذی‌ها تا این لحظه (پروتئین، کربوهیدرات، چربی):")
+        } else {
+            sb.appendLine("۳) وضعیت درشت‌مغذی‌های $dayLabel (پروتئین، کربوهیدرات، چربی):")
+        }
         val pGoal = targets.proteinGrams.coerceAtLeast(1)
         val cGoal = targets.carbsGrams.coerceAtLeast(1)
         val fGoal = targets.fatGrams.coerceAtLeast(1)
@@ -354,23 +393,28 @@ object DietReportGenerator {
         val pRem = (pGoal - daySummary.proteinGrams).coerceAtLeast(0.0)
         val cRem = (cGoal - daySummary.carbsGrams).coerceAtLeast(0.0)
         val fRem = (fGoal - daySummary.fatGrams).coerceAtLeast(0.0)
+        val macroRemLabel = if (isToday) "باقیمانده" else "کسری نسبت به هدف"
 
-        sb.appendLine("- پروتئین: ${fmtDec(daySummary.proteinGrams)} از ${fmtInt(pGoal)} گرم (${fmtInt(pPct)}٪) | باقیمانده: ${fmtDec(pRem)} گرم")
-        sb.appendLine("- کربوهیدرات: ${fmtDec(daySummary.carbsGrams)} از ${fmtInt(cGoal)} گرم (${fmtInt(cPct)}٪) | باقیمانده: ${fmtDec(cRem)} گرم")
-        sb.appendLine("- چربی: ${fmtDec(daySummary.fatGrams)} از ${fmtInt(fGoal)} گرم (${fmtInt(fPct)}٪) | باقیمانده: ${fmtDec(fRem)} گرم")
+        sb.appendLine("- پروتئین: ${fmtDec(daySummary.proteinGrams)} از ${fmtInt(pGoal)} گرم (${fmtInt(pPct)}٪) | $macroRemLabel: ${fmtDec(pRem)} گرم")
+        sb.appendLine("- کربوهیدرات: ${fmtDec(daySummary.carbsGrams)} از ${fmtInt(cGoal)} گرم (${fmtInt(cPct)}٪) | $macroRemLabel: ${fmtDec(cRem)} گرم")
+        sb.appendLine("- چربی: ${fmtDec(daySummary.fatGrams)} از ${fmtInt(fGoal)} گرم (${fmtInt(fPct)}٪) | $macroRemLabel: ${fmtDec(fRem)} گرم")
 
         val daySugar = daySummary.foodLogs.sumOf { it.sugar }
         val daySalt = daySummary.foodLogs.sumOf { it.salt }
         val dayTrans = daySummary.foodLogs.sumOf { it.transFat }
         if (daySugar > 0.05 || daySalt > 0.05 || dayTrans > 0.01) {
-            sb.appendLine("- موارد بسته‌بندی امروز: قند ${fmtDec(daySugar)} گرم | نمک ${PersianTextUtils.formatDecimal(daySalt, 2)} گرم | چربی ترانس ${PersianTextUtils.formatDecimal(dayTrans, 2)} گرم")
+            sb.appendLine("- موارد بسته‌بندی $dayLabel: قند ${fmtDec(daySugar)} گرم | نمک ${PersianTextUtils.formatDecimal(daySalt, 2)} گرم | چربی ترانس ${PersianTextUtils.formatDecimal(dayTrans, 2)} گرم")
         }
         sb.appendLine()
 
-        // 4. Exact Meal-by-Meal Food Breakdown for Today
-        sb.appendLine("۴) ریز وعده‌ها و غذاهای مصرف‌شده امروز (از ساعت ۰۰:۰۰ تا $nowClock):")
+        // 4. Exact Meal-by-Meal Food Breakdown
+        if (isToday) {
+            sb.appendLine("۴) ریز وعده‌ها و غذاهای مصرف‌شده امروز (از ساعت ۰۰:۰۰ تا $nowClock):")
+        } else {
+            sb.appendLine("۴) ریز وعده‌ها و غذاهای مصرف‌شده در $dayLabel:")
+        }
         if (daySummary.foodLogs.isEmpty()) {
-            sb.appendLine("- تا این لحظه هیچ وعده‌ای ثبت نشده است.")
+            sb.appendLine(if (isToday) "- تا این لحظه هیچ وعده‌ای ثبت نشده است." else "- در این روز هیچ وعده‌ای ثبت نشده است.")
         } else {
             MealType.entries.forEach { meal ->
                 val items = daySummary.foodLogs
@@ -398,25 +442,37 @@ object DietReportGenerator {
         }
         sb.appendLine()
 
-        // 5. Hydration Today so far
+        // 5. Hydration
         val waterMl = daySummary.waterGlasses * NutritionCalculator.GLASS_ML
         val waterPct = if (targets.waterGoalGlasses > 0) {
             ((daySummary.waterGlasses.toDouble() / targets.waterGoalGlasses) * 100.0).roundToInt()
         } else 0
         val waterRem = (targets.waterGoalGlasses - daySummary.waterGlasses).coerceAtLeast(0)
-        sb.appendLine("۵) وضعیت آب مصرفی امروز تا ساعت $nowClock:")
+        if (isToday) {
+            sb.appendLine("۵) وضعیت آب مصرفی امروز تا ساعت $nowClock:")
+        } else {
+            sb.appendLine("۵) وضعیت آب مصرفی $dayLabel:")
+        }
         sb.appendLine("- مصرف‌شده: ${fmtInt(daySummary.waterGlasses)} از ${fmtInt(targets.waterGoalGlasses)} لیوان (${fmtInt(waterMl)} از ${fmtInt(targets.waterGoalMl)} میلی‌لیتر — ${fmtInt(waterPct)}٪)")
-        sb.appendLine("- باقیمانده تا تکمیل هدف آب امروز: ${fmtInt(waterRem)} لیوان")
+        if (isToday) {
+            sb.appendLine("- باقیمانده تا تکمیل هدف آب امروز: ${fmtInt(waterRem)} لیوان")
+        } else {
+            sb.appendLine("- فاصله تا هدف آب روزانه: ${fmtInt(waterRem)} لیوان")
+        }
         sb.appendLine()
 
-        // 6. Activities & Steps Today
-        sb.appendLine("۶) فعالیت‌های ورزشی و قدم‌های امروز تا ساعت $nowClock:")
+        // 6. Activities & Steps
+        if (isToday) {
+            sb.appendLine("۶) فعالیت‌های ورزشی و قدم‌های امروز تا ساعت $nowClock:")
+        } else {
+            sb.appendLine("۶) فعالیت‌های ورزشی و قدم‌های $dayLabel:")
+        }
         if (daySummary.activityLogs.isEmpty()) {
-            sb.appendLine("- تا این لحظه فعالیت یا قدمی برای امروز ثبت نشده است.")
+            sb.appendLine(if (isToday) "- تا این لحظه فعالیت یا قدمی برای امروز ثبت نشده است." else "- در این روز فعالیت یا قدمی ثبت نشده است.")
         } else {
             val totalMins = daySummary.activityLogs.sumOf { it.minutes }
             val totalSteps = daySummary.activityLogs.sumOf { it.steps }
-            sb.appendLine("- مجموع کالری سوزانده‌شده امروز: ${fmtInt(daySummary.burnedCalories)} کالری | زمان کل: ${fmtInt(totalMins)} دقیقه | قدم‌ها: ${fmtInt(totalSteps)} قدم")
+            sb.appendLine("- مجموع کالری سوزانده‌شده $dayLabel: ${fmtInt(daySummary.burnedCalories)} کالری | زمان کل: ${fmtInt(totalMins)} دقیقه | قدم‌ها: ${fmtInt(totalSteps)} قدم")
             daySummary.activityLogs.sortedBy { it.timestamp }.forEach { act ->
                 val timeStr = if (act.timestamp > 0L) {
                     " [ساعت ${MovementAnalyzer.formatClockTime(act.timestamp, AppLanguage.FA)}]"
@@ -433,10 +489,10 @@ object DietReportGenerator {
 
         // 7. Weight Context
         sb.appendLine("۷) وضعیت وزن و روند اخیر:")
-        val todayWeightEntry = allWeightsSorted.lastOrNull { it.dateKey == dateKey }
-        if (todayWeightEntry != null) {
-            val notePart = if (todayWeightEntry.note.isNotBlank()) " (${todayWeightEntry.note})" else ""
-            sb.appendLine("- وزن ثبت‌شده امروز: ${fmtDec(todayWeightEntry.weightKg)} ک‌گ$notePart")
+        val dayWeightEntry = allWeightsSorted.lastOrNull { it.dateKey == dateKey }
+        if (dayWeightEntry != null) {
+            val notePart = if (dayWeightEntry.note.isNotBlank()) " (${dayWeightEntry.note})" else ""
+            sb.appendLine("- وزن ثبت‌شده در $dayLabel: ${fmtDec(dayWeightEntry.weightKg)} ک‌گ$notePart")
         }
         val totalSinceStart = latestWeight - profile.startWeightKg
         sb.appendLine("- تغییر کل از شروع رژیم: ${PersianTextUtils.formatSignedWeightDelta(totalSinceStart)} (از ${fmtDec(profile.startWeightKg)} به ${fmtDec(latestWeight)} ک‌گ)")
@@ -449,10 +505,17 @@ object DietReportGenerator {
 
         sb.appendLine()
         sb.appendLine("══════════════════════════════")
-        sb.appendLine("لطفاً بر اساس عملکرد امروزم تا ساعت $nowClock به من بگو:")
-        sb.appendLine("۱. تا این لحظه وضعیت کالری، پروتئین، کربوهیدرات، چربی، آب و تحرکم چطور بوده است؟")
-        sb.appendLine("۲. برای باقیمانده امروز دقیقاً چه وعده یا میان‌وعده ایرانی (با مقدار مشخص) بخورم تا کمبود پروتئین/کالری جبران شود و از سقف مجاز عبور نکنم؟")
-        sb.appendLine("۳. اگر امروز اشتباه تغذیه‌ای داشته‌ام، چطور تا پایان شب آن را متعادل کنم؟")
+        if (isToday) {
+            sb.appendLine("لطفاً بر اساس عملکرد امروزم تا ساعت $nowClock به من بگو:")
+            sb.appendLine("۱. تا این لحظه وضعیت کالری، پروتئین، کربوهیدرات، چربی، آب و تحرکم چطور بوده است؟")
+            sb.appendLine("۲. برای باقیمانده امروز دقیقاً چه وعده یا میان‌وعده ایرانی (با مقدار مشخص) بخورم تا کمبود پروتئین/کالری جبران شود و از سقف مجاز عبور نکنم؟")
+            sb.appendLine("۳. اگر امروز اشتباه تغذیه‌ای داشته‌ام، چطور تا پایان شب آن را متعادل کنم؟")
+        } else {
+            sb.appendLine("لطفاً بر اساس عملکرد $dayLabel من به من بگو:")
+            sb.appendLine("۱. وضعیت کالری، پروتئین، کربوهیدرات، چربی، آب و تحرکم در این روز چطور بوده است؟")
+            sb.appendLine("۲. مهم‌ترین ایراد یا نقطه قوت تغذیه‌ای این روز چه بوده و اگر کمبود یا اضافه‌مصرف داشته‌ام چطور در روزهای بعد جبرانش کنم؟")
+            sb.appendLine("۳. برای بهتر شدن وعده‌های مشابه در روزهای آینده چه جایگزین ایرانی و کاربردی پیشنهاد می‌دهی؟")
+        }
 
         return sb.toString().trimEnd()
     }

@@ -158,11 +158,12 @@ fun AnalyticsScreen(
                 WeeklyReportCard(report = weeklyReport)
             }
 
-            // 0.5 Comprehensive Copyable AI Diet Analysis Report (7d, 10d, 1m..6m)
+            // 0.5 Comprehensive Copyable AI Diet Analysis Report (1d selected date, 7d, 10d, 1m..6m)
             item {
                 AiDietReportCard(
                     uiState = uiState,
                     todayKey = todayKey,
+                    selectedDateKey = uiState.selectedDateKey,
                     weighInSchedule = biweeklySchedule,
                     onShowMessage = onShowMessage
                 )
