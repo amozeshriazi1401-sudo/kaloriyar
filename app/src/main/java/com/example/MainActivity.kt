@@ -535,6 +535,8 @@ fun KaloriYarApp(
                                 onLogQuickAdd = viewModel::logQuickAdd,
                                 onSaveCustomFood = viewModel::saveCustomFood,
                                 onSaveSmartFoods = viewModel::saveSmartCustomFoods,
+                                onUpdateFoodItem = viewModel::updateFoodItem,
+                                onResetBuiltInFood = viewModel::resetBuiltInFoodToDefault,
                                 onDeleteCustomFood = viewModel::deleteCustomFood,
                                 onToggleFavorite = viewModel::toggleFavorite,
                                 onCopyFromYesterday = viewModel::copyMealFromYesterday,

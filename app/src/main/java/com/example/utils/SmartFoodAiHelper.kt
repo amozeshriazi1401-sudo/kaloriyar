@@ -158,6 +158,35 @@ object SmartFoodAiHelper {
         )
     }
 
+    /**
+     * Strict JSON parser used by the in-app Food JSON Editor.
+     * Supports flat JSON objects, nested `per100g`/`units` JSON, single-item arrays,
+     * markdown ```json``` fences, and Persian/Arabic digits, while rejecting broken JSON syntax.
+     */
+    fun parseSingleFoodJsonStrict(rawText: String): SmartFoodParseResult {
+        val trimmed = rawText.removePrefix("\uFEFF").trim()
+        if (trimmed.isEmpty()) {
+            return SmartFoodParseResult.Error(
+                messageFa = "کادر JSON خالی است. یک JSON معتبر شامل نام و کالری غذا وارد کنید.",
+                messageEn = "JSON field is empty. Enter a valid JSON object with food name and calories."
+            )
+        }
+        val normalized = normalizeDigitsAndQuotes(trimmed)
+        val candidates = extractJsonCandidates(normalized)
+        for (candidate in candidates) {
+            val trimmedCand = candidate.trim()
+            if (!trimmedCand.startsWith("{") && !trimmedCand.startsWith("[")) continue
+            val parsed = tryParseJsonCandidate(trimmedCand)
+            if (parsed.isNotEmpty()) {
+                return SmartFoodParseResult.Success(listOf(parsed.first()))
+            }
+        }
+        return SmartFoodParseResult.Error(
+            messageFa = "ساختار JSON معتبر نیست یا فیلدهای اصلی (name و caloriesPer100g) مقدار صحیح ندارند. ویرگول‌ها و گیومه‌ها را بررسی کنید.",
+            messageEn = "Invalid JSON syntax or missing required fields (name and caloriesPer100g). Please check commas and quotes."
+        )
+    }
+
     private fun normalizeDigitsAndQuotes(input: String): String {
         val sb = StringBuilder(input.length)
         for (ch in input) {

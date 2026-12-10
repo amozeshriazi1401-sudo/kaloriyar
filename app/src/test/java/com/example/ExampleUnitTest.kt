@@ -878,4 +878,100 @@ class ExampleUnitTest {
         assertEquals("kaloriyar_all_foods_1405-09-06.json", allName)
         assertEquals("kaloriyar_my_foods_1405-09-06.json", myName)
     }
+
+    @Test
+    fun singleFoodJsonEditAndBuiltInOverrideMergeWorkCleanly() {
+        val builtInRice = com.example.data.FoodItem(
+            id = "kateh-no-oil",
+            name = "برنج کته بدون روغن (ساده)",
+            category = "غذاهای اصلی و پلوها",
+            per100g = com.example.data.MacroPer100g(calories = 132.0, protein = 2.8, carbs = 28.6, fat = 0.3),
+            defaultUnit = "کفگیر",
+            units = listOf(
+                com.example.data.FoodUnit("کفگیر", 110.0),
+                com.example.data.FoodUnit("قاشق غذاخوری", 25.0),
+                com.example.data.FoodUnit("گرم", 1.0)
+            ),
+            isCustom = false
+        )
+
+        // 1. Export single food JSON & edit/replace completely
+        val exportedJson = com.example.utils.FoodExportHelper.exportSingleFoodToJson(builtInRice)
+        assertTrue(exportedJson.trim().startsWith("{"))
+        assertTrue(exportedJson.contains("برنج کته بدون روغن (ساده)"))
+
+        val replacedJson = """
+            {
+              "name": "برنج کته خانگی من",
+              "category": "غذاهای اصلی و پلوها",
+              "caloriesPer100g": 145,
+              "proteinPer100g": 3.1,
+              "carbsPer100g": 30.0,
+              "fatPer100g": 1.2,
+              "sugarPer100g": 0.1,
+              "saltPer100g": 0.4,
+              "transFatPer100g": 0.0,
+              "unitLabel": "کفگیر",
+              "unitGrams": 120
+            }
+        """.trimIndent()
+        val parsed = com.example.utils.FoodExportHelper.parseSingleFoodJson(replacedJson)
+        assertTrue(parsed is com.example.utils.SmartFoodParseResult.Success)
+        val editedInput = (parsed as com.example.utils.SmartFoodParseResult.Success).foods.single()
+        assertEquals("برنج کته خانگی من", editedInput.name)
+        assertEquals(145.0, editedInput.caloriesPer100g, 0.01)
+        assertEquals(120.0, editedInput.customUnitGrams, 0.01)
+
+        // Broken JSON must fail strict validation
+        val broken = com.example.utils.FoodExportHelper.parseSingleFoodJson("{ \"name\": \"تست\", caloriesPer100g: ")
+        assertTrue(broken is com.example.utils.SmartFoodParseResult.Error)
+
+        // 2. Merging override into built-in catalog keeps unique IDs, updates values, preserves secondary units
+        val overrideEntity = com.example.data.CustomFoodEntity(
+            id = "kateh-no-oil",
+            name = editedInput.name,
+            category = editedInput.category,
+            caloriesPer100g = editedInput.caloriesPer100g,
+            proteinPer100g = editedInput.proteinPer100g,
+            carbsPer100g = editedInput.carbsPer100g,
+            fatPer100g = editedInput.fatPer100g,
+            defaultUnit = editedInput.customUnitLabel,
+            defaultUnitGrams = editedInput.customUnitGrams
+        )
+        val pureCustomEntity = com.example.data.CustomFoodEntity(
+            id = "custom-123",
+            name = "اسموتی اختصاصی من",
+            category = "نوشیدنی",
+            caloriesPer100g = 95.0,
+            defaultUnit = "لیوان",
+            defaultUnitGrams = 250.0
+        )
+
+        val merged = com.example.data.KaloriYarRepository.mergeBuiltInAndCustomFoods(
+            builtInFoods = listOf(builtInRice),
+            customEntities = listOf(overrideEntity, pureCustomEntity)
+        )
+        assertEquals(2, merged.allFoods.size)
+        assertEquals(1, merged.customFoods.size)
+        assertEquals("custom-123", merged.customFoods.single().id)
+        assertEquals(setOf("kateh-no-oil"), merged.editedBuiltInFoodIds)
+
+        val updatedBuiltIn = merged.builtInFoods.single()
+        assertEquals("برنج کته خانگی من", updatedBuiltIn.name)
+        assertEquals(145.0, updatedBuiltIn.per100g.calories, 0.01)
+        assertEquals(false, updatedBuiltIn.isCustom)
+        assertEquals(120.0, updatedBuiltIn.units.first { it.label == "کفگیر" }.grams, 0.01)
+        assertTrue(updatedBuiltIn.units.any { it.label == "قاشق غذاخوری" })
+        assertTrue(updatedBuiltIn.units.any { it.label == "گرم" })
+
+        // 3. Form-to-JSON live sync helper round-trips back to identical CustomFoodInput
+        val formSyncedJson = com.example.utils.FoodExportHelper.exportCustomFoodInputToJson(editedInput)
+        val reparsedFromFormJson = com.example.utils.FoodExportHelper.parseSingleFoodJson(formSyncedJson)
+        assertTrue(reparsedFromFormJson is com.example.utils.SmartFoodParseResult.Success)
+        val reparsedItem = (reparsedFromFormJson as com.example.utils.SmartFoodParseResult.Success).foods.single()
+        assertEquals(editedInput.name, reparsedItem.name)
+        assertEquals(editedInput.caloriesPer100g, reparsedItem.caloriesPer100g, 0.01)
+        assertEquals(editedInput.customUnitLabel, reparsedItem.customUnitLabel)
+        assertEquals(editedInput.customUnitGrams, reparsedItem.customUnitGrams, 0.01)
+    }
 }

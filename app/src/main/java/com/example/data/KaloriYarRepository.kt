@@ -49,12 +49,20 @@ class KaloriYarRepository(
         }
     }
 
-    fun customFoodEntityToFoodItem(entity: CustomFoodEntity): FoodItem {
+    fun customFoodEntityToFoodItem(
+        entity: CustomFoodEntity,
+        baseBuiltIn: FoodItem? = null
+    ): FoodItem {
         val units = buildList {
             if (entity.defaultUnit == "گرم") {
                 add(FoodUnit("گرم", 1.0))
             } else {
                 add(FoodUnit(entity.defaultUnit, entity.defaultUnitGrams.coerceAtLeast(1.0)))
+                baseBuiltIn?.units?.forEach { baseUnit ->
+                    if (baseUnit.label != entity.defaultUnit && baseUnit.label != "گرم") {
+                        add(baseUnit)
+                    }
+                }
                 add(FoodUnit("گرم", 1.0))
             }
         }
@@ -73,8 +81,78 @@ class KaloriYarRepository(
             ),
             defaultUnit = entity.defaultUnit,
             units = units,
-            isCustom = true
+            isCustom = baseBuiltIn == null
         )
+    }
+
+    companion object {
+        const val AUTO_STEP_ACTIVITY_ID = "auto-step-counter"
+
+        data class MergedFoodCatalog(
+            val builtInFoods: List<FoodItem>,
+            val customFoods: List<FoodItem>,
+            val allFoods: List<FoodItem>,
+            val editedBuiltInFoodIds: Set<String>
+        )
+
+        fun mergeBuiltInAndCustomFoods(
+            builtInFoods: List<FoodItem>,
+            customEntities: List<CustomFoodEntity>
+        ): MergedFoodCatalog {
+            val builtInIds = builtInFoods.map { it.id }.toSet()
+            val overridesById = customEntities
+                .filter { it.id in builtInIds }
+                .associateBy { it.id }
+
+            fun entityToItem(entity: CustomFoodEntity, baseBuiltIn: FoodItem?): FoodItem {
+                val units = buildList {
+                    if (entity.defaultUnit == "گرم") {
+                        add(FoodUnit("گرم", 1.0))
+                    } else {
+                        add(FoodUnit(entity.defaultUnit, entity.defaultUnitGrams.coerceAtLeast(1.0)))
+                        baseBuiltIn?.units?.forEach { baseUnit ->
+                            if (baseUnit.label != entity.defaultUnit && baseUnit.label != "گرم") {
+                                add(baseUnit)
+                            }
+                        }
+                        add(FoodUnit("گرم", 1.0))
+                    }
+                }
+                return FoodItem(
+                    id = entity.id,
+                    name = entity.name,
+                    category = entity.category,
+                    per100g = MacroPer100g(
+                        calories = entity.caloriesPer100g,
+                        protein = entity.proteinPer100g,
+                        carbs = entity.carbsPer100g,
+                        fat = entity.fatPer100g,
+                        sugar = entity.sugarPer100g,
+                        salt = entity.saltPer100g,
+                        transFat = entity.transFatPer100g
+                    ),
+                    defaultUnit = entity.defaultUnit,
+                    units = units,
+                    isCustom = baseBuiltIn == null
+                )
+            }
+
+            val pureCustomItems = customEntities
+                .filter { it.id !in builtInIds }
+                .map { entityToItem(it, baseBuiltIn = null) }
+
+            val effectiveBuiltIn = builtInFoods.map { builtIn ->
+                val override = overridesById[builtIn.id]
+                if (override != null) entityToItem(override, baseBuiltIn = builtIn) else builtIn
+            }
+
+            return MergedFoodCatalog(
+                builtInFoods = effectiveBuiltIn,
+                customFoods = pureCustomItems,
+                allFoods = pureCustomItems + effectiveBuiltIn,
+                editedBuiltInFoodIds = overridesById.keys
+            )
+        }
     }
 
     suspend fun saveProfile(profile: UserProfileEntity) = dao.upsertProfile(profile)
@@ -289,9 +367,5 @@ class KaloriYarRepository(
         dao.clearActivityLogs()
         dao.clearWaterLogs()
         dao.clearWeightEntries()
-    }
-
-    companion object {
-        const val AUTO_STEP_ACTIVITY_ID = "auto-step-counter"
     }
 }

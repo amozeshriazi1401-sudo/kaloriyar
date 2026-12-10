@@ -82,6 +82,7 @@ data class KaloriYarUiState(
     val builtInFoods: List<FoodItem> = emptyList(),
     val customFoods: List<FoodItem> = emptyList(),
     val allFoods: List<FoodItem> = emptyList(),
+    val editedBuiltInFoodIds: Set<String> = emptySet(),
     val favoriteFoodIds: Set<String> = emptySet(),
     val recentFoodIds: List<String> = emptyList(),
     val builtInActivities: List<ActivityCatalogItem> = emptyList(),
@@ -214,8 +215,10 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         metaFlow,
         logsFlow
     ) { catalog, dateKey, meta, logs ->
-        val customFoodItems = meta.customFoods.map { repository.customFoodEntityToFoodItem(it) }
-        val allFoods = customFoodItems + catalog.builtInFoods
+        val mergedCatalog = KaloriYarRepository.mergeBuiltInAndCustomFoods(
+            builtInFoods = catalog.builtInFoods,
+            customEntities = meta.customFoods
+        )
         val effectiveProfile = meta.profile ?: UserProfileEntity()
         val targets = NutritionCalculator.calculateTargets(effectiveProfile)
         val recentIds = logs.foodLogs
@@ -229,9 +232,10 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
             profile = meta.profile,
             targets = targets,
             selectedDateKey = dateKey,
-            builtInFoods = catalog.builtInFoods,
-            customFoods = customFoodItems,
-            allFoods = allFoods,
+            builtInFoods = mergedCatalog.builtInFoods,
+            customFoods = mergedCatalog.customFoods,
+            allFoods = mergedCatalog.allFoods,
+            editedBuiltInFoodIds = mergedCatalog.editedBuiltInFoodIds,
             favoriteFoodIds = meta.favorites.toSet(),
             recentFoodIds = recentIds,
             builtInActivities = catalog.builtInActivities,
@@ -772,6 +776,50 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             repository.deleteCustomFood(id)
             emitToast("غذای سفارشی حذف شد")
+        }
+    }
+
+    fun updateFoodItem(foodId: String, input: CustomFoodInput) {
+        val cleanName = input.name.trim()
+        if (cleanName.isBlank()) return
+        viewModelScope.launch {
+            val cleanUnit = input.customUnitLabel.trim()
+            val hasCustomServing = cleanUnit.isNotEmpty() && cleanUnit != "گرم" && input.customUnitGrams > 0.0
+            val entity = CustomFoodEntity(
+                id = foodId,
+                name = cleanName,
+                category = input.category,
+                caloriesPer100g = input.caloriesPer100g.coerceAtLeast(0.0),
+                proteinPer100g = input.proteinPer100g.coerceAtLeast(0.0),
+                carbsPer100g = input.carbsPer100g.coerceAtLeast(0.0),
+                fatPer100g = input.fatPer100g.coerceAtLeast(0.0),
+                sugarPer100g = input.sugarPer100g.coerceAtLeast(0.0),
+                saltPer100g = input.saltPer100g.coerceAtLeast(0.0),
+                transFatPer100g = input.transFatPer100g.coerceAtLeast(0.0),
+                defaultUnit = if (hasCustomServing) cleanUnit else "گرم",
+                defaultUnitGrams = if (hasCustomServing) input.customUnitGrams else 1.0
+            )
+            repository.saveCustomFood(entity)
+            emitToast(
+                trLang(
+                    _language.value,
+                    "اطلاعات «$cleanName» با موفقیت ویرایش و ذخیره شد",
+                    "Updated \"$cleanName\" successfully"
+                )
+            )
+        }
+    }
+
+    fun resetBuiltInFoodToDefault(foodId: String) {
+        viewModelScope.launch {
+            repository.deleteCustomFood(foodId)
+            emitToast(
+                trLang(
+                    _language.value,
+                    "اطلاعات غذا به حالت پیش‌فرض برنامه بازگردانده شد",
+                    "Food restored to default app values"
+                )
+            )
         }
     }
 

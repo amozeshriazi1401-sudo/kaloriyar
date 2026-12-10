@@ -66,6 +66,35 @@ object FoodExportHelper {
         return adapter.toJson(exportables)
     }
 
+    fun exportSingleFoodToJson(food: FoodItem): String {
+        val exportable = toExportable(food)
+        val adapter = moshi.adapter(ExportableFoodItem::class.java).indent("  ")
+        return adapter.toJson(exportable)
+    }
+
+    fun exportCustomFoodInputToJson(input: com.example.data.CustomFoodInput): String {
+        val cleanUnit = input.customUnitLabel.trim()
+        val hasCustomServing = cleanUnit.isNotEmpty() && cleanUnit != "گرم" && input.customUnitGrams > 0.0
+        val exportable = ExportableFoodItem(
+            name = input.name.trim(),
+            category = input.category,
+            caloriesPer100g = input.caloriesPer100g.coerceAtLeast(0.0),
+            proteinPer100g = input.proteinPer100g.coerceAtLeast(0.0),
+            carbsPer100g = input.carbsPer100g.coerceAtLeast(0.0),
+            fatPer100g = input.fatPer100g.coerceAtLeast(0.0),
+            sugarPer100g = input.sugarPer100g.coerceAtLeast(0.0),
+            saltPer100g = input.saltPer100g.coerceAtLeast(0.0),
+            transFatPer100g = input.transFatPer100g.coerceAtLeast(0.0),
+            unitLabel = if (hasCustomServing) cleanUnit else "گرم",
+            unitGrams = if (hasCustomServing) input.customUnitGrams else 1.0
+        )
+        val adapter = moshi.adapter(ExportableFoodItem::class.java).indent("  ")
+        return adapter.toJson(exportable)
+    }
+
+    fun parseSingleFoodJson(rawJson: String): SmartFoodParseResult =
+        SmartFoodAiHelper.parseSingleFoodJsonStrict(rawJson)
+
     fun buildExportFilename(
         onlyCustom: Boolean,
         todayDateKey: String = JalaliCalendar.getTodayDateKey()

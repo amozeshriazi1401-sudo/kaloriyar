@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RestaurantMenu
@@ -87,6 +88,7 @@ import com.example.data.FOOD_CATEGORIES
 import com.example.data.FoodItem
 import com.example.data.FoodUnit
 import com.example.data.MealType
+import com.example.ui.components.FoodJsonEditDialog
 import com.example.ui.components.PersianNumericField
 import com.example.ui.components.SmartFoodImportDialog
 import com.example.ui.components.SoftCard
@@ -137,6 +139,8 @@ fun FoodLoggerScreen(
     onLogQuickAdd: (String, MealType, Int, Double, Double, Double) -> Unit,
     onSaveCustomFood: (CustomFoodInput) -> Unit,
     onSaveSmartFoods: (List<CustomFoodInput>, MealType?) -> Unit = { list, _ -> list.forEach(onSaveCustomFood) },
+    onUpdateFoodItem: (String, CustomFoodInput) -> Unit = { _, _ -> },
+    onResetBuiltInFood: (String) -> Unit = {},
     onDeleteCustomFood: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onCopyFromYesterday: (MealType?) -> Unit,
@@ -146,6 +150,7 @@ fun FoodLoggerScreen(
     var selectedCategory by remember { mutableStateOf("همه") }
     var activeSubTab by remember { mutableStateOf(FoodSubTab.ALL) }
     var activeFoodForModal by remember { mutableStateOf<FoodItem?>(null) }
+    var editingFoodForJson by remember { mutableStateOf<FoodItem?>(null) }
     var showQuickAddDialog by remember { mutableStateOf(false) }
     var showCustomFoodDialog by remember { mutableStateOf(false) }
     var showSmartAiImportDialog by remember { mutableStateOf(false) }
@@ -695,6 +700,7 @@ fun FoodLoggerScreen(
                                 suggestion = suggestion,
                                 isFavorite = uiState.favoriteFoodIds.contains(suggestion.food.id),
                                 onCardClick = { activeFoodForModal = suggestion.food },
+                                onEditJsonClick = { editingFoodForJson = suggestion.food },
                                 onQuickLogClick = {
                                     onLogFood(suggestion.food, selectedMeal, suggestion.unit, suggestion.quantity)
                                 },
@@ -739,6 +745,7 @@ fun FoodLoggerScreen(
                 ) {
                     items(filteredFoods, key = { it.id }) { food ->
                         val isFav = uiState.favoriteFoodIds.contains(food.id)
+                        val isEditedBuiltIn = uiState.editedBuiltInFoodIds.contains(food.id)
                         val defaultUnit = food.units.firstOrNull { it.label == food.defaultUnit } ?: food.units.first()
                         val isGramDefault = defaultUnit.label == "گرم"
                         val displayCals = if (isGramDefault) {
@@ -766,11 +773,51 @@ fun FoodLoggerScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = food.name,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = food.name,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (isEditedBuiltIn) {
+                                            Surface(
+                                                color = SaffronContainer,
+                                                shape = RoundedCornerShape(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = tr("ویرایش‌شده", "Edited"),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = SaffronAccent,
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                                )
+                                            }
+                                        }
+                                        Surface(
+                                            color = EmeraldContainer,
+                                            shape = CircleShape,
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(CircleShape)
+                                                .clickable { editingFoodForJson = food }
+                                                .testTag("edit_food_json_${food.id}")
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Edit,
+                                                    contentDescription = tr("ویرایش JSON غذا", "Edit Food JSON"),
+                                                    tint = EmeraldPrimary,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                            }
+                                        }
+                                    }
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = subtitleUnit,
@@ -832,12 +879,31 @@ fun FoodLoggerScreen(
                 initialMeal = selectedMeal,
                 isFavorite = uiState.favoriteFoodIds.contains(food.id),
                 onToggleFavorite = { onToggleFavorite(food.id) },
+                onEditJson = {
+                    activeFoodForModal = null
+                    editingFoodForJson = food
+                },
                 onConfirm = { meal, unit, qty ->
                     onLogFood(food, meal, unit, qty)
                     activeFoodForModal = null
                 }
             )
         }
+    }
+
+    editingFoodForJson?.let { foodToEdit ->
+        FoodJsonEditDialog(
+            food = foodToEdit,
+            isEditedBuiltIn = uiState.editedBuiltInFoodIds.contains(foodToEdit.id),
+            onDismiss = { editingFoodForJson = null },
+            onSave = { foodId, updatedInput ->
+                onUpdateFoodItem(foodId, updatedInput)
+            },
+            onResetToDefault = { foodId ->
+                onResetBuiltInFood(foodId)
+            },
+            onShowMessage = onShowMessage
+        )
     }
 
     if (showQuickAddDialog) {
@@ -1258,6 +1324,7 @@ private fun SmartLoggerSuggestionCard(
     suggestion: MealSuggestion,
     isFavorite: Boolean,
     onCardClick: () -> Unit,
+    onEditJsonClick: () -> Unit,
     onQuickLogClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
@@ -1301,6 +1368,24 @@ private fun SmartLoggerSuggestionCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
+                    Surface(
+                        color = EmeraldContainer,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onEditJsonClick)
+                            .testTag("smart_edit_food_json_${suggestion.food.id}")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = tr("ویرایش JSON غذا", "Edit Food JSON"),
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
                     Surface(
                         color = badgeBg,
                         shape = RoundedCornerShape(6.dp)
@@ -1423,6 +1508,7 @@ private fun FoodLogDetailSheetContent(
     initialMeal: MealType,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    onEditJson: () -> Unit,
     onConfirm: (MealType, FoodUnit, Double) -> Unit
 ) {
     var meal by remember { mutableStateOf(initialMeal) }
@@ -1455,12 +1541,24 @@ private fun FoodLogDetailSheetContent(
                 Text(food.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                 Text(food.category, style = MaterialTheme.typography.bodySmall, color = InkMuted)
             }
-            IconButton(onClick = onToggleFavorite) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                    contentDescription = "علاقه‌مندی",
-                    tint = if (isFavorite) SaffronAccent else InkMuted
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onEditJson,
+                    modifier = Modifier.testTag("sheet_edit_food_json_${food.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = tr("ویرایش JSON غذا", "Edit Food JSON"),
+                        tint = EmeraldPrimary
+                    )
+                }
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                        contentDescription = "علاقه‌مندی",
+                        tint = if (isFavorite) SaffronAccent else InkMuted
+                    )
+                }
             }
         }
 
