@@ -335,8 +335,11 @@ object DietReportGenerator {
         sb.appendLine("- جنسیت: ${gender.label} | سن: ${fmtInt(profile.age)} سال | قد: ${fmtDec(profile.heightCm)} سانتی‌متر")
         sb.appendLine("- وزن فعلی: ${fmtDec(latestWeight)} ک‌گ | وزن هدف: ${fmtDec(profile.targetWeightKg)} ک‌گ | BMI: ${fmtDec(targets.bmi.value)} (${targets.bmi.label})")
         sb.appendLine("- سطح فعالیت: ${activity.label} | سرعت هدف: ${pace.label}")
+        val dayProteinGoal = daySummary.proteinGoalGrams.takeIf { it > 0 } ?: targets.proteinGrams
+        val dayCarbsGoal = daySummary.carbsGoalGrams.takeIf { it > 0 } ?: targets.carbsGrams
+        val dayFatGoal = daySummary.fatGoalGrams.takeIf { it > 0 } ?: targets.fatGrams
         sb.appendLine("- هدف کالری پایه روزانه: ${fmtInt(daySummary.baseGoalCalories)} کالری | هدف موثر با ورزش: ${fmtInt(daySummary.effectiveGoalCalories)} کالری (کف ایمن: ${fmtInt(targets.safeFloorCalories)} کالری)")
-        sb.appendLine("- هدف ماکروهای روزانه: پروتئین ${fmtInt(targets.proteinGrams)} گرم | کربوهیدرات ${fmtInt(targets.carbsGrams)} گرم | چربی ${fmtInt(targets.fatGrams)} گرم")
+        sb.appendLine("- هدف ماکروهای روزانه: پروتئین ${fmtInt(dayProteinGoal)} گرم | کربوهیدرات ${fmtInt(dayCarbsGoal)} گرم | چربی ${fmtInt(dayFatGoal)} گرم")
         sb.appendLine("- هدف آب روزانه: ${fmtInt(targets.waterGoalGlasses)} لیوان (${fmtInt(targets.waterGoalMl)} میلی‌لیتر)")
         sb.appendLine()
 
@@ -384,9 +387,9 @@ object DietReportGenerator {
         } else {
             sb.appendLine("۳) وضعیت درشت‌مغذی‌های $dayLabel (پروتئین، کربوهیدرات، چربی):")
         }
-        val pGoal = targets.proteinGrams.coerceAtLeast(1)
-        val cGoal = targets.carbsGrams.coerceAtLeast(1)
-        val fGoal = targets.fatGrams.coerceAtLeast(1)
+        val pGoal = (daySummary.proteinGoalGrams.takeIf { it > 0 } ?: targets.proteinGrams).coerceAtLeast(1)
+        val cGoal = (daySummary.carbsGoalGrams.takeIf { it > 0 } ?: targets.carbsGrams).coerceAtLeast(1)
+        val fGoal = (daySummary.fatGoalGrams.takeIf { it > 0 } ?: targets.fatGrams).coerceAtLeast(1)
         val pPct = ((daySummary.proteinGrams / pGoal) * 100.0).roundToInt()
         val cPct = ((daySummary.carbsGrams / cGoal) * 100.0).roundToInt()
         val fPct = ((daySummary.fatGrams / fGoal) * 100.0).roundToInt()
@@ -633,14 +636,23 @@ object DietReportGenerator {
         if (loggedCount == 0) {
             sb.appendLine("- داده‌ای برای محاسبه ماکروها در این بازه ثبت نشده است.")
         } else {
-            val pGoalPct = ((avgProtein / targets.proteinGrams.coerceAtLeast(1)) * 100.0).roundToInt()
-            val cGoalPct = ((avgCarbs / targets.carbsGrams.coerceAtLeast(1)) * 100.0).roundToInt()
-            val fGoalPct = ((avgFat / targets.fatGrams.coerceAtLeast(1)) * 100.0).roundToInt()
+            val effectiveMacroGoals = NutritionCalculator.calculateMacroTargets(
+                totalCalories = avgEffectiveGoal,
+                proteinPct = targets.proteinPct,
+                carbsPct = targets.carbsPct,
+                fatPct = targets.fatPct
+            )
+            val pGoalPeriod = effectiveMacroGoals.proteinGrams.coerceAtLeast(1)
+            val cGoalPeriod = effectiveMacroGoals.carbsGrams.coerceAtLeast(1)
+            val fGoalPeriod = effectiveMacroGoals.fatGrams.coerceAtLeast(1)
+            val pGoalPct = ((avgProtein / pGoalPeriod) * 100.0).roundToInt()
+            val cGoalPct = ((avgCarbs / cGoalPeriod) * 100.0).roundToInt()
+            val fGoalPct = ((avgFat / fGoalPeriod) * 100.0).roundToInt()
             val proteinPerKg = avgProtein / latestWeight.coerceAtLeast(30.0)
 
-            sb.appendLine("- پروتئین: میانگین ${fmtDec(avgProtein)} گرم/روز (${fmtInt(pGoalPct)}٪ از هدف ${fmtInt(targets.proteinGrams)} گرم | ${fmtInt(actualProteinCalPct)}٪ از کل کالری | ${PersianTextUtils.formatDecimal(proteinPerKg, 2)} گرم به ازای هر کیلو وزن)")
-            sb.appendLine("- کربوهیدرات: میانگین ${fmtDec(avgCarbs)} گرم/روز (${fmtInt(cGoalPct)}٪ از هدف ${fmtInt(targets.carbsGrams)} گرم | ${fmtInt(actualCarbsCalPct)}٪ از کل کالری)")
-            sb.appendLine("- چربی: میانگین ${fmtDec(avgFat)} گرم/روز (${fmtInt(fGoalPct)}٪ از هدف ${fmtInt(targets.fatGrams)} گرم | ${fmtInt(actualFatCalPct)}٪ از کل کالری)")
+            sb.appendLine("- پروتئین: میانگین ${fmtDec(avgProtein)} گرم/روز (${fmtInt(pGoalPct)}٪ از هدف ${fmtInt(pGoalPeriod)} گرم | ${fmtInt(actualProteinCalPct)}٪ از کل کالری | ${PersianTextUtils.formatDecimal(proteinPerKg, 2)} گرم به ازای هر کیلو وزن)")
+            sb.appendLine("- کربوهیدرات: میانگین ${fmtDec(avgCarbs)} گرم/روز (${fmtInt(cGoalPct)}٪ از هدف ${fmtInt(cGoalPeriod)} گرم | ${fmtInt(actualCarbsCalPct)}٪ از کل کالری)")
+            sb.appendLine("- چربی: میانگین ${fmtDec(avgFat)} گرم/روز (${fmtInt(fGoalPct)}٪ از هدف ${fmtInt(fGoalPeriod)} گرم | ${fmtInt(actualFatCalPct)}٪ از کل کالری)")
             if (avgSugar > 0.05 || avgSalt > 0.05 || avgTransFat > 0.01) {
                 sb.appendLine("- موارد ثبت‌شده از غذاهای بسته‌بندی (میانگین روزانه): قند ${fmtDec(avgSugar)} گرم | نمک ${PersianTextUtils.formatDecimal(avgSalt, 2)} گرم | چربی ترانس ${PersianTextUtils.formatDecimal(avgTransFat, 2)} گرم")
             }

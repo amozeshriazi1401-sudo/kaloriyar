@@ -71,7 +71,10 @@ data class DailySummary(
     val fatGrams: Double,
     val waterGlasses: Int,
     val foodLogs: List<FoodLogEntity>,
-    val activityLogs: List<ActivityLogEntity>
+    val activityLogs: List<ActivityLogEntity>,
+    val proteinGoalGrams: Int = 0,
+    val carbsGoalGrams: Int = 0,
+    val fatGoalGrams: Int = 0
 )
 
 data class KaloriYarUiState(
@@ -103,6 +106,12 @@ data class KaloriYarUiState(
         val addExercise = profile?.addExerciseToGoal ?: true
         val effectiveGoal = if (addExercise) baseGoal + burned else baseGoal
         val remaining = effectiveGoal - consumed
+        val macroGoals = NutritionCalculator.calculateMacroTargets(
+            totalCalories = effectiveGoal,
+            proteinPct = targets.proteinPct,
+            carbsPct = targets.carbsPct,
+            fatPct = targets.fatPct
+        )
 
         return DailySummary(
             dateKey = dateKey,
@@ -116,7 +125,10 @@ data class KaloriYarUiState(
             fatGrams = dayFoods.sumOf { it.fat },
             waterGlasses = allWaterLogs[dateKey] ?: 0,
             foodLogs = dayFoods,
-            activityLogs = dayActivities
+            activityLogs = dayActivities,
+            proteinGoalGrams = macroGoals.proteinGrams,
+            carbsGoalGrams = macroGoals.carbsGrams,
+            fatGoalGrams = macroGoals.fatGrams
         )
     }
 
@@ -783,6 +795,8 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         val cleanName = input.name.trim()
         if (cleanName.isBlank()) return
         viewModelScope.launch {
+            val previousFood = uiState.value.allFoods.firstOrNull { it.id == foodId }
+            val rawBuiltIn = _catalogState.value.builtInFoods.firstOrNull { it.id == foodId }
             val cleanUnit = input.customUnitLabel.trim()
             val hasCustomServing = cleanUnit.isNotEmpty() && cleanUnit != "گرم" && input.customUnitGrams > 0.0
             val entity = CustomFoodEntity(
@@ -799,26 +813,53 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 defaultUnit = if (hasCustomServing) cleanUnit else "گرم",
                 defaultUnitGrams = if (hasCustomServing) input.customUnitGrams else 1.0
             )
-            repository.saveCustomFood(entity)
+            val updatedItem = repository.customFoodEntityToFoodItem(entity, baseBuiltIn = rawBuiltIn)
+            val updatedLogsCount = repository.saveFoodOverrideAndUpdateLogs(
+                entity = entity,
+                updatedFood = updatedItem,
+                previousDefaultUnitLabel = previousFood?.defaultUnit
+            )
             emitToast(
-                trLang(
-                    _language.value,
-                    "اطلاعات «$cleanName» با موفقیت ویرایش و ذخیره شد",
-                    "Updated \"$cleanName\" successfully"
-                )
+                if (updatedLogsCount > 0) {
+                    trLang(
+                        _language.value,
+                        "«$cleanName» ویرایش شد و ${PersianTextUtils.formatInt(updatedLogsCount)} وعده ثبت‌شده به‌روزرسانی گردید",
+                        "Updated \"$cleanName\" and recalculated $updatedLogsCount logged entries"
+                    )
+                } else {
+                    trLang(
+                        _language.value,
+                        "اطلاعات «$cleanName» با موفقیت ویرایش و ذخیره شد",
+                        "Updated \"$cleanName\" successfully"
+                    )
+                }
             )
         }
     }
 
     fun resetBuiltInFoodToDefault(foodId: String) {
         viewModelScope.launch {
-            repository.deleteCustomFood(foodId)
+            val previousFood = uiState.value.allFoods.firstOrNull { it.id == foodId }
+            val rawBuiltIn = _catalogState.value.builtInFoods.firstOrNull { it.id == foodId }
+            val updatedLogsCount = repository.resetBuiltInFoodAndUpdateLogs(
+                foodId = foodId,
+                defaultBuiltInFood = rawBuiltIn,
+                previousDefaultUnitLabel = previousFood?.defaultUnit
+            )
             emitToast(
-                trLang(
-                    _language.value,
-                    "اطلاعات غذا به حالت پیش‌فرض برنامه بازگردانده شد",
-                    "Food restored to default app values"
-                )
+                if (updatedLogsCount > 0) {
+                    trLang(
+                        _language.value,
+                        "غذا به پیش‌فرض برگشت و ${PersianTextUtils.formatInt(updatedLogsCount)} وعده ثبت‌شده اصلاح شد",
+                        "Restored default food and updated $updatedLogsCount logged entries"
+                    )
+                } else {
+                    trLang(
+                        _language.value,
+                        "اطلاعات غذا به حالت پیش‌فرض برنامه بازگردانده شد",
+                        "Food restored to default app values"
+                    )
+                }
             )
         }
     }

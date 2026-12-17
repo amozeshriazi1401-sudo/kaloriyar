@@ -208,7 +208,8 @@ fun FoodLoggerScreen(
     val selectedMealGoal = mealBudgets[selectedMeal] ?: 400
     val selectedMealConsumed = consumedByMeal[selectedMeal] ?: 0
     val selectedMealRemaining = selectedMealGoal - selectedMealConsumed
-    val remainingProtein = (uiState.targets.proteinGrams - summary.proteinGrams).coerceAtLeast(0.0)
+    val dailyProteinGoal = summary.proteinGoalGrams.takeIf { it > 0 } ?: uiState.targets.proteinGrams
+    val remainingProtein = (dailyProteinGoal - summary.proteinGrams).coerceAtLeast(0.0)
     val suggestionBudget = when {
         summary.remainingCalories <= 0 -> 0
         selectedMealRemaining >= 80 -> minOf(summary.remainingCalories, selectedMealRemaining)

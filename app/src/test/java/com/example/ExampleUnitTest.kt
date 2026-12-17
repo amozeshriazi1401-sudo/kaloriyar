@@ -974,4 +974,167 @@ class ExampleUnitTest {
         assertEquals(editedInput.customUnitLabel, reparsedItem.customUnitLabel)
         assertEquals(editedInput.customUnitGrams, reparsedItem.customUnitGrams, 0.01)
     }
+
+    @Test
+    fun exerciseMacroGoalsScaleWithBurnedCalories() {
+        val profile = UserProfileEntity(
+            gender = Gender.MALE.key,
+            age = 30,
+            heightCm = 178.0,
+            currentWeightKg = 80.0,
+            targetWeightKg = 75.0,
+            weeklyPace = WeeklyPace.MODERATE.key,
+            activityLevel = ActivityLevel.LIGHT.key,
+            addExerciseToGoal = true,
+            customCalories = 2000,
+            proteinPct = 30,
+            carbsPct = 45,
+            fatPct = 25,
+            onboardingCompleted = true
+        )
+        val targets = NutritionCalculator.calculateTargets(profile, "2026-12-17")
+        val uiState = com.example.viewmodel.KaloriYarUiState(
+            isLoading = false,
+            profile = profile,
+            targets = targets,
+            selectedDateKey = "2026-12-17",
+            allActivityLogs = listOf(
+                com.example.data.ActivityLogEntity(
+                    id = 1,
+                    dateKey = "2026-12-17",
+                    activityId = "running",
+                    name = "دویدن",
+                    minutes = 40,
+                    met = 8.5,
+                    caloriesBurned = 500
+                )
+            )
+        )
+
+        val activeDay = uiState.summaryForDate("2026-12-17")
+        val restDay = uiState.summaryForDate("2026-12-16")
+
+        assertEquals(2000, restDay.effectiveGoalCalories)
+        assertEquals(2500, activeDay.effectiveGoalCalories)
+        assertEquals(targets.proteinGrams, restDay.proteinGoalGrams)
+        assertEquals(targets.carbsGrams, restDay.carbsGoalGrams)
+        assertEquals(targets.fatGrams, restDay.fatGoalGrams)
+
+        // With +500 kcal exercise added (total 2500 kcal at 30/45/25):
+        // Protein = 2500 * 0.30 / 4 = 188g (vs 150g), Carbs = 281g (vs 225g), Fat = 69g (vs 56g)
+        assertTrue("Protein goal must increase when exercise calories are added", activeDay.proteinGoalGrams > restDay.proteinGoalGrams)
+        assertTrue("Carbs goal must increase when exercise calories are added", activeDay.carbsGoalGrams > restDay.carbsGoalGrams)
+        assertTrue("Fat goal must increase when exercise calories are added", activeDay.fatGoalGrams > restDay.fatGoalGrams)
+        assertEquals(188, activeDay.proteinGoalGrams)
+        assertEquals(281, activeDay.carbsGoalGrams)
+        assertEquals(69, activeDay.fatGoalGrams)
+
+        // When addExerciseToGoal = false, goals stay at base
+        val fixedUiState = uiState.copy(profile = profile.copy(addExerciseToGoal = false))
+        val fixedDay = fixedUiState.summaryForDate("2026-12-17")
+        assertEquals(2000, fixedDay.effectiveGoalCalories)
+        assertEquals(targets.proteinGrams, fixedDay.proteinGoalGrams)
+        assertEquals(targets.carbsGrams, fixedDay.carbsGoalGrams)
+        assertEquals(targets.fatGrams, fixedDay.fatGoalGrams)
+
+        // Single-day report reflects updated macro goals on exercise day
+        val dayReport = com.example.utils.DietReportGenerator.generate(
+            uiState = uiState,
+            period = com.example.utils.ReportPeriod.DAY_1,
+            endDateKey = "2026-12-17",
+            todayDateKey = "2026-12-17"
+        )
+        assertTrue(dayReport.formattedText.contains("پروتئین ۱۸۸ گرم"))
+        assertTrue(dayReport.formattedText.contains("کربوهیدرات ۲۸۱ گرم"))
+        assertTrue(dayReport.formattedText.contains("چربی ۶۹ گرم"))
+    }
+
+    @Test
+    fun editedFoodRecalculatesLoggedMealsAcrossAllDays() {
+        val editedFood = com.example.data.FoodItem(
+            id = "kateh-no-oil",
+            name = "برنج کته جدید",
+            category = "غذاهای اصلی و پلوها",
+            per100g = com.example.data.MacroPer100g(
+                calories = 200.0,
+                protein = 4.0,
+                carbs = 40.0,
+                fat = 2.0,
+                sugar = 0.5,
+                salt = 0.6,
+                transFat = 0.05
+            ),
+            defaultUnit = "پیمانه",
+            units = listOf(
+                com.example.data.FoodUnit("پیمانه", 150.0),
+                com.example.data.FoodUnit("گرم", 1.0)
+            ),
+            isCustom = false
+        )
+
+        // Log from yesterday using old default unit "کفگیر" (renamed to "پیمانه" = 150g)
+        val yesterdayLunch = com.example.data.FoodLogEntity(
+            id = 10,
+            dateKey = "2026-12-16",
+            mealType = com.example.data.MealType.LUNCH.key,
+            foodId = "kateh-no-oil",
+            foodName = "برنج کته قدیمی",
+            unitLabel = "کفگیر",
+            quantity = 2.0,
+            gramsPerUnit = 110.0,
+            calories = 290,
+            protein = 6.0,
+            carbs = 62.0,
+            fat = 0.6
+        )
+        val updatedYesterday = com.example.data.KaloriYarRepository.recalculateFoodLogEntry(
+            log = yesterdayLunch,
+            updatedFood = editedFood,
+            previousDefaultUnitLabel = "کفگیر"
+        )
+        // 2 * 150g = 300g => factor 3.0 => 600 kcal, P=12, C=120, F=6
+        assertEquals("برنج کته جدید", updatedYesterday.foodName)
+        assertEquals("پیمانه", updatedYesterday.unitLabel)
+        assertEquals(150.0, updatedYesterday.gramsPerUnit, 0.01)
+        assertEquals(600, updatedYesterday.calories)
+        assertEquals(12.0, updatedYesterday.protein, 0.01)
+        assertEquals(120.0, updatedYesterday.carbs, 0.01)
+        assertEquals(6.0, updatedYesterday.fat, 0.01)
+        assertEquals(1.5, updatedYesterday.sugar, 0.01)
+        assertEquals(1.8, updatedYesterday.salt, 0.01)
+        assertEquals(0.15, updatedYesterday.transFat, 0.001)
+
+        // Log from today in grams stays in grams and updates nutrition
+        val todayDinnerGrams = com.example.data.FoodLogEntity(
+            id = 11,
+            dateKey = "2026-12-17",
+            mealType = com.example.data.MealType.DINNER.key,
+            foodId = "kateh-no-oil",
+            foodName = "برنج کته قدیمی",
+            unitLabel = "گرم",
+            quantity = 150.0,
+            gramsPerUnit = 1.0,
+            calories = 198,
+            protein = 4.2,
+            carbs = 42.9,
+            fat = 0.4
+        )
+        val updatedToday = com.example.data.KaloriYarRepository.recalculateFoodLogEntry(
+            log = todayDinnerGrams,
+            updatedFood = editedFood,
+            previousDefaultUnitLabel = "کفگیر"
+        )
+        assertEquals("برنج کته جدید", updatedToday.foodName)
+        assertEquals("گرم", updatedToday.unitLabel)
+        assertEquals(1.0, updatedToday.gramsPerUnit, 0.01)
+        assertEquals(300, updatedToday.calories)
+        assertEquals(6.0, updatedToday.protein, 0.01)
+
+        // Quick-add or other food IDs stay untouched
+        val quickAddLog = todayDinnerGrams.copy(id = 12, isQuickAdd = true, calories = 123)
+        assertEquals(
+            quickAddLog,
+            com.example.data.KaloriYarRepository.recalculateFoodLogEntry(quickAddLog, editedFood, "کفگیر")
+        )
+    }
 }

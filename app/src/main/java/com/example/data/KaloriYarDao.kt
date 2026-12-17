@@ -36,8 +36,14 @@ interface KaloriYarDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFoodLogs(logs: List<FoodLogEntity>)
 
+    @Query("SELECT * FROM food_logs WHERE foodId = :foodId AND isQuickAdd = 0")
+    suspend fun getFoodLogsByFoodIdOnce(foodId: String): List<FoodLogEntity>
+
     @Update
     suspend fun updateFoodLog(log: FoodLogEntity)
+
+    @Update
+    suspend fun updateFoodLogs(logs: List<FoodLogEntity>)
 
     @Query("DELETE FROM food_logs WHERE id = :id")
     suspend fun deleteFoodLogById(id: Long)

@@ -8,6 +8,7 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 class KaloriYarRepository(
     private val context: Context,
@@ -153,6 +154,49 @@ class KaloriYarRepository(
                 editedBuiltInFoodIds = overridesById.keys
             )
         }
+
+        fun recalculateFoodLogEntry(
+            log: FoodLogEntity,
+            updatedFood: FoodItem,
+            previousDefaultUnitLabel: String? = null
+        ): FoodLogEntity {
+            if (log.isQuickAdd || log.foodId != updatedFood.id) return log
+
+            val (resolvedUnitLabel, resolvedGramsPerUnit) = when {
+                log.unitLabel == "گرم" -> "گرم" to 1.0
+                else -> {
+                    val exactUnit = updatedFood.units.firstOrNull { it.label == log.unitLabel }
+                    when {
+                        exactUnit != null -> exactUnit.label to exactUnit.grams.coerceAtLeast(0.1)
+                        previousDefaultUnitLabel != null &&
+                            previousDefaultUnitLabel != "گرم" &&
+                            log.unitLabel == previousDefaultUnitLabel &&
+                            updatedFood.defaultUnit != "گرم" -> {
+                            val newDef = updatedFood.units.firstOrNull { it.label == updatedFood.defaultUnit }
+                                ?: updatedFood.units.firstOrNull { it.label != "گرم" }
+                            if (newDef != null) newDef.label to newDef.grams.coerceAtLeast(0.1)
+                            else log.unitLabel to log.gramsPerUnit.coerceAtLeast(0.1)
+                        }
+                        else -> log.unitLabel to log.gramsPerUnit.coerceAtLeast(0.1)
+                    }
+                }
+            }
+
+            val totalGrams = resolvedGramsPerUnit * log.quantity
+            val factor = totalGrams / 100.0
+            return log.copy(
+                foodName = updatedFood.name,
+                unitLabel = resolvedUnitLabel,
+                gramsPerUnit = resolvedGramsPerUnit,
+                calories = (updatedFood.per100g.calories * factor).roundToInt(),
+                protein = (updatedFood.per100g.protein * factor * 10.0).roundToInt() / 10.0,
+                carbs = (updatedFood.per100g.carbs * factor * 10.0).roundToInt() / 10.0,
+                fat = (updatedFood.per100g.fat * factor * 10.0).roundToInt() / 10.0,
+                sugar = (updatedFood.per100g.sugar * factor * 10.0).roundToInt() / 10.0,
+                salt = (updatedFood.per100g.salt * factor * 100.0).roundToInt() / 100.0,
+                transFat = (updatedFood.per100g.transFat * factor * 100.0).roundToInt() / 100.0
+            )
+        }
     }
 
     suspend fun saveProfile(profile: UserProfileEntity) = dao.upsertProfile(profile)
@@ -183,6 +227,37 @@ class KaloriYarRepository(
     }
 
     suspend fun deleteCustomFood(id: String) = dao.deleteCustomFoodById(id)
+
+    suspend fun saveFoodOverrideAndUpdateLogs(
+        entity: CustomFoodEntity,
+        updatedFood: FoodItem,
+        previousDefaultUnitLabel: String?
+    ): Int = database.withTransaction {
+        dao.upsertCustomFood(entity)
+        val existingLogs = dao.getFoodLogsByFoodIdOnce(entity.id)
+        if (existingLogs.isEmpty()) return@withTransaction 0
+        val recalculated = existingLogs.map {
+            recalculateFoodLogEntry(it, updatedFood, previousDefaultUnitLabel)
+        }
+        dao.updateFoodLogs(recalculated)
+        recalculated.size
+    }
+
+    suspend fun resetBuiltInFoodAndUpdateLogs(
+        foodId: String,
+        defaultBuiltInFood: FoodItem?,
+        previousDefaultUnitLabel: String?
+    ): Int = database.withTransaction {
+        dao.deleteCustomFoodById(foodId)
+        if (defaultBuiltInFood == null) return@withTransaction 0
+        val existingLogs = dao.getFoodLogsByFoodIdOnce(foodId)
+        if (existingLogs.isEmpty()) return@withTransaction 0
+        val recalculated = existingLogs.map {
+            recalculateFoodLogEntry(it, defaultBuiltInFood, previousDefaultUnitLabel)
+        }
+        dao.updateFoodLogs(recalculated)
+        recalculated.size
+    }
 
     suspend fun toggleFavorite(foodId: String, currentlyFavorite: Boolean) {
         if (currentlyFavorite) {

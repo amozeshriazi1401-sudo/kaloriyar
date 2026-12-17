@@ -301,9 +301,9 @@ fun DashboardScreen(
                 CalorieRingCard(
                     summary = summary,
                     addExerciseToGoal = uiState.profile?.addExerciseToGoal ?: true,
-                    proteinGoalGrams = uiState.targets.proteinGrams,
-                    carbsGoalGrams = uiState.targets.carbsGrams,
-                    fatGoalGrams = uiState.targets.fatGrams,
+                    proteinGoalGrams = summary.proteinGoalGrams.takeIf { it > 0 } ?: uiState.targets.proteinGrams,
+                    carbsGoalGrams = summary.carbsGoalGrams.takeIf { it > 0 } ?: uiState.targets.carbsGrams,
+                    fatGoalGrams = summary.fatGoalGrams.takeIf { it > 0 } ?: uiState.targets.fatGrams,
                     onBurnedCaloriesClick = { showBurnBreakdownDialog = true }
                 )
             }

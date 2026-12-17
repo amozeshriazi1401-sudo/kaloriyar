@@ -15,6 +15,12 @@ data class BmiResult(
     val categoryIndex: Int // 0=underweight, 1=normal, 2=overweight, 3=obese
 )
 
+data class MacroGramsTarget(
+    val proteinGrams: Int,
+    val carbsGrams: Int,
+    val fatGrams: Int
+)
+
 data class NutritionTargets(
     val bmr: Int,
     val tdee: Int,
@@ -74,6 +80,29 @@ object NutritionCalculator {
         return if (gender == Gender.MALE) SAFE_FLOOR_MALE else SAFE_FLOOR_FEMALE
     }
 
+    fun calculateMacroTargets(
+        totalCalories: Int,
+        proteinPct: Int,
+        carbsPct: Int,
+        fatPct: Int
+    ): MacroGramsTarget {
+        val safeCalories = totalCalories.coerceAtLeast(0)
+        val pPct = proteinPct.coerceIn(10, 60)
+        val cPct = carbsPct.coerceIn(10, 75)
+        val fPct = fatPct.coerceIn(10, 60)
+        val sumPct = (pPct + cPct + fPct).coerceAtLeast(1)
+
+        val normP = (pPct * 100.0 / sumPct).roundToInt()
+        val normC = (cPct * 100.0 / sumPct).roundToInt()
+        val normF = (100 - normP - normC).coerceAtLeast(5)
+
+        return MacroGramsTarget(
+            proteinGrams = ((safeCalories * (normP / 100.0)) / 4.0).roundToInt(),
+            carbsGrams = ((safeCalories * (normC / 100.0)) / 4.0).roundToInt(),
+            fatGrams = ((safeCalories * (normF / 100.0)) / 9.0).roundToInt()
+        )
+    }
+
     fun calculateTargets(profile: UserProfileEntity, todayDateKey: String = JalaliCalendar.getTodayDateKey()): NutritionTargets {
         val gender = Gender.fromKey(profile.gender)
         val activity = ActivityLevel.fromKey(profile.activityLevel)
@@ -106,9 +135,10 @@ object NutritionCalculator {
         val normC = (cPct * 100.0 / sumPct).roundToInt()
         val normF = (100 - normP - normC).coerceAtLeast(5)
 
-        val proteinGrams = ((effectiveBase * (normP / 100.0)) / 4.0).roundToInt()
-        val carbsGrams = ((effectiveBase * (normC / 100.0)) / 4.0).roundToInt()
-        val fatGrams = ((effectiveBase * (normF / 100.0)) / 9.0).roundToInt()
+        val macroTargets = calculateMacroTargets(effectiveBase, normP, normC, normF)
+        val proteinGrams = macroTargets.proteinGrams
+        val carbsGrams = macroTargets.carbsGrams
+        val fatGrams = macroTargets.fatGrams
 
         val waterMl = (profile.currentWeightKg * 35.0).roundToInt().coerceIn(1250, 5000)
         val waterGlasses = max(4, (waterMl.toDouble() / GLASS_ML).roundToInt())
