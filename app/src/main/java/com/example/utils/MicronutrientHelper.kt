@@ -26,11 +26,57 @@ data class MicronutrientTarget(
     val selector: (MicronutrientTotals) -> Double
 )
 
+data class DailyNeedsFulfillmentSummary(
+    val avgFulfillmentPercent: Int,
+    val metTargetCount: Int,
+    val totalEssentialCount: Int,
+    val saltRatio: Double,
+    val sodiumRatio: Double,
+    val hasData: Boolean
+)
+
 /**
  * Daily micronutrient & salt reference targets (RDA/AI for adults, WHO upper limit for salt/sodium)
  * plus shared helpers for summing, rounding, and backfilling legacy meal logs.
  */
 object MicronutrientHelper {
+
+    fun summarizeFulfillment(
+        totals: MicronutrientTotals,
+        gender: Gender,
+        age: Int = 30
+    ): DailyNeedsFulfillmentSummary {
+        val targets = dailyTargets(gender, age)
+        val essential = targets.filter { !it.isUpperLimit }
+        val hasData = totals.hasAnyMicronutrients() || totals.saltG > 0.0
+        val avgPct = if (hasData && essential.isNotEmpty()) {
+            val avgRatio = essential.map { t ->
+                (t.selector(totals) / t.dailyNeed.coerceAtLeast(0.001)).coerceIn(0.0, 1.0)
+            }.average()
+            (avgRatio * 100.0).toInt().coerceIn(0, 100)
+        } else 0
+        val metCount = if (hasData) {
+            essential.count { t ->
+                (t.selector(totals) / t.dailyNeed.coerceAtLeast(0.001)) >= 0.80
+            }
+        } else 0
+        val saltTarget = targets.firstOrNull { it.key == "salt" }
+        val sodiumTarget = targets.firstOrNull { it.key == "sodium" }
+        val saltRatio = if (saltTarget != null && saltTarget.dailyNeed > 0.0) {
+            saltTarget.selector(totals) / saltTarget.dailyNeed
+        } else 0.0
+        val sodiumRatio = if (sodiumTarget != null && sodiumTarget.dailyNeed > 0.0) {
+            sodiumTarget.selector(totals) / sodiumTarget.dailyNeed
+        } else 0.0
+        return DailyNeedsFulfillmentSummary(
+            avgFulfillmentPercent = avgPct,
+            metTargetCount = metCount,
+            totalEssentialCount = essential.size,
+            saltRatio = saltRatio,
+            sodiumRatio = sodiumRatio,
+            hasData = hasData
+        )
+    }
 
     fun dailyTargets(gender: Gender, age: Int = 30): List<MicronutrientTarget> {
         val isMale = gender == Gender.MALE

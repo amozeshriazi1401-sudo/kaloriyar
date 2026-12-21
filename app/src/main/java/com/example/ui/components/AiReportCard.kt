@@ -148,6 +148,7 @@ fun AiDietReportCard(
     val report = remember(
         uiState.profile,
         uiState.targets,
+        uiState.allFoods,
         uiState.allFoodLogs,
         uiState.allActivityLogs,
         uiState.allWaterLogs,
@@ -201,8 +202,8 @@ fun AiDietReportCard(
                     )
                     Text(
                         text = tr(
-                            "خوراک، ماکروها، آب، ورزش و روند وزن را کپی کنید تا هوش مصنوعی رژیم شما را تحلیل کند",
-                            "Copy your full meals, macros, water, workouts & weight trend to paste into any AI"
+                            "خوراک، ماکروها، نیاز روزانه (نمک، مواد معدنی و ویتامین‌ها)، آب، ورزش و روند وزن را کپی کنید",
+                            "Copy meals, macros, daily needs (salt, minerals & vitamins), water, workouts & weight trend"
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = InkMuted
@@ -381,6 +382,62 @@ fun AiDietReportCard(
                         fg = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1.1f)
                     )
+                }
+            }
+
+            // Daily Needs Fulfillment Summary Strip inside the Comprehensive Report
+            val needs = report.dailyNeedsFulfillment
+            if (needs.hasData) {
+                val saltHigh = needs.saltRatio > 1.0 || needs.sodiumRatio > 1.0
+                Surface(
+                    color = SoftCreamVariant,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, WarmBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("ai_report_daily_needs_summary")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isSingleDay) {
+                                    tr("نیاز روزانه این روز", "Daily Needs (This Day)")
+                                } else {
+                                    tr("نیاز روزانه در این بازه", "Daily Needs (Period Avg)")
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = EmeraldPrimary
+                            )
+                            Text(
+                                text = tr(
+                                    "تأمین میانگین ${fmtInt(needs.avgFulfillmentPercent)}٪ • ${fmtInt(needs.metTargetCount)} از ${fmtInt(needs.totalEssentialCount)} مورد ≥۸۰٪",
+                                    "Avg ${needs.avgFulfillmentPercent}% • ${needs.metTargetCount}/${needs.totalEssentialCount} met (≥80%)"
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            color = if (saltHigh) WarningContainer else EmeraldContainer,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = if (saltHigh) tr("نمک بالا", "High Salt") else tr("نمک متعادل", "Salt OK"),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (saltHigh) WarningCrimson else EmeraldPrimary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
                 }
             }
 

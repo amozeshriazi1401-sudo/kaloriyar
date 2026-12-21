@@ -1233,15 +1233,25 @@ class ExampleUnitTest {
         assertTrue(oneDayReport.formattedText.contains("ویتامین C"))
         assertTrue(oneDayReport.formattedText.contains("ویتامین B12"))
 
+        val multiDayUiState = uiState.copy(
+            allFoodLogs = listOf(
+                legacyById,
+                legacyById.copy(id = 3, dateKey = "2026-11-30", quantity = 150.0)
+            )
+        )
         val sevenDayReport = com.example.utils.DietReportGenerator.generate(
-            uiState = uiState,
+            uiState = multiDayUiState,
             period = com.example.utils.ReportPeriod.DAYS_7,
             endDateKey = "2026-12-01",
             todayDateKey = "2026-12-01"
         )
-        assertTrue(sevenDayReport.formattedText.contains("میانگین دریافت روزانه نمک، مواد معدنی و ویتامین‌ها"))
+        assertTrue(sevenDayReport.formattedText.contains("نیاز روزانه در این بازه"))
+        assertTrue(sevenDayReport.formattedText.contains("خلاصه تأمین نیاز روزانه"))
+        assertTrue(sevenDayReport.formattedText.contains("از ۲ روز"))
         assertTrue(sevenDayReport.formattedText.contains("آهن"))
         assertTrue(sevenDayReport.formattedText.contains("فولات (B9)"))
+        assertTrue(sevenDayReport.dailyNeedsFulfillment.hasData)
+        assertTrue(sevenDayReport.dailyNeedsFulfillment.avgFulfillmentPercent > 0)
 
         // 6. Deleting a built-in default food hides it from merged catalog without losing custom foods
         val customOnly = com.example.data.CustomFoodEntity(

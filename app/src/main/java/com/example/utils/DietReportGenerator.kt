@@ -41,6 +41,14 @@ data class DietReportSummary(
     val avgBurnedCalories: Int,
     val adherencePercent: Int,
     val periodWeightChangeKg: Double?,
+    val dailyNeedsFulfillment: DailyNeedsFulfillmentSummary = DailyNeedsFulfillmentSummary(
+        avgFulfillmentPercent = 0,
+        metTargetCount = 0,
+        totalEssentialCount = 23,
+        saltRatio = 0.0,
+        sodiumRatio = 0.0,
+        hasData = false
+    ),
     val formattedText: String
 )
 
@@ -125,11 +133,18 @@ object DietReportGenerator {
         val avgSugar = if (loggedCount > 0) periodFoodLogs.sumOf { it.sugar } / loggedCount else 0.0
         val avgSalt = if (loggedCount > 0) periodFoodLogs.sumOf { it.salt } / loggedCount else 0.0
         val avgTransFat = if (loggedCount > 0) periodFoodLogs.sumOf { it.transFat } / loggedCount else 0.0
+        val loggedDayMicronutrients = loggedFoodDays.map { it.micronutrients }
         val avgMicronutrients = if (loggedCount > 0) {
-            MicronutrientHelper.sumLogs(periodFoodLogs) / loggedCount.toDouble()
+            loggedDayMicronutrients.fold(com.example.data.MicronutrientTotals()) { acc, item -> acc + item } / loggedCount.toDouble()
         } else {
             com.example.data.MicronutrientTotals()
         }
+        val reportMicronutrients = if (period == ReportPeriod.DAY_1) summaries.last().micronutrients else avgMicronutrients
+        val dailyNeedsFulfillment = MicronutrientHelper.summarizeFulfillment(
+            totals = reportMicronutrients,
+            gender = gender,
+            age = profile.age
+        )
 
         // Meal distribution across logged food days
         val mealStats = MealType.entries.associateWith { meal ->
@@ -242,6 +257,7 @@ object DietReportGenerator {
                 avgSalt = avgSalt,
                 avgTransFat = avgTransFat,
                 avgMicronutrients = avgMicronutrients,
+                loggedDayMicronutrients = loggedDayMicronutrients,
                 mealStats = mealStats,
                 topFoods = topFoods,
                 waterTrackedDaysCount = waterTrackedDays.size,
@@ -279,6 +295,7 @@ object DietReportGenerator {
             avgBurnedCalories = if (period == ReportPeriod.DAY_1) todaySummary.burnedCalories else avgDailyBurnedAllPeriod,
             adherencePercent = adherencePct,
             periodWeightChangeKg = periodWeightChange,
+            dailyNeedsFulfillment = dailyNeedsFulfillment,
             formattedText = text
         )
     }
@@ -572,6 +589,7 @@ object DietReportGenerator {
         avgSalt: Double,
         avgTransFat: Double,
         avgMicronutrients: com.example.data.MicronutrientTotals,
+        loggedDayMicronutrients: List<com.example.data.MicronutrientTotals>,
         mealStats: Map<MealType, Triple<Int, Int, Int>>,
         topFoods: List<Triple<String, Int, Int>>,
         waterTrackedDaysCount: Int,
@@ -675,11 +693,12 @@ object DietReportGenerator {
             sb.appendLine()
             appendMicronutrientsSection(
                 sb = sb,
-                title = "۳-ب) میانگین دریافت روزانه نمک، مواد معدنی و ویتامین‌ها (در مقایسه با نیاز روزانه):",
+                title = "۳-ب) نیاز روزانه در این بازه (میانگین دریافت روزانه نمک، مواد معدنی و ویتامین‌ها در ${fmtInt(loggedCount)} روز ثبت‌شده):",
                 totals = avgMicronutrients,
                 gender = gender,
                 age = profile.age,
-                isAverage = true
+                isAverage = true,
+                dayTotalsList = loggedDayMicronutrients
             )
         }
         sb.appendLine()
@@ -808,7 +827,7 @@ object DietReportGenerator {
         sb.appendLine()
         sb.appendLine("══════════════════════════════")
         sb.appendLine("لطفاً بر اساس اعداد بالا به من بگو:")
-        sb.appendLine("۱. مهم‌ترین ایرادها و نقاط ضعف رژیم فعلی من چیست؟ (کالری، نسبت پروتئین/کربوهیدرات/چربی، وعده‌ها و غذاهای پرتکرار)")
+        sb.appendLine("۱. مهم‌ترین ایرادها و نقاط ضعف رژیم فعلی من چیست؟ (کالری، نسبت پروتئین/کربوهیدرات/چربی، نیاز روزانه نمک/مواد معدنی/ویتامین‌ها، وعده‌ها و غذاهای پرتکرار)")
         sb.appendLine("۲. آیا بین کالری مصرفی، فعالیت بدنی و تغییر وزن من تناقض یا نشانه استپ وزنی وجود دارد؟")
         sb.appendLine("۳. ۵ اقدام مشخص، کاربردی و متناسب با سفره ایرانی برای بهبود عملکردم در هفته آینده پیشنهاد بده.")
 
@@ -832,7 +851,8 @@ object DietReportGenerator {
         totals: com.example.data.MicronutrientTotals,
         gender: Gender,
         age: Int,
-        isAverage: Boolean
+        isAverage: Boolean,
+        dayTotalsList: List<com.example.data.MicronutrientTotals> = emptyList()
     ) {
         val targets = MicronutrientHelper.dailyTargets(gender, age)
         val fmtInt = PersianTextUtils::formatInt
@@ -843,6 +863,9 @@ object DietReportGenerator {
             return
         }
 
+        val summary = MicronutrientHelper.summarizeFulfillment(totals, gender, age)
+        sb.appendLine("- خلاصه تأمین نیاز روزانه (${fmtInt(summary.totalEssentialCount)} ماده معدنی و ویتامین اصلی): میانگین ${fmtInt(summary.avgFulfillmentPercent)}٪ | تأمین مناسب (≥۸۰٪) در ${fmtInt(summary.metTargetCount)} از ${fmtInt(summary.totalEssentialCount)} مورد")
+
         fun formatTargetLine(t: MicronutrientTarget): String {
             val valNum = t.selector(totals)
             val valStr = PersianTextUtils.formatDecimal(valNum, t.decimals)
@@ -851,7 +874,22 @@ object DietReportGenerator {
             val pct = ((valNum / t.dailyNeed.coerceAtLeast(0.001)) * 100.0).roundToInt()
             val limitLabel = if (t.isUpperLimit) "سقف مجاز " else "نیاز "
             val warn = if (t.isUpperLimit && pct > 100) " [هشدار: بالاتر از حد مجاز!]" else ""
-            return "  • ${t.labelFa}: $prefix$valStr از $limitLabel$needStr ${t.unitFa} (${fmtInt(pct)}٪)$warn"
+            val daysPart = if (isAverage && dayTotalsList.isNotEmpty()) {
+                val totalDays = dayTotalsList.size
+                if (t.isUpperLimit) {
+                    val overDays = dayTotalsList.count { d ->
+                        t.dailyNeed > 0.0 && (t.selector(d) / t.dailyNeed) > 1.0
+                    }
+                    if (overDays > 0) " | بالاتر از سقف در ${fmtInt(overDays)} از ${fmtInt(totalDays)} روز"
+                    else " | در محدوده مجاز در همه ${fmtInt(totalDays)} روز"
+                } else {
+                    val metDays = dayTotalsList.count { d ->
+                        t.dailyNeed > 0.0 && (t.selector(d) / t.dailyNeed) >= 0.80
+                    }
+                    " | تأمین ≥۸۰٪ در ${fmtInt(metDays)} از ${fmtInt(totalDays)} روز"
+                }
+            } else ""
+            return "  • ${t.labelFa}: $prefix$valStr از $limitLabel$needStr ${t.unitFa} (${fmtInt(pct)}٪)$daysPart$warn"
         }
 
         targets.filter { it.group == NutrientGroup.SALT }.forEach { sb.appendLine(formatTargetLine(it)) }

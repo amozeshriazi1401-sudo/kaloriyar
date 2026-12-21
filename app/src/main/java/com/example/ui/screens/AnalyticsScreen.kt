@@ -160,15 +160,13 @@ fun AnalyticsScreen(
                 WeeklyReportCard(report = weeklyReport)
             }
 
-            // 0.25 Daily Needs (Salt, 11 Minerals & 13 Vitamins for the selected day — works for older days too!)
+            // 0.25 Daily Needs (Salt, 11 Minerals & 13 Vitamins with Jalali calendar & period ranges)
             item {
-                val selectedDaySummary = uiState.selectedDaySummary
                 DailyNeedsCard(
-                    dateKey = uiState.selectedDateKey,
+                    uiState = uiState,
                     todayDateKey = todayKey,
                     gender = Gender.fromKey(profile?.gender ?: Gender.FEMALE.key),
-                    age = profile?.age ?: 30,
-                    totals = selectedDaySummary.micronutrients
+                    age = profile?.age ?: 30
                 )
             }
 
