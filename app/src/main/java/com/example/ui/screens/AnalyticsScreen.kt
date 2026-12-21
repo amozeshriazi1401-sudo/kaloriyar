@@ -51,11 +51,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.data.Gender
 import com.example.ui.components.AiDietReportCard
 import com.example.ui.components.BiweeklyWeighInScheduleCard
 import com.example.ui.components.BmiSpectrumBar
 import com.example.ui.components.CalorieBarPoint
 import com.example.ui.components.CalorieHistoryBarChart
+import com.example.ui.components.DailyNeedsCard
 import com.example.ui.components.SamsungHealthWeightDialog
 import com.example.ui.components.SectionTitle
 import com.example.ui.components.SoftCard
@@ -156,6 +158,18 @@ fun AnalyticsScreen(
                     WeeklyReportAnalyzer.analyze(last7Summaries, uiState.targets.effectiveBaseCalories)
                 }
                 WeeklyReportCard(report = weeklyReport)
+            }
+
+            // 0.25 Daily Needs (Salt, 11 Minerals & 13 Vitamins for the selected day — works for older days too!)
+            item {
+                val selectedDaySummary = uiState.selectedDaySummary
+                DailyNeedsCard(
+                    dateKey = uiState.selectedDateKey,
+                    todayDateKey = todayKey,
+                    gender = Gender.fromKey(profile?.gender ?: Gender.FEMALE.key),
+                    age = profile?.age ?: 30,
+                    totals = selectedDaySummary.micronutrients
+                )
             }
 
             // 0.5 Comprehensive Copyable AI Diet Analysis Report (1d selected date, 7d, 10d, 1m..6m)

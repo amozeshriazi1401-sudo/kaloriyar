@@ -75,8 +75,135 @@ data class MacroPer100g(
     val fat: Double = 0.0,
     val sugar: Double = 0.0,
     val salt: Double = 0.0,
-    val transFat: Double = 0.0
+    val transFat: Double = 0.0,
+    // Minerals (11)
+    val calciumMg: Double = 0.0,
+    val ironMg: Double = 0.0,
+    val magnesiumMg: Double = 0.0,
+    val phosphorusMg: Double = 0.0,
+    val potassiumMg: Double = 0.0,
+    val sodiumMg: Double = 0.0,
+    val zincMg: Double = 0.0,
+    val copperMg: Double = 0.0,
+    val manganeseMg: Double = 0.0,
+    val seleniumMcg: Double = 0.0,
+    val iodineMcg: Double = 0.0,
+    // Vitamins (13)
+    val vitaminAMcg: Double = 0.0,
+    val vitaminCMg: Double = 0.0,
+    val vitaminDMcg: Double = 0.0,
+    val vitaminEMg: Double = 0.0,
+    val vitaminKMcg: Double = 0.0,
+    val vitaminB1Mg: Double = 0.0,
+    val vitaminB2Mg: Double = 0.0,
+    val vitaminB3Mg: Double = 0.0,
+    val vitaminB5Mg: Double = 0.0,
+    val vitaminB6Mg: Double = 0.0,
+    val vitaminB7Mcg: Double = 0.0,
+    val vitaminB9Mcg: Double = 0.0,
+    val vitaminB12Mcg: Double = 0.0
 )
+
+/**
+ * Aggregated totals for salt (grams) and all 24 micronutrients (11 minerals + 13 vitamins).
+ */
+data class MicronutrientTotals(
+    val saltG: Double = 0.0,
+    // Minerals (11)
+    val calciumMg: Double = 0.0,
+    val ironMg: Double = 0.0,
+    val magnesiumMg: Double = 0.0,
+    val phosphorusMg: Double = 0.0,
+    val potassiumMg: Double = 0.0,
+    val sodiumMg: Double = 0.0,
+    val zincMg: Double = 0.0,
+    val copperMg: Double = 0.0,
+    val manganeseMg: Double = 0.0,
+    val seleniumMcg: Double = 0.0,
+    val iodineMcg: Double = 0.0,
+    // Vitamins (13)
+    val vitaminAMcg: Double = 0.0,
+    val vitaminCMg: Double = 0.0,
+    val vitaminDMcg: Double = 0.0,
+    val vitaminEMg: Double = 0.0,
+    val vitaminKMcg: Double = 0.0,
+    val vitaminB1Mg: Double = 0.0,
+    val vitaminB2Mg: Double = 0.0,
+    val vitaminB3Mg: Double = 0.0,
+    val vitaminB5Mg: Double = 0.0,
+    val vitaminB6Mg: Double = 0.0,
+    val vitaminB7Mcg: Double = 0.0,
+    val vitaminB9Mcg: Double = 0.0,
+    val vitaminB12Mcg: Double = 0.0
+) {
+    operator fun plus(o: MicronutrientTotals) = MicronutrientTotals(
+        saltG = saltG + o.saltG,
+        calciumMg = calciumMg + o.calciumMg,
+        ironMg = ironMg + o.ironMg,
+        magnesiumMg = magnesiumMg + o.magnesiumMg,
+        phosphorusMg = phosphorusMg + o.phosphorusMg,
+        potassiumMg = potassiumMg + o.potassiumMg,
+        sodiumMg = sodiumMg + o.sodiumMg,
+        zincMg = zincMg + o.zincMg,
+        copperMg = copperMg + o.copperMg,
+        manganeseMg = manganeseMg + o.manganeseMg,
+        seleniumMcg = seleniumMcg + o.seleniumMcg,
+        iodineMcg = iodineMcg + o.iodineMcg,
+        vitaminAMcg = vitaminAMcg + o.vitaminAMcg,
+        vitaminCMg = vitaminCMg + o.vitaminCMg,
+        vitaminDMcg = vitaminDMcg + o.vitaminDMcg,
+        vitaminEMg = vitaminEMg + o.vitaminEMg,
+        vitaminKMcg = vitaminKMcg + o.vitaminKMcg,
+        vitaminB1Mg = vitaminB1Mg + o.vitaminB1Mg,
+        vitaminB2Mg = vitaminB2Mg + o.vitaminB2Mg,
+        vitaminB3Mg = vitaminB3Mg + o.vitaminB3Mg,
+        vitaminB5Mg = vitaminB5Mg + o.vitaminB5Mg,
+        vitaminB6Mg = vitaminB6Mg + o.vitaminB6Mg,
+        vitaminB7Mcg = vitaminB7Mcg + o.vitaminB7Mcg,
+        vitaminB9Mcg = vitaminB9Mcg + o.vitaminB9Mcg,
+        vitaminB12Mcg = vitaminB12Mcg + o.vitaminB12Mcg
+    )
+
+    operator fun div(divisor: Double): MicronutrientTotals {
+        val d = if (divisor <= 0.0) 1.0 else divisor
+        return MicronutrientTotals(
+            saltG = saltG / d,
+            calciumMg = calciumMg / d,
+            ironMg = ironMg / d,
+            magnesiumMg = magnesiumMg / d,
+            phosphorusMg = phosphorusMg / d,
+            potassiumMg = potassiumMg / d,
+            sodiumMg = sodiumMg / d,
+            zincMg = zincMg / d,
+            copperMg = copperMg / d,
+            manganeseMg = manganeseMg / d,
+            seleniumMcg = seleniumMcg / d,
+            iodineMcg = iodineMcg / d,
+            vitaminAMcg = vitaminAMcg / d,
+            vitaminCMg = vitaminCMg / d,
+            vitaminDMcg = vitaminDMcg / d,
+            vitaminEMg = vitaminEMg / d,
+            vitaminKMcg = vitaminKMcg / d,
+            vitaminB1Mg = vitaminB1Mg / d,
+            vitaminB2Mg = vitaminB2Mg / d,
+            vitaminB3Mg = vitaminB3Mg / d,
+            vitaminB5Mg = vitaminB5Mg / d,
+            vitaminB6Mg = vitaminB6Mg / d,
+            vitaminB7Mcg = vitaminB7Mcg / d,
+            vitaminB9Mcg = vitaminB9Mcg / d,
+            vitaminB12Mcg = vitaminB12Mcg / d
+        )
+    }
+
+    fun hasAnyMicronutrients(): Boolean =
+        calciumMg > 0.0 || ironMg > 0.0 || magnesiumMg > 0.0 || phosphorusMg > 0.0 ||
+            potassiumMg > 0.0 || sodiumMg > 0.0 || zincMg > 0.0 || copperMg > 0.0 ||
+            manganeseMg > 0.0 || seleniumMcg > 0.0 || iodineMcg > 0.0 ||
+            vitaminAMcg > 0.0 || vitaminCMg > 0.0 || vitaminDMcg > 0.0 || vitaminEMg > 0.0 ||
+            vitaminKMcg > 0.0 || vitaminB1Mg > 0.0 || vitaminB2Mg > 0.0 || vitaminB3Mg > 0.0 ||
+            vitaminB5Mg > 0.0 || vitaminB6Mg > 0.0 || vitaminB7Mcg > 0.0 || vitaminB9Mcg > 0.0 ||
+            vitaminB12Mcg > 0.0
+}
 
 @JsonClass(generateAdapter = true)
 data class FoodUnit(
@@ -111,7 +238,8 @@ data class BackupPreferences(
     val biweeklyWeighInEnabled: Boolean = true,
     val biweeklyWeighInWeekday: Int = 0,
     val biweeklyWeighInNextDueDate: String = "",
-    val guidedTourCompleted: Boolean = true
+    val guidedTourCompleted: Boolean = true,
+    val deletedBuiltInFoodIds: List<String> = emptyList()
 )
 
 @JsonClass(generateAdapter = true)
@@ -154,5 +282,31 @@ data class CustomFoodInput(
     val saltPer100g: Double = 0.0,
     val transFatPer100g: Double = 0.0,
     val customUnitLabel: String = "",
-    val customUnitGrams: Double = 0.0
+    val customUnitGrams: Double = 0.0,
+    // Minerals (11)
+    val calciumMgPer100g: Double = 0.0,
+    val ironMgPer100g: Double = 0.0,
+    val magnesiumMgPer100g: Double = 0.0,
+    val phosphorusMgPer100g: Double = 0.0,
+    val potassiumMgPer100g: Double = 0.0,
+    val sodiumMgPer100g: Double = 0.0,
+    val zincMgPer100g: Double = 0.0,
+    val copperMgPer100g: Double = 0.0,
+    val manganeseMgPer100g: Double = 0.0,
+    val seleniumMcgPer100g: Double = 0.0,
+    val iodineMcgPer100g: Double = 0.0,
+    // Vitamins (13)
+    val vitaminAMcgPer100g: Double = 0.0,
+    val vitaminCMgPer100g: Double = 0.0,
+    val vitaminDMcgPer100g: Double = 0.0,
+    val vitaminEMgPer100g: Double = 0.0,
+    val vitaminKMcgPer100g: Double = 0.0,
+    val vitaminB1MgPer100g: Double = 0.0,
+    val vitaminB2MgPer100g: Double = 0.0,
+    val vitaminB3MgPer100g: Double = 0.0,
+    val vitaminB5MgPer100g: Double = 0.0,
+    val vitaminB6MgPer100g: Double = 0.0,
+    val vitaminB7McgPer100g: Double = 0.0,
+    val vitaminB9McgPer100g: Double = 0.0,
+    val vitaminB12McgPer100g: Double = 0.0
 )

@@ -323,6 +323,8 @@ object SmartFoodAiHelper {
             unitGrams = 0.0
         }
 
+        fun micro(vararg keys: String): Double = (firstNumber(map, keys.toList()) ?: 0.0).coerceAtLeast(0.0)
+
         return CustomFoodInput(
             name = name,
             category = category,
@@ -334,7 +336,31 @@ object SmartFoodAiHelper {
             saltPer100g = round2(salt.coerceIn(0.0, 100.0)),
             transFatPer100g = round2(transFat.coerceIn(0.0, 100.0)),
             customUnitLabel = unitLabel,
-            customUnitGrams = if (unitLabel.isNotBlank() && unitGrams > 0.0) round1(unitGrams.coerceAtMost(5000.0)) else 0.0
+            customUnitGrams = if (unitLabel.isNotBlank() && unitGrams > 0.0) round1(unitGrams.coerceAtMost(5000.0)) else 0.0,
+            calciumMgPer100g = round2(micro("calciummgper100g", "calciummg", "calcium")),
+            ironMgPer100g = round2(micro("ironmgper100g", "ironmg", "iron")),
+            magnesiumMgPer100g = round2(micro("magnesiummgper100g", "magnesiummg", "magnesium")),
+            phosphorusMgPer100g = round2(micro("phosphorusmgper100g", "phosphorusmg", "phosphorus")),
+            potassiumMgPer100g = round2(micro("potassiummgper100g", "potassiummg", "potassium")),
+            sodiumMgPer100g = round2(micro("sodiummgper100g", "sodiummg", "sodium")),
+            zincMgPer100g = round2(micro("zincmgper100g", "zincmg", "zinc")),
+            copperMgPer100g = round3(micro("coppermgper100g", "coppermg", "copper")),
+            manganeseMgPer100g = round3(micro("manganesemgper100g", "manganesemg", "manganese")),
+            seleniumMcgPer100g = round2(micro("seleniummcgper100g", "seleniummcg", "selenium")),
+            iodineMcgPer100g = round2(micro("iodinemcgper100g", "iodinemcg", "iodine")),
+            vitaminAMcgPer100g = round2(micro("vitaminamcgper100g", "vitaminamcg", "vitamina")),
+            vitaminCMgPer100g = round2(micro("vitamincmgper100g", "vitamincmg", "vitaminc")),
+            vitaminDMcgPer100g = round2(micro("vitamindmcgper100g", "vitamindmcg", "vitamind")),
+            vitaminEMgPer100g = round2(micro("vitaminemgper100g", "vitaminemg", "vitamine")),
+            vitaminKMcgPer100g = round2(micro("vitaminkmcgper100g", "vitaminkmcg", "vitamink")),
+            vitaminB1MgPer100g = round3(micro("vitaminb1mgper100g", "vitaminb1mg", "vitaminb1")),
+            vitaminB2MgPer100g = round3(micro("vitaminb2mgper100g", "vitaminb2mg", "vitaminb2")),
+            vitaminB3MgPer100g = round3(micro("vitaminb3mgper100g", "vitaminb3mg", "vitaminb3")),
+            vitaminB5MgPer100g = round3(micro("vitaminb5mgper100g", "vitaminb5mg", "vitaminb5")),
+            vitaminB6MgPer100g = round3(micro("vitaminb6mgper100g", "vitaminb6mg", "vitaminb6")),
+            vitaminB7McgPer100g = round2(micro("vitaminb7mcgper100g", "vitaminb7mcg", "vitaminb7")),
+            vitaminB9McgPer100g = round2(micro("vitaminb9mcgper100g", "vitaminb9mcg", "vitaminb9")),
+            vitaminB12McgPer100g = round2(micro("vitaminb12mcgper100g", "vitaminb12mcg", "vitaminb12"))
         )
     }
 
@@ -412,4 +438,5 @@ object SmartFoodAiHelper {
 
     private fun round1(v: Double): Double = kotlin.math.round(v * 10.0) / 10.0
     private fun round2(v: Double): Double = kotlin.math.round(v * 100.0) / 100.0
+    private fun round3(v: Double): Double = kotlin.math.round(v * 1000.0) / 1000.0
 }

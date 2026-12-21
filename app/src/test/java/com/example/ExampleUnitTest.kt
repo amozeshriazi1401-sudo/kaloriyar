@@ -1137,4 +1137,126 @@ class ExampleUnitTest {
             com.example.data.KaloriYarRepository.recalculateFoodLogEntry(quickAddLog, editedFood, "کفگیر")
         )
     }
+
+    @Test
+    fun micronutrientsMergedDatasetBackfillReportAndDefaultFoodDeletionWork() {
+        val moshi = com.squareup.moshi.Moshi.Builder()
+            .addLast(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory())
+            .build()
+        val foodsFile = java.io.File("src/main/assets/foods.json")
+        val foodsType = com.squareup.moshi.Types.newParameterizedType(List::class.java, com.example.data.FoodItem::class.java)
+        val foods = moshi.adapter<List<com.example.data.FoodItem>>(foodsType).fromJson(foodsFile.readText())!!
+
+        // 1. All 769 foods parsed with unique IDs and enriched micronutrients
+        assertTrue("Expected >= 769 foods after merge, got ${foods.size}", foods.size >= 769)
+        assertEquals(foods.size, foods.map { it.id }.toSet().size)
+        val withCalcium = foods.count { it.per100g.calciumMg > 0.0 }
+        assertTrue("Expected majority of foods to have calciumMg > 0, got $withCalcium", withCalcium >= 750)
+        val pizzaHome = foods.firstOrNull { it.name.contains("پیتزای خانگی با سوسیس") }
+        assertTrue("Expected newly merged food from attached file", pizzaHome != null)
+        assertTrue((pizzaHome!!.per100g.calciumMg) > 100.0)
+        assertTrue((pizzaHome.per100g.salt) > 0.5)
+
+        // 2. Daily micronutrient targets (salt + 11 minerals + 13 vitamins = 25)
+        val maleTargets = com.example.utils.MicronutrientHelper.dailyTargets(Gender.MALE, 30)
+        val femaleTargets = com.example.utils.MicronutrientHelper.dailyTargets(Gender.FEMALE, 30)
+        assertEquals(25, maleTargets.size)
+        assertEquals(1, maleTargets.count { it.group == com.example.utils.NutrientGroup.SALT })
+        assertEquals(11, maleTargets.count { it.group == com.example.utils.NutrientGroup.MINERAL })
+        assertEquals(13, maleTargets.count { it.group == com.example.utils.NutrientGroup.VITAMIN })
+        val maleIron = maleTargets.first { it.key == "iron" }.dailyNeed
+        val femaleIron = femaleTargets.first { it.key == "iron" }.dailyNeed
+        assertTrue("Adult female iron RDA should exceed male RDA", femaleIron > maleIron)
+
+        // 3. Export & SmartFoodAiHelper round-trip preserves micronutrients
+        val exportedSingle = com.example.utils.FoodExportHelper.exportSingleFoodToJson(pizzaHome)
+        val parsedSingle = com.example.utils.FoodExportHelper.parseSingleFoodJson(exportedSingle)
+        assertTrue(parsedSingle is com.example.utils.SmartFoodParseResult.Success)
+        val roundTripped = (parsedSingle as com.example.utils.SmartFoodParseResult.Success).foods.single()
+        assertEquals(pizzaHome.per100g.calciumMg, roundTripped.calciumMgPer100g, 0.05)
+        assertEquals(pizzaHome.per100g.vitaminCMg, roundTripped.vitaminCMgPer100g, 0.05)
+        assertEquals(pizzaHome.per100g.vitaminB12Mcg, roundTripped.vitaminB12McgPer100g, 0.05)
+
+        // 4. Legacy food logs get backfilled by ID and normalized Persian name (quick-add untouched)
+        val legacyById = com.example.data.FoodLogEntity(
+            id = 1,
+            dateKey = "2026-12-01",
+            mealType = com.example.data.MealType.LUNCH.key,
+            foodId = pizzaHome.id,
+            foodName = "پیتزا قدیمی",
+            unitLabel = "گرم",
+            quantity = 200.0,
+            gramsPerUnit = 1.0,
+            calories = 530,
+            protein = 25.0,
+            carbs = 56.0,
+            fat = 23.0
+        )
+        val legacyQuickAdd = legacyById.copy(id = 2, isQuickAdd = true, foodId = "quick-1", foodName = "سریع")
+        val backfilled = com.example.utils.MicronutrientHelper.computeBackfilledLogs(
+            logs = listOf(legacyById, legacyQuickAdd),
+            allFoods = foods
+        )
+        assertEquals(1, backfilled.size)
+        assertEquals(pizzaHome.per100g.calciumMg * 2.0, backfilled.first().calciumMg, 0.2)
+        assertTrue(backfilled.first().salt > 0.0)
+
+        // 5. AI Diet Report includes salt, minerals, and vitamins in 1-day and multi-day reports
+        val profile = UserProfileEntity(
+            name = "مریم",
+            gender = Gender.FEMALE.key,
+            age = 28,
+            heightCm = 165.0,
+            currentWeightKg = 62.0,
+            startWeightKg = 64.0,
+            targetWeightKg = 58.0,
+            weeklyPace = WeeklyPace.MODERATE.key,
+            activityLevel = ActivityLevel.LIGHT.key,
+            onboardingCompleted = true
+        )
+        val uiState = com.example.viewmodel.KaloriYarUiState(
+            isLoading = false,
+            profile = profile,
+            targets = NutritionCalculator.calculateTargets(profile, "2026-12-01"),
+            selectedDateKey = "2026-12-01",
+            allFoods = foods,
+            allFoodLogs = listOf(legacyById) // Even before DB write, summaryForDate resolves fallback!
+        )
+        val oneDayReport = com.example.utils.DietReportGenerator.generate(
+            uiState = uiState,
+            period = com.example.utils.ReportPeriod.DAY_1,
+            endDateKey = "2026-12-01",
+            todayDateKey = "2026-12-01"
+        )
+        assertTrue(oneDayReport.formattedText.contains("نمک"))
+        assertTrue(oneDayReport.formattedText.contains("کلسیم"))
+        assertTrue(oneDayReport.formattedText.contains("ویتامین C"))
+        assertTrue(oneDayReport.formattedText.contains("ویتامین B12"))
+
+        val sevenDayReport = com.example.utils.DietReportGenerator.generate(
+            uiState = uiState,
+            period = com.example.utils.ReportPeriod.DAYS_7,
+            endDateKey = "2026-12-01",
+            todayDateKey = "2026-12-01"
+        )
+        assertTrue(sevenDayReport.formattedText.contains("میانگین دریافت روزانه نمک، مواد معدنی و ویتامین‌ها"))
+        assertTrue(sevenDayReport.formattedText.contains("آهن"))
+        assertTrue(sevenDayReport.formattedText.contains("فولات (B9)"))
+
+        // 6. Deleting a built-in default food hides it from merged catalog without losing custom foods
+        val customOnly = com.example.data.CustomFoodEntity(
+            id = "custom-keep",
+            name = "خوراک من",
+            category = "غذاهای اصلی و پلوها",
+            caloriesPer100g = 120.0
+        )
+        val mergedAfterDelete = com.example.data.KaloriYarRepository.mergeBuiltInAndCustomFoods(
+            builtInFoods = foods.take(3),
+            customEntities = listOf(customOnly),
+            deletedBuiltInFoodIds = setOf(foods[0].id)
+        )
+        assertEquals(2, mergedAfterDelete.builtInFoods.size)
+        assertTrue(mergedAfterDelete.allFoods.none { it.id == foods[0].id })
+        assertTrue(mergedAfterDelete.allFoods.any { it.id == "custom-keep" })
+    }
 }

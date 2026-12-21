@@ -44,7 +44,33 @@ data class FoodLogEntity(
     val salt: Double = 0.0,
     val transFat: Double = 0.0,
     val isQuickAdd: Boolean = false,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    // Minerals (11)
+    val calciumMg: Double = 0.0,
+    val ironMg: Double = 0.0,
+    val magnesiumMg: Double = 0.0,
+    val phosphorusMg: Double = 0.0,
+    val potassiumMg: Double = 0.0,
+    val sodiumMg: Double = 0.0,
+    val zincMg: Double = 0.0,
+    val copperMg: Double = 0.0,
+    val manganeseMg: Double = 0.0,
+    val seleniumMcg: Double = 0.0,
+    val iodineMcg: Double = 0.0,
+    // Vitamins (13)
+    val vitaminAMcg: Double = 0.0,
+    val vitaminCMg: Double = 0.0,
+    val vitaminDMcg: Double = 0.0,
+    val vitaminEMg: Double = 0.0,
+    val vitaminKMcg: Double = 0.0,
+    val vitaminB1Mg: Double = 0.0,
+    val vitaminB2Mg: Double = 0.0,
+    val vitaminB3Mg: Double = 0.0,
+    val vitaminB5Mg: Double = 0.0,
+    val vitaminB6Mg: Double = 0.0,
+    val vitaminB7Mcg: Double = 0.0,
+    val vitaminB9Mcg: Double = 0.0,
+    val vitaminB12Mcg: Double = 0.0
 )
 
 @JsonClass(generateAdapter = true)
@@ -62,7 +88,33 @@ data class CustomFoodEntity(
     val transFatPer100g: Double = 0.0,
     val defaultUnit: String = "گرم",
     val defaultUnitGrams: Double = 1.0,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    // Minerals (11)
+    val calciumMgPer100g: Double = 0.0,
+    val ironMgPer100g: Double = 0.0,
+    val magnesiumMgPer100g: Double = 0.0,
+    val phosphorusMgPer100g: Double = 0.0,
+    val potassiumMgPer100g: Double = 0.0,
+    val sodiumMgPer100g: Double = 0.0,
+    val zincMgPer100g: Double = 0.0,
+    val copperMgPer100g: Double = 0.0,
+    val manganeseMgPer100g: Double = 0.0,
+    val seleniumMcgPer100g: Double = 0.0,
+    val iodineMcgPer100g: Double = 0.0,
+    // Vitamins (13)
+    val vitaminAMcgPer100g: Double = 0.0,
+    val vitaminCMgPer100g: Double = 0.0,
+    val vitaminDMcgPer100g: Double = 0.0,
+    val vitaminEMgPer100g: Double = 0.0,
+    val vitaminKMcgPer100g: Double = 0.0,
+    val vitaminB1MgPer100g: Double = 0.0,
+    val vitaminB2MgPer100g: Double = 0.0,
+    val vitaminB3MgPer100g: Double = 0.0,
+    val vitaminB5MgPer100g: Double = 0.0,
+    val vitaminB6MgPer100g: Double = 0.0,
+    val vitaminB7McgPer100g: Double = 0.0,
+    val vitaminB9McgPer100g: Double = 0.0,
+    val vitaminB12McgPer100g: Double = 0.0
 )
 
 @JsonClass(generateAdapter = true)

@@ -71,15 +71,7 @@ class KaloriYarRepository(
             id = entity.id,
             name = entity.name,
             category = entity.category,
-            per100g = MacroPer100g(
-                calories = entity.caloriesPer100g,
-                protein = entity.proteinPer100g,
-                carbs = entity.carbsPer100g,
-                fat = entity.fatPer100g,
-                sugar = entity.sugarPer100g,
-                salt = entity.saltPer100g,
-                transFat = entity.transFatPer100g
-            ),
+            per100g = macroPer100gFromEntity(entity),
             defaultUnit = entity.defaultUnit,
             units = units,
             isCustom = baseBuiltIn == null
@@ -88,6 +80,40 @@ class KaloriYarRepository(
 
     companion object {
         const val AUTO_STEP_ACTIVITY_ID = "auto-step-counter"
+
+        private fun macroPer100gFromEntity(entity: CustomFoodEntity) = MacroPer100g(
+            calories = entity.caloriesPer100g,
+            protein = entity.proteinPer100g,
+            carbs = entity.carbsPer100g,
+            fat = entity.fatPer100g,
+            sugar = entity.sugarPer100g,
+            salt = entity.saltPer100g,
+            transFat = entity.transFatPer100g,
+            calciumMg = entity.calciumMgPer100g,
+            ironMg = entity.ironMgPer100g,
+            magnesiumMg = entity.magnesiumMgPer100g,
+            phosphorusMg = entity.phosphorusMgPer100g,
+            potassiumMg = entity.potassiumMgPer100g,
+            sodiumMg = entity.sodiumMgPer100g,
+            zincMg = entity.zincMgPer100g,
+            copperMg = entity.copperMgPer100g,
+            manganeseMg = entity.manganeseMgPer100g,
+            seleniumMcg = entity.seleniumMcgPer100g,
+            iodineMcg = entity.iodineMcgPer100g,
+            vitaminAMcg = entity.vitaminAMcgPer100g,
+            vitaminCMg = entity.vitaminCMgPer100g,
+            vitaminDMcg = entity.vitaminDMcgPer100g,
+            vitaminEMg = entity.vitaminEMgPer100g,
+            vitaminKMcg = entity.vitaminKMcgPer100g,
+            vitaminB1Mg = entity.vitaminB1MgPer100g,
+            vitaminB2Mg = entity.vitaminB2MgPer100g,
+            vitaminB3Mg = entity.vitaminB3MgPer100g,
+            vitaminB5Mg = entity.vitaminB5MgPer100g,
+            vitaminB6Mg = entity.vitaminB6MgPer100g,
+            vitaminB7Mcg = entity.vitaminB7McgPer100g,
+            vitaminB9Mcg = entity.vitaminB9McgPer100g,
+            vitaminB12Mcg = entity.vitaminB12McgPer100g
+        )
 
         data class MergedFoodCatalog(
             val builtInFoods: List<FoodItem>,
@@ -98,7 +124,8 @@ class KaloriYarRepository(
 
         fun mergeBuiltInAndCustomFoods(
             builtInFoods: List<FoodItem>,
-            customEntities: List<CustomFoodEntity>
+            customEntities: List<CustomFoodEntity>,
+            deletedBuiltInFoodIds: Set<String> = emptySet()
         ): MergedFoodCatalog {
             val builtInIds = builtInFoods.map { it.id }.toSet()
             val overridesById = customEntities
@@ -123,15 +150,7 @@ class KaloriYarRepository(
                     id = entity.id,
                     name = entity.name,
                     category = entity.category,
-                    per100g = MacroPer100g(
-                        calories = entity.caloriesPer100g,
-                        protein = entity.proteinPer100g,
-                        carbs = entity.carbsPer100g,
-                        fat = entity.fatPer100g,
-                        sugar = entity.sugarPer100g,
-                        salt = entity.saltPer100g,
-                        transFat = entity.transFatPer100g
-                    ),
+                    per100g = macroPer100gFromEntity(entity),
                     defaultUnit = entity.defaultUnit,
                     units = units,
                     isCustom = baseBuiltIn == null
@@ -142,10 +161,12 @@ class KaloriYarRepository(
                 .filter { it.id !in builtInIds }
                 .map { entityToItem(it, baseBuiltIn = null) }
 
-            val effectiveBuiltIn = builtInFoods.map { builtIn ->
-                val override = overridesById[builtIn.id]
-                if (override != null) entityToItem(override, baseBuiltIn = builtIn) else builtIn
-            }
+            val effectiveBuiltIn = builtInFoods
+                .filter { it.id !in deletedBuiltInFoodIds }
+                .map { builtIn ->
+                    val override = overridesById[builtIn.id]
+                    if (override != null) entityToItem(override, baseBuiltIn = builtIn) else builtIn
+                }
 
             return MergedFoodCatalog(
                 builtInFoods = effectiveBuiltIn,
@@ -184,7 +205,7 @@ class KaloriYarRepository(
 
             val totalGrams = resolvedGramsPerUnit * log.quantity
             val factor = totalGrams / 100.0
-            return log.copy(
+            val baseUpdated = log.copy(
                 foodName = updatedFood.name,
                 unitLabel = resolvedUnitLabel,
                 gramsPerUnit = resolvedGramsPerUnit,
@@ -196,8 +217,23 @@ class KaloriYarRepository(
                 salt = (updatedFood.per100g.salt * factor * 100.0).roundToInt() / 100.0,
                 transFat = (updatedFood.per100g.transFat * factor * 100.0).roundToInt() / 100.0
             )
+            return com.example.utils.MicronutrientHelper.applyMicronutrientsFromFood(
+                log = baseUpdated,
+                food = updatedFood
+            )
         }
     }
+
+    suspend fun backfillMissingMicronutrientsForLogs(allFoods: List<FoodItem>): Int =
+        withContext(Dispatchers.IO) {
+            val allLogs = dao.getAllFoodLogsOnce()
+            val toUpdate = com.example.utils.MicronutrientHelper.computeBackfilledLogs(allLogs, allFoods)
+            if (toUpdate.isEmpty()) return@withContext 0
+            database.withTransaction {
+                dao.updateFoodLogs(toUpdate)
+            }
+            toUpdate.size
+        }
 
     suspend fun saveProfile(profile: UserProfileEntity) = dao.upsertProfile(profile)
 

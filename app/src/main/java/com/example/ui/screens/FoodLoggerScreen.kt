@@ -142,6 +142,8 @@ fun FoodLoggerScreen(
     onUpdateFoodItem: (String, CustomFoodInput) -> Unit = { _, _ -> },
     onResetBuiltInFood: (String) -> Unit = {},
     onDeleteCustomFood: (String) -> Unit,
+    onDeleteBuiltInFood: (String) -> Unit = {},
+    onRestoreDeletedBuiltInFoods: () -> Unit = {},
     onToggleFavorite: (String) -> Unit,
     onCopyFromYesterday: (MealType?) -> Unit,
     onShowMessage: (String) -> Unit = {}
@@ -151,6 +153,7 @@ fun FoodLoggerScreen(
     var activeSubTab by remember { mutableStateOf(FoodSubTab.ALL) }
     var activeFoodForModal by remember { mutableStateOf<FoodItem?>(null) }
     var editingFoodForJson by remember { mutableStateOf<FoodItem?>(null) }
+    var pendingDeleteFood by remember { mutableStateOf<FoodItem?>(null) }
     var showQuickAddDialog by remember { mutableStateOf(false) }
     var showCustomFoodDialog by remember { mutableStateOf(false) }
     var showSmartAiImportDialog by remember { mutableStateOf(false) }
@@ -849,14 +852,19 @@ fun FoodLoggerScreen(
                                         )
                                     }
 
-                                    if (food.isCustom) {
-                                        IconButton(onClick = { onDeleteCustomFood(food.id) }) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.DeleteOutline,
-                                                contentDescription = "حذف غذای سفارشی",
-                                                tint = WarningCrimson
-                                            )
-                                        }
+                                    IconButton(
+                                        onClick = { pendingDeleteFood = food },
+                                        modifier = Modifier.testTag("delete_food_${food.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = if (food.isCustom) {
+                                                tr("حذف غذای سفارشی", "Delete Custom Food")
+                                            } else {
+                                                tr("حذف غذای پیش‌فرض", "Delete Default Food")
+                                            },
+                                            tint = WarningCrimson
+                                        )
                                     }
                                 }
                             }
@@ -904,6 +912,59 @@ fun FoodLoggerScreen(
                 onResetBuiltInFood(foodId)
             },
             onShowMessage = onShowMessage
+        )
+    }
+
+    pendingDeleteFood?.let { targetFood ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteFood = null },
+            containerColor = PureWhiteSurface,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text(
+                    text = tr("حذف غذا از لیست؟", "Delete Food from List?"),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = if (targetFood.isCustom) {
+                        tr(
+                            "«${targetFood.name}» از غذاهای ثبت‌شده شما حذف می‌شود.",
+                            "\"${targetFood.name}\" will be removed from your custom foods."
+                        )
+                    } else {
+                        tr(
+                            "«${targetFood.name}» از لیست غذاهای پیش‌فرض حذف می‌شود. هر زمان خواستید می‌توانید از منوی خروجی/مدیریت غذاها دوباره آن را بازگردانی کنید.",
+                            "\"${targetFood.name}\" will be hidden from the default food list. You can restore it anytime from the Food Export dialog."
+                        )
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkMuted
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (targetFood.isCustom) {
+                            onDeleteCustomFood(targetFood.id)
+                        } else {
+                            onDeleteBuiltInFood(targetFood.id)
+                        }
+                        pendingDeleteFood = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = WarningCrimson),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.testTag("confirm_delete_food_button")
+                ) {
+                    Text(tr("حذف", "Delete"), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteFood = null }) {
+                    Text(tr("انصراف", "Cancel"), color = InkMuted)
+                }
+            }
         )
     }
 
@@ -1161,6 +1222,47 @@ fun FoodLoggerScreen(
                             }
                         }
                     )
+
+                    if (uiState.deletedBuiltInFoodIds.isNotEmpty()) {
+                        Surface(
+                            color = SoftCreamVariant,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, WarmBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    onRestoreDeletedBuiltInFoods()
+                                    showCopyDialog = false
+                                }
+                                .testTag("restore_deleted_builtin_foods_button")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.UploadFile,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = tr(
+                                        "بازگردانی غذاهای پیش‌فرض حذف‌شده (${PersianTextUtils.formatInt(uiState.deletedBuiltInFoodIds.size)})",
+                                        "Restore Deleted Default Foods (${uiState.deletedBuiltInFoodIds.size})"
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldPrimary
+                                )
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {},

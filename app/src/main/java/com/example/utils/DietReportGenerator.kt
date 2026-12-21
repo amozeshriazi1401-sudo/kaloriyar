@@ -125,6 +125,11 @@ object DietReportGenerator {
         val avgSugar = if (loggedCount > 0) periodFoodLogs.sumOf { it.sugar } / loggedCount else 0.0
         val avgSalt = if (loggedCount > 0) periodFoodLogs.sumOf { it.salt } / loggedCount else 0.0
         val avgTransFat = if (loggedCount > 0) periodFoodLogs.sumOf { it.transFat } / loggedCount else 0.0
+        val avgMicronutrients = if (loggedCount > 0) {
+            MicronutrientHelper.sumLogs(periodFoodLogs) / loggedCount.toDouble()
+        } else {
+            com.example.data.MicronutrientTotals()
+        }
 
         // Meal distribution across logged food days
         val mealStats = MealType.entries.associateWith { meal ->
@@ -236,6 +241,7 @@ object DietReportGenerator {
                 avgSugar = avgSugar,
                 avgSalt = avgSalt,
                 avgTransFat = avgTransFat,
+                avgMicronutrients = avgMicronutrients,
                 mealStats = mealStats,
                 topFoods = topFoods,
                 waterTrackedDaysCount = waterTrackedDays.size,
@@ -409,6 +415,15 @@ object DietReportGenerator {
             sb.appendLine("- موارد بسته‌بندی $dayLabel: قند ${fmtDec(daySugar)} گرم | نمک ${PersianTextUtils.formatDecimal(daySalt, 2)} گرم | چربی ترانس ${PersianTextUtils.formatDecimal(dayTrans, 2)} گرم")
         }
         sb.appendLine()
+        appendMicronutrientsSection(
+            sb = sb,
+            title = if (isToday) "۳-ب) نیاز روزانه (نمک، مواد معدنی و ویتامین‌ها تا این لحظه):" else "۳-ب) نیاز روزانه (نمک، مواد معدنی و ویتامین‌های $dayLabel):",
+            totals = daySummary.micronutrients,
+            gender = gender,
+            age = profile.age,
+            isAverage = false
+        )
+        sb.appendLine()
 
         // 4. Exact Meal-by-Meal Food Breakdown
         if (isToday) {
@@ -556,6 +571,7 @@ object DietReportGenerator {
         avgSugar: Double,
         avgSalt: Double,
         avgTransFat: Double,
+        avgMicronutrients: com.example.data.MicronutrientTotals,
         mealStats: Map<MealType, Triple<Int, Int, Int>>,
         topFoods: List<Triple<String, Int, Int>>,
         waterTrackedDaysCount: Int,
@@ -656,6 +672,15 @@ object DietReportGenerator {
             if (avgSugar > 0.05 || avgSalt > 0.05 || avgTransFat > 0.01) {
                 sb.appendLine("- موارد ثبت‌شده از غذاهای بسته‌بندی (میانگین روزانه): قند ${fmtDec(avgSugar)} گرم | نمک ${PersianTextUtils.formatDecimal(avgSalt, 2)} گرم | چربی ترانس ${PersianTextUtils.formatDecimal(avgTransFat, 2)} گرم")
             }
+            sb.appendLine()
+            appendMicronutrientsSection(
+                sb = sb,
+                title = "۳-ب) میانگین دریافت روزانه نمک، مواد معدنی و ویتامین‌ها (در مقایسه با نیاز روزانه):",
+                totals = avgMicronutrients,
+                gender = gender,
+                age = profile.age,
+                isAverage = true
+            )
         }
         sb.appendLine()
 
@@ -799,5 +824,40 @@ object DietReportGenerator {
         val burn = PersianTextUtils.formatInt(d.burnedCalories)
         val water = PersianTextUtils.formatInt(d.waterGlasses)
         return "• $dateStr: کالری $calStr | پروتئین ${p}گ، کربو ${c}گ، چربی ${f}گ | ورزش $burn | آب $water لیوان"
+    }
+
+    private fun appendMicronutrientsSection(
+        sb: StringBuilder,
+        title: String,
+        totals: com.example.data.MicronutrientTotals,
+        gender: Gender,
+        age: Int,
+        isAverage: Boolean
+    ) {
+        val targets = MicronutrientHelper.dailyTargets(gender, age)
+        val fmtInt = PersianTextUtils::formatInt
+        val prefix = if (isAverage) "میانگین " else ""
+        sb.appendLine(title)
+        if (!totals.hasAnyMicronutrients() && totals.saltG <= 0.0) {
+            sb.appendLine("- اطلاعات ریزمغذی برای غذاهای این بازه ثبت نشده است.")
+            return
+        }
+
+        fun formatTargetLine(t: MicronutrientTarget): String {
+            val valNum = t.selector(totals)
+            val valStr = PersianTextUtils.formatDecimal(valNum, t.decimals)
+            val needDec = if (t.dailyNeed % 1.0 == 0.0) 0 else t.decimals
+            val needStr = PersianTextUtils.formatDecimal(t.dailyNeed, needDec)
+            val pct = ((valNum / t.dailyNeed.coerceAtLeast(0.001)) * 100.0).roundToInt()
+            val limitLabel = if (t.isUpperLimit) "سقف مجاز " else "نیاز "
+            val warn = if (t.isUpperLimit && pct > 100) " [هشدار: بالاتر از حد مجاز!]" else ""
+            return "  • ${t.labelFa}: $prefix$valStr از $limitLabel$needStr ${t.unitFa} (${fmtInt(pct)}٪)$warn"
+        }
+
+        targets.filter { it.group == NutrientGroup.SALT }.forEach { sb.appendLine(formatTargetLine(it)) }
+        sb.appendLine("- مواد معدنی (۱۱ مورد):")
+        targets.filter { it.group == NutrientGroup.MINERAL }.forEach { sb.appendLine(formatTargetLine(it)) }
+        sb.appendLine("- ویتامین‌ها (۱۳ مورد):")
+        targets.filter { it.group == NutrientGroup.VITAMIN }.forEach { sb.appendLine(formatTargetLine(it)) }
     }
 }

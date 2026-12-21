@@ -19,6 +19,7 @@ import com.example.data.Gender
 import com.example.data.KaloriYarDatabase
 import com.example.data.KaloriYarRepository
 import com.example.data.MealType
+import com.example.data.MicronutrientTotals
 import com.example.data.UserProfileEntity
 import com.example.data.WaterLogEntity
 import com.example.data.WeeklyPace
@@ -31,6 +32,7 @@ import com.example.utils.BiweeklyWeighInSchedule
 import com.example.utils.BiweeklyWeightReminderManager
 import com.example.utils.BiweeklyWeightScheduler
 import com.example.utils.JalaliCalendar
+import com.example.utils.MicronutrientHelper
 import com.example.utils.MovementAnalysis
 import com.example.utils.MovementAnalyzer
 import com.example.utils.NutritionCalculator
@@ -74,7 +76,8 @@ data class DailySummary(
     val activityLogs: List<ActivityLogEntity>,
     val proteinGoalGrams: Int = 0,
     val carbsGoalGrams: Int = 0,
-    val fatGoalGrams: Int = 0
+    val fatGoalGrams: Int = 0,
+    val micronutrients: MicronutrientTotals = MicronutrientTotals()
 )
 
 data class KaloriYarUiState(
@@ -86,6 +89,7 @@ data class KaloriYarUiState(
     val customFoods: List<FoodItem> = emptyList(),
     val allFoods: List<FoodItem> = emptyList(),
     val editedBuiltInFoodIds: Set<String> = emptySet(),
+    val deletedBuiltInFoodIds: Set<String> = emptySet(),
     val favoriteFoodIds: Set<String> = emptySet(),
     val recentFoodIds: List<String> = emptyList(),
     val builtInActivities: List<ActivityCatalogItem> = emptyList(),
@@ -112,6 +116,19 @@ data class KaloriYarUiState(
             carbsPct = targets.carbsPct,
             fatPct = targets.fatPct
         )
+        // Compute micronutrients directly from logged records, with graceful fallback lookup for any not-yet-backfilled legacy logs
+        val resolvedDayFoods = if (allFoods.isNotEmpty() && dayFoods.any { !it.isQuickAdd && MicronutrientHelper.hasNoMicronutrients(it) }) {
+            val byId = allFoods.associateBy { it.id }
+            val byNormName = allFoods.associateBy { PersianTextUtils.normalizePersian(it.name) }
+            dayFoods.map { log ->
+                if (!log.isQuickAdd && MicronutrientHelper.hasNoMicronutrients(log)) {
+                    val match = byId[log.foodId] ?: byNormName[PersianTextUtils.normalizePersian(log.foodName)]
+                    if (match != null && MicronutrientHelper.foodHasMicronutrients(match.per100g)) {
+                        MicronutrientHelper.applyMicronutrientsFromFood(log, match)
+                    } else log
+                } else log
+            }
+        } else dayFoods
 
         return DailySummary(
             dateKey = dateKey,
@@ -124,11 +141,12 @@ data class KaloriYarUiState(
             carbsGrams = dayFoods.sumOf { it.carbs },
             fatGrams = dayFoods.sumOf { it.fat },
             waterGlasses = allWaterLogs[dateKey] ?: 0,
-            foodLogs = dayFoods,
+            foodLogs = resolvedDayFoods,
             activityLogs = dayActivities,
             proteinGoalGrams = macroGoals.proteinGrams,
             carbsGoalGrams = macroGoals.carbsGrams,
-            fatGoalGrams = macroGoals.fatGrams
+            fatGoalGrams = macroGoals.fatGrams,
+            micronutrients = MicronutrientHelper.sumLogs(resolvedDayFoods)
         )
     }
 
@@ -195,6 +213,9 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val _selectedDateKey = MutableStateFlow(JalaliCalendar.getTodayDateKey())
     private val _catalogState = MutableStateFlow(CatalogState())
+    private val _deletedBuiltInFoodIds = MutableStateFlow(
+        prefs.getStringSet(KEY_DELETED_BUILTIN_FOOD_IDS, emptySet())?.toSet() ?: emptySet()
+    )
     private val _toastMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val toastMessages: SharedFlow<String> = _toastMessages.asSharedFlow()
 
@@ -225,11 +246,13 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         _catalogState,
         _selectedDateKey,
         metaFlow,
-        logsFlow
-    ) { catalog, dateKey, meta, logs ->
+        logsFlow,
+        _deletedBuiltInFoodIds
+    ) { catalog, dateKey, meta, logs, deletedIds ->
         val mergedCatalog = KaloriYarRepository.mergeBuiltInAndCustomFoods(
             builtInFoods = catalog.builtInFoods,
-            customEntities = meta.customFoods
+            customEntities = meta.customFoods,
+            deletedBuiltInFoodIds = deletedIds
         )
         val effectiveProfile = meta.profile ?: UserProfileEntity()
         val targets = NutritionCalculator.calculateTargets(effectiveProfile)
@@ -248,6 +271,7 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
             customFoods = mergedCatalog.customFoods,
             allFoods = mergedCatalog.allFoods,
             editedBuiltInFoodIds = mergedCatalog.editedBuiltInFoodIds,
+            deletedBuiltInFoodIds = deletedIds,
             favoriteFoodIds = meta.favorites.toSet(),
             recentFoodIds = recentIds,
             builtInActivities = catalog.builtInActivities,
@@ -295,6 +319,8 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 builtInFoods = foods,
                 builtInActivities = activities
             )
+            // Backfill salt & 24 micronutrients onto previously logged meals (so old day reports show them too)
+            repository.backfillMissingMicronutrientsForLogs(foods)
             val initialSteps = autoStepManager.state.value
             if (initialSteps.hasHardwareSensor && initialSteps.hasPermission && initialSteps.isEnabled && initialSteps.todaySteps > 0) {
                 syncAutoStepsToDatabase(initialSteps)
@@ -568,7 +594,7 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             val totalGrams = unit.grams * quantity
             val factor = totalGrams / 100.0
-            val entry = FoodLogEntity(
+            val baseEntry = FoodLogEntity(
                 dateKey = _selectedDateKey.value,
                 mealType = mealType.key,
                 foodId = food.id,
@@ -585,6 +611,7 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 transFat = (food.per100g.transFat * factor * 100.0).roundToInt() / 100.0,
                 isQuickAdd = false
             )
+            val entry = MicronutrientHelper.applyMicronutrientsFromFood(baseEntry, food)
             repository.addFoodLog(entry)
             emitToast("«${food.name}» به ${mealType.label} اضافه شد (${PersianTextUtils.formatInt(entry.calories)} کالری)")
         }
@@ -624,16 +651,19 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         if (newQuantity <= 0.0) return
         viewModelScope.launch {
             val ratio = if (log.quantity > 0.0) newQuantity / log.quantity else 1.0
-            val updated = log.copy(
-                mealType = newMealType.key,
-                quantity = newQuantity,
-                calories = (log.calories * ratio).roundToInt(),
-                protein = (log.protein * ratio * 10.0).roundToInt() / 10.0,
-                carbs = (log.carbs * ratio * 10.0).roundToInt() / 10.0,
-                fat = (log.fat * ratio * 10.0).roundToInt() / 10.0,
-                sugar = (log.sugar * ratio * 10.0).roundToInt() / 10.0,
-                salt = (log.salt * ratio * 100.0).roundToInt() / 100.0,
-                transFat = (log.transFat * ratio * 100.0).roundToInt() / 100.0
+            val updated = MicronutrientHelper.scaleLogMicronutrients(
+                log = log.copy(
+                    mealType = newMealType.key,
+                    quantity = newQuantity,
+                    calories = (log.calories * ratio).roundToInt(),
+                    protein = (log.protein * ratio * 10.0).roundToInt() / 10.0,
+                    carbs = (log.carbs * ratio * 10.0).roundToInt() / 10.0,
+                    fat = (log.fat * ratio * 10.0).roundToInt() / 10.0,
+                    sugar = (log.sugar * ratio * 10.0).roundToInt() / 10.0,
+                    salt = (log.salt * ratio * 100.0).roundToInt() / 100.0,
+                    transFat = (log.transFat * ratio * 100.0).roundToInt() / 100.0
+                ),
+                ratio = ratio
             )
             repository.updateFoodLog(updated)
             emitToast("وعده با موفقیت ویرایش شد")
@@ -687,21 +717,9 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 if (normName.isNotEmpty()) {
                     existingNormalized.add(normName)
                 }
-                val cleanUnit = input.customUnitLabel.trim()
-                val hasCustomServing = cleanUnit.isNotEmpty() && cleanUnit != "گرم" && input.customUnitGrams > 0.0
-                val custom = CustomFoodEntity(
+                val custom = input.toCustomFoodEntity(
                     id = "custom-${UUID.randomUUID()}",
-                    name = cleanName,
-                    category = input.category,
-                    caloriesPer100g = input.caloriesPer100g.coerceAtLeast(0.0),
-                    proteinPer100g = input.proteinPer100g.coerceAtLeast(0.0),
-                    carbsPer100g = input.carbsPer100g.coerceAtLeast(0.0),
-                    fatPer100g = input.fatPer100g.coerceAtLeast(0.0),
-                    sugarPer100g = input.sugarPer100g.coerceAtLeast(0.0),
-                    saltPer100g = input.saltPer100g.coerceAtLeast(0.0),
-                    transFatPer100g = input.transFatPer100g.coerceAtLeast(0.0),
-                    defaultUnit = if (hasCustomServing) cleanUnit else "گرم",
-                    defaultUnitGrams = if (hasCustomServing) input.customUnitGrams else 1.0
+                    name = cleanName
                 )
                 entitiesToSave.add(custom)
             }
@@ -731,7 +749,7 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 val defaultQty = if (defaultUnit.label == "گرم") 100.0 else 1.0
                 val totalGrams = defaultUnit.grams * defaultQty
                 val factor = totalGrams / 100.0
-                val entry = FoodLogEntity(
+                val baseEntry = FoodLogEntity(
                     dateKey = _selectedDateKey.value,
                     mealType = alsoLogMeal.key,
                     foodId = foodItem.id,
@@ -748,6 +766,7 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                     transFat = (foodItem.per100g.transFat * factor * 100.0).roundToInt() / 100.0,
                     isQuickAdd = false
                 )
+                val entry = MicronutrientHelper.applyMicronutrientsFromFood(baseEntry, foodItem)
                 repository.addFoodLog(entry)
                 emitToast(
                     trLang(
@@ -791,28 +810,40 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun deleteBuiltInFood(foodId: String) {
+        val next = _deletedBuiltInFoodIds.value + foodId
+        _deletedBuiltInFoodIds.value = next
+        prefs.edit().putStringSet(KEY_DELETED_BUILTIN_FOOD_IDS, next).apply()
+        emitToast(
+            trLang(
+                _language.value,
+                "غذای پیش‌فرض از لیست حذف شد (از منوی خروجی/مدیریت قابل بازگردانی است)",
+                "Default food hidden (can be restored anytime)"
+            )
+        )
+    }
+
+    fun restoreAllDeletedBuiltInFoods() {
+        if (_deletedBuiltInFoodIds.value.isEmpty()) return
+        val count = _deletedBuiltInFoodIds.value.size
+        _deletedBuiltInFoodIds.value = emptySet()
+        prefs.edit().remove(KEY_DELETED_BUILTIN_FOOD_IDS).apply()
+        emitToast(
+            trLang(
+                _language.value,
+                "${PersianTextUtils.formatInt(count)} غذای پیش‌فرض حذف‌شده بازگردانی شد",
+                "Restored $count deleted default foods"
+            )
+        )
+    }
+
     fun updateFoodItem(foodId: String, input: CustomFoodInput) {
         val cleanName = input.name.trim()
         if (cleanName.isBlank()) return
         viewModelScope.launch {
             val previousFood = uiState.value.allFoods.firstOrNull { it.id == foodId }
             val rawBuiltIn = _catalogState.value.builtInFoods.firstOrNull { it.id == foodId }
-            val cleanUnit = input.customUnitLabel.trim()
-            val hasCustomServing = cleanUnit.isNotEmpty() && cleanUnit != "گرم" && input.customUnitGrams > 0.0
-            val entity = CustomFoodEntity(
-                id = foodId,
-                name = cleanName,
-                category = input.category,
-                caloriesPer100g = input.caloriesPer100g.coerceAtLeast(0.0),
-                proteinPer100g = input.proteinPer100g.coerceAtLeast(0.0),
-                carbsPer100g = input.carbsPer100g.coerceAtLeast(0.0),
-                fatPer100g = input.fatPer100g.coerceAtLeast(0.0),
-                sugarPer100g = input.sugarPer100g.coerceAtLeast(0.0),
-                saltPer100g = input.saltPer100g.coerceAtLeast(0.0),
-                transFatPer100g = input.transFatPer100g.coerceAtLeast(0.0),
-                defaultUnit = if (hasCustomServing) cleanUnit else "گرم",
-                defaultUnitGrams = if (hasCustomServing) input.customUnitGrams else 1.0
-            )
+            val entity = input.toCustomFoodEntity(id = foodId, name = cleanName)
             val updatedItem = repository.customFoodEntityToFoodItem(entity, baseBuiltIn = rawBuiltIn)
             val updatedLogsCount = repository.saveFoodOverrideAndUpdateLogs(
                 entity = entity,
@@ -862,6 +893,49 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             )
         }
+    }
+
+    private fun CustomFoodInput.toCustomFoodEntity(id: String, name: String): CustomFoodEntity {
+        val cleanUnit = customUnitLabel.trim()
+        val hasCustomServing = cleanUnit.isNotEmpty() && cleanUnit != "گرم" && customUnitGrams > 0.0
+        return CustomFoodEntity(
+            id = id,
+            name = name,
+            category = category,
+            caloriesPer100g = caloriesPer100g.coerceAtLeast(0.0),
+            proteinPer100g = proteinPer100g.coerceAtLeast(0.0),
+            carbsPer100g = carbsPer100g.coerceAtLeast(0.0),
+            fatPer100g = fatPer100g.coerceAtLeast(0.0),
+            sugarPer100g = sugarPer100g.coerceAtLeast(0.0),
+            saltPer100g = saltPer100g.coerceAtLeast(0.0),
+            transFatPer100g = transFatPer100g.coerceAtLeast(0.0),
+            defaultUnit = if (hasCustomServing) cleanUnit else "گرم",
+            defaultUnitGrams = if (hasCustomServing) customUnitGrams else 1.0,
+            calciumMgPer100g = calciumMgPer100g.coerceAtLeast(0.0),
+            ironMgPer100g = ironMgPer100g.coerceAtLeast(0.0),
+            magnesiumMgPer100g = magnesiumMgPer100g.coerceAtLeast(0.0),
+            phosphorusMgPer100g = phosphorusMgPer100g.coerceAtLeast(0.0),
+            potassiumMgPer100g = potassiumMgPer100g.coerceAtLeast(0.0),
+            sodiumMgPer100g = sodiumMgPer100g.coerceAtLeast(0.0),
+            zincMgPer100g = zincMgPer100g.coerceAtLeast(0.0),
+            copperMgPer100g = copperMgPer100g.coerceAtLeast(0.0),
+            manganeseMgPer100g = manganeseMgPer100g.coerceAtLeast(0.0),
+            seleniumMcgPer100g = seleniumMcgPer100g.coerceAtLeast(0.0),
+            iodineMcgPer100g = iodineMcgPer100g.coerceAtLeast(0.0),
+            vitaminAMcgPer100g = vitaminAMcgPer100g.coerceAtLeast(0.0),
+            vitaminCMgPer100g = vitaminCMgPer100g.coerceAtLeast(0.0),
+            vitaminDMcgPer100g = vitaminDMcgPer100g.coerceAtLeast(0.0),
+            vitaminEMgPer100g = vitaminEMgPer100g.coerceAtLeast(0.0),
+            vitaminKMcgPer100g = vitaminKMcgPer100g.coerceAtLeast(0.0),
+            vitaminB1MgPer100g = vitaminB1MgPer100g.coerceAtLeast(0.0),
+            vitaminB2MgPer100g = vitaminB2MgPer100g.coerceAtLeast(0.0),
+            vitaminB3MgPer100g = vitaminB3MgPer100g.coerceAtLeast(0.0),
+            vitaminB5MgPer100g = vitaminB5MgPer100g.coerceAtLeast(0.0),
+            vitaminB6MgPer100g = vitaminB6MgPer100g.coerceAtLeast(0.0),
+            vitaminB7McgPer100g = vitaminB7McgPer100g.coerceAtLeast(0.0),
+            vitaminB9McgPer100g = vitaminB9McgPer100g.coerceAtLeast(0.0),
+            vitaminB12McgPer100g = vitaminB12McgPer100g.coerceAtLeast(0.0)
+        )
     }
 
     fun toggleFavorite(foodId: String) {
@@ -1048,7 +1122,8 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
             biweeklyWeighInEnabled = sched.enabled,
             biweeklyWeighInWeekday = sched.weekdayIndex,
             biweeklyWeighInNextDueDate = sched.nextDueDateKey,
-            guidedTourCompleted = prefs.getBoolean(KEY_TOUR_COMPLETED, true)
+            guidedTourCompleted = prefs.getBoolean(KEY_TOUR_COMPLETED, true),
+            deletedBuiltInFoodIds = _deletedBuiltInFoodIds.value.toList()
         )
         val json = repository.exportBackupJson(
             preferences = backupPrefs,
@@ -1072,13 +1147,16 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 if (restoredPrefs != null) {
                     val lang = AppLanguage.fromCode(restoredPrefs.language)
                     val mode = AppThemeMode.fromKey(restoredPrefs.themeMode)
+                    val restoredDeleted = restoredPrefs.deletedBuiltInFoodIds.toSet()
                     prefs.edit()
                         .putString(KEY_LANGUAGE, lang.code)
                         .putString(KEY_THEME_MODE, mode.key)
                         .putBoolean(KEY_TOUR_COMPLETED, true)
+                        .putStringSet(KEY_DELETED_BUILTIN_FOOD_IDS, restoredDeleted)
                         .apply()
                     _language.value = lang
                     _themeMode.value = mode
+                    _deletedBuiltInFoodIds.value = restoredDeleted
                     weightReminderManager.restoreFromBackup(
                         enabled = restoredPrefs.biweeklyWeighInEnabled,
                         weekdayIndex = restoredPrefs.biweeklyWeighInWeekday,
@@ -1088,6 +1166,11 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 } else {
                     prefs.edit().putBoolean(KEY_TOUR_COMPLETED, true).apply()
                     weightReminderManager.refreshState(payload.weightEntries)
+                }
+                // Backfill salt & 24 micronutrients onto restored legacy logs automatically
+                val builtInFoods = _catalogState.value.builtInFoods
+                if (builtInFoods.isNotEmpty()) {
+                    repository.backfillMissingMicronutrientsForLogs(builtInFoods)
                 }
                 _showGuidedTour.value = false
                 _selectedDateKey.value = JalaliCalendar.getTodayDateKey()
@@ -1119,10 +1202,12 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
                 .putString(KEY_THEME_MODE, AppThemeMode.SYSTEM.key)
                 .putBoolean(KEY_TOUR_COMPLETED, false)
                 .remove(KEY_LAST_BACKUP_AT)
+                .remove(KEY_DELETED_BUILTIN_FOOD_IDS)
                 .apply()
             _language.value = AppLanguage.FA
             _themeMode.value = AppThemeMode.SYSTEM
             _lastBackupTimestamp.value = null
+            _deletedBuiltInFoodIds.value = emptySet()
             _showGuidedTour.value = false
             autoStepManager.resetStoredCounters()
             weightReminderManager.clearAll()
@@ -1142,5 +1227,6 @@ class KaloriYarViewModel(application: Application) : AndroidViewModel(applicatio
         private const val KEY_THEME_MODE = "app_theme_mode"
         private const val KEY_TOUR_COMPLETED = "guided_tour_completed"
         private const val KEY_LAST_BACKUP_AT = "last_backup_timestamp"
+        private const val KEY_DELETED_BUILTIN_FOOD_IDS = "deleted_builtin_food_ids"
     }
 }
