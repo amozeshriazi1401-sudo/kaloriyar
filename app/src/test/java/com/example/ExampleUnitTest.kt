@@ -501,6 +501,40 @@ class ExampleUnitTest {
         assertTrue(prompt.contains("پسته تازه"))
         assertTrue(prompt.contains("caloriesPer100g"))
         assertTrue(prompt.contains("unitLabel"))
+        val requiredMicroKeys = listOf(
+            "calciumMgPer100g", "ironMgPer100g", "magnesiumMgPer100g", "phosphorusMgPer100g",
+            "potassiumMgPer100g", "sodiumMgPer100g", "zincMgPer100g", "copperMgPer100g",
+            "manganeseMgPer100g", "seleniumMcgPer100g", "iodineMcgPer100g",
+            "vitaminAMcgPer100g", "vitaminCMgPer100g", "vitaminDMcgPer100g", "vitaminEMgPer100g",
+            "vitaminKMcgPer100g", "vitaminB1MgPer100g", "vitaminB2MgPer100g", "vitaminB3MgPer100g",
+            "vitaminB5MgPer100g", "vitaminB6MgPer100g", "vitaminB7McgPer100g", "vitaminB9McgPer100g",
+            "vitaminB12McgPer100g"
+        )
+        requiredMicroKeys.forEach { key ->
+            assertTrue("Prompt missing micronutrient key: $key", prompt.contains(key))
+        }
+
+        // Verify nested micronutrients & snake_case/alias parsing
+        val nestedJson = """
+            {
+              "name": "سالمون کبابی",
+              "calories_per_100g": 208,
+              "protein": 20,
+              "carbs": 0,
+              "fat": 13,
+              "minerals": { "calcium_mg": 12, "iron": 0.8, "potassium": 363 },
+              "vitamins": { "vitamin_d_mcg": 11.1, "vitamin_b12": 3.2, "folate": 25 }
+            }
+        """.trimIndent()
+        val parsedNested = com.example.utils.SmartFoodAiHelper.parseAiFoodOutput(nestedJson)
+        assertTrue(parsedNested is com.example.utils.SmartFoodParseResult.Success)
+        val salmon = (parsedNested as com.example.utils.SmartFoodParseResult.Success).foods.single()
+        assertEquals(12.0, salmon.calciumMgPer100g, 0.01)
+        assertEquals(0.8, salmon.ironMgPer100g, 0.01)
+        assertEquals(363.0, salmon.potassiumMgPer100g, 0.01)
+        assertEquals(11.1, salmon.vitaminDMcgPer100g, 0.01)
+        assertEquals(3.2, salmon.vitaminB12McgPer100g, 0.01)
+        assertEquals(25.0, salmon.vitaminB9McgPer100g, 0.01)
 
         // 1. Markdown fenced JSON with Persian digits & Persian decimal mark
         val fencedJson = """

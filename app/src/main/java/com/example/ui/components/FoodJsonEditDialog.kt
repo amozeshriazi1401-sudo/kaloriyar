@@ -128,8 +128,8 @@ fun FoodJsonEditDialog(
         mutableStateOf(if (initialExportable.unitLabel == "گرم") "" else formatEditNumber(initialExportable.unitGrams))
     }
 
-    // Preserved micronutrients state (edited via JSON tab, kept intact during Form edits)
-    var preservedMicro by remember(food.id, food) { mutableStateOf(initialExportable) }
+    // Editable micronutrients draft (11 minerals + 13 vitamins), synced both ways with JSON tab
+    var microDraft by remember(food.id, food) { mutableStateOf(MicronutrientDraft.fromExportable(initialExportable)) }
 
     // Raw JSON state
     var jsonText by remember(food.id, food) { mutableStateOf(initialJson) }
@@ -145,12 +145,12 @@ fun FoodJsonEditDialog(
         fSalt: String = saltText,
         fTrans: String = transFatText,
         fUnitLabel: String = customUnitLabel,
-        fUnitGrams: String = customUnitGramsText
+        fUnitGrams: String = customUnitGramsText,
+        fMicro: MicronutrientDraft = microDraft
     ): CustomFoodInput {
         val cleanUnit = fUnitLabel.trim()
         val parsedUnitGrams = PersianTextUtils.parseDoubleOrNull(fUnitGrams) ?: 0.0
-        val m = preservedMicro
-        return CustomFoodInput(
+        val base = CustomFoodInput(
             name = fName.trim(),
             category = fCat,
             caloriesPer100g = (PersianTextUtils.parseDoubleOrNull(fCal) ?: 0.0).coerceAtLeast(0.0),
@@ -161,32 +161,9 @@ fun FoodJsonEditDialog(
             saltPer100g = (PersianTextUtils.parseDoubleOrNull(fSalt) ?: 0.0).coerceAtLeast(0.0),
             transFatPer100g = (PersianTextUtils.parseDoubleOrNull(fTrans) ?: 0.0).coerceAtLeast(0.0),
             customUnitLabel = if (cleanUnit.isNotEmpty() && cleanUnit != "گرم" && parsedUnitGrams > 0.0) cleanUnit else "",
-            customUnitGrams = if (cleanUnit.isNotEmpty() && cleanUnit != "گرم" && parsedUnitGrams > 0.0) parsedUnitGrams else 0.0,
-            calciumMgPer100g = m.calciumMgPer100g,
-            ironMgPer100g = m.ironMgPer100g,
-            magnesiumMgPer100g = m.magnesiumMgPer100g,
-            phosphorusMgPer100g = m.phosphorusMgPer100g,
-            potassiumMgPer100g = m.potassiumMgPer100g,
-            sodiumMgPer100g = m.sodiumMgPer100g,
-            zincMgPer100g = m.zincMgPer100g,
-            copperMgPer100g = m.copperMgPer100g,
-            manganeseMgPer100g = m.manganeseMgPer100g,
-            seleniumMcgPer100g = m.seleniumMcgPer100g,
-            iodineMcgPer100g = m.iodineMcgPer100g,
-            vitaminAMcgPer100g = m.vitaminAMcgPer100g,
-            vitaminCMgPer100g = m.vitaminCMgPer100g,
-            vitaminDMcgPer100g = m.vitaminDMcgPer100g,
-            vitaminEMgPer100g = m.vitaminEMgPer100g,
-            vitaminKMcgPer100g = m.vitaminKMcgPer100g,
-            vitaminB1MgPer100g = m.vitaminB1MgPer100g,
-            vitaminB2MgPer100g = m.vitaminB2MgPer100g,
-            vitaminB3MgPer100g = m.vitaminB3MgPer100g,
-            vitaminB5MgPer100g = m.vitaminB5MgPer100g,
-            vitaminB6MgPer100g = m.vitaminB6MgPer100g,
-            vitaminB7McgPer100g = m.vitaminB7McgPer100g,
-            vitaminB9McgPer100g = m.vitaminB9McgPer100g,
-            vitaminB12McgPer100g = m.vitaminB12McgPer100g
+            customUnitGrams = if (cleanUnit.isNotEmpty() && cleanUnit != "گرم" && parsedUnitGrams > 0.0) parsedUnitGrams else 0.0
         )
+        return fMicro.applyTo(base)
     }
 
     fun syncFormChangeToJson(
@@ -200,10 +177,11 @@ fun FoodJsonEditDialog(
         fSalt: String = saltText,
         fTrans: String = transFatText,
         fUnitLabel: String = customUnitLabel,
-        fUnitGrams: String = customUnitGramsText
+        fUnitGrams: String = customUnitGramsText,
+        fMicro: MicronutrientDraft = microDraft
     ) {
         val updated = buildFormInput(
-            fName, fCat, fCal, fP, fC, fF, fSugar, fSalt, fTrans, fUnitLabel, fUnitGrams
+            fName, fCat, fCal, fP, fC, fF, fSugar, fSalt, fTrans, fUnitLabel, fUnitGrams, fMicro
         )
         jsonText = FoodExportHelper.exportCustomFoodInputToJson(updated)
     }
@@ -225,32 +203,7 @@ fun FoodJsonEditDialog(
             customUnitLabel = ""
             customUnitGramsText = ""
         }
-        preservedMicro = preservedMicro.copy(
-            calciumMgPer100g = input.calciumMgPer100g,
-            ironMgPer100g = input.ironMgPer100g,
-            magnesiumMgPer100g = input.magnesiumMgPer100g,
-            phosphorusMgPer100g = input.phosphorusMgPer100g,
-            potassiumMgPer100g = input.potassiumMgPer100g,
-            sodiumMgPer100g = input.sodiumMgPer100g,
-            zincMgPer100g = input.zincMgPer100g,
-            copperMgPer100g = input.copperMgPer100g,
-            manganeseMgPer100g = input.manganeseMgPer100g,
-            seleniumMcgPer100g = input.seleniumMcgPer100g,
-            iodineMcgPer100g = input.iodineMcgPer100g,
-            vitaminAMcgPer100g = input.vitaminAMcgPer100g,
-            vitaminCMgPer100g = input.vitaminCMgPer100g,
-            vitaminDMcgPer100g = input.vitaminDMcgPer100g,
-            vitaminEMgPer100g = input.vitaminEMgPer100g,
-            vitaminKMcgPer100g = input.vitaminKMcgPer100g,
-            vitaminB1MgPer100g = input.vitaminB1MgPer100g,
-            vitaminB2MgPer100g = input.vitaminB2MgPer100g,
-            vitaminB3MgPer100g = input.vitaminB3MgPer100g,
-            vitaminB5MgPer100g = input.vitaminB5MgPer100g,
-            vitaminB6MgPer100g = input.vitaminB6MgPer100g,
-            vitaminB7McgPer100g = input.vitaminB7McgPer100g,
-            vitaminB9McgPer100g = input.vitaminB9McgPer100g,
-            vitaminB12McgPer100g = input.vitaminB12McgPer100g
-        )
+        microDraft = MicronutrientDraft.fromCustomFoodInput(input)
     }
 
     fun updateJsonAndSyncForm(newJson: String) {
@@ -552,6 +505,15 @@ fun FoodJsonEditDialog(
                             modifier = Modifier.weight(1f)
                         )
                     }
+
+                    MicronutrientFieldsSection(
+                        draft = microDraft,
+                        onChange = { updated ->
+                            microDraft = updated
+                            syncFormChangeToJson(fMicro = updated)
+                        },
+                        initiallyExpanded = false
+                    )
 
                     if (!isFormValid) {
                         Surface(

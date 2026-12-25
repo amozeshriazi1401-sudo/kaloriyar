@@ -89,6 +89,8 @@ import com.example.data.FoodItem
 import com.example.data.FoodUnit
 import com.example.data.MealType
 import com.example.ui.components.FoodJsonEditDialog
+import com.example.ui.components.MicronutrientDraft
+import com.example.ui.components.MicronutrientFieldsSection
 import com.example.ui.components.PersianNumericField
 import com.example.ui.components.SmartFoodImportDialog
 import com.example.ui.components.SoftCard
@@ -1985,6 +1987,7 @@ private fun CreateCustomFoodDialog(
     var transFatPer100g by remember { mutableStateOf("") }
     var customUnitLabel by remember { mutableStateOf("") }
     var customUnitGrams by remember { mutableStateOf("") }
+    var microDraft by remember { mutableStateOf(MicronutrientDraft()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2115,6 +2118,12 @@ private fun CreateCustomFoodDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
+
+                MicronutrientFieldsSection(
+                    draft = microDraft,
+                    onChange = { microDraft = it },
+                    initiallyExpanded = false
+                )
             }
         },
         confirmButton = {
@@ -2122,21 +2131,20 @@ private fun CreateCustomFoodDialog(
                 onClick = {
                     val calVal = PersianTextUtils.parseDoubleOrNull(caloriesPer100g) ?: 0.0
                     if (name.isNotBlank() && calVal > 0.0) {
-                        onSave(
-                            CustomFoodInput(
-                                name = name,
-                                category = category,
-                                caloriesPer100g = calVal,
-                                proteinPer100g = PersianTextUtils.parseDoubleOrNull(proteinPer100g) ?: 0.0,
-                                carbsPer100g = PersianTextUtils.parseDoubleOrNull(carbsPer100g) ?: 0.0,
-                                fatPer100g = PersianTextUtils.parseDoubleOrNull(fatPer100g) ?: 0.0,
-                                sugarPer100g = PersianTextUtils.parseDoubleOrNull(sugarPer100g) ?: 0.0,
-                                saltPer100g = PersianTextUtils.parseDoubleOrNull(saltPer100g) ?: 0.0,
-                                transFatPer100g = PersianTextUtils.parseDoubleOrNull(transFatPer100g) ?: 0.0,
-                                customUnitLabel = customUnitLabel,
-                                customUnitGrams = PersianTextUtils.parseDoubleOrNull(customUnitGrams) ?: 0.0
-                            )
+                        val base = CustomFoodInput(
+                            name = name,
+                            category = category,
+                            caloriesPer100g = calVal,
+                            proteinPer100g = PersianTextUtils.parseDoubleOrNull(proteinPer100g) ?: 0.0,
+                            carbsPer100g = PersianTextUtils.parseDoubleOrNull(carbsPer100g) ?: 0.0,
+                            fatPer100g = PersianTextUtils.parseDoubleOrNull(fatPer100g) ?: 0.0,
+                            sugarPer100g = PersianTextUtils.parseDoubleOrNull(sugarPer100g) ?: 0.0,
+                            saltPer100g = PersianTextUtils.parseDoubleOrNull(saltPer100g) ?: 0.0,
+                            transFatPer100g = PersianTextUtils.parseDoubleOrNull(transFatPer100g) ?: 0.0,
+                            customUnitLabel = customUnitLabel,
+                            customUnitGrams = PersianTextUtils.parseDoubleOrNull(customUnitGrams) ?: 0.0
                         )
+                        onSave(microDraft.applyTo(base))
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),

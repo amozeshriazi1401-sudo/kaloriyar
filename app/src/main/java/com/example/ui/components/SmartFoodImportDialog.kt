@@ -160,6 +160,7 @@ fun SmartFoodImportDialog(
     var editTransFat by remember { mutableStateOf("") }
     var editUnitLabel by remember { mutableStateOf("") }
     var editUnitGrams by remember { mutableStateOf("") }
+    var editMicro by remember { mutableStateOf(MicronutrientDraft()) }
 
     fun populateEditorFromSingle(item: CustomFoodInput) {
         editName = item.name
@@ -173,6 +174,7 @@ fun SmartFoodImportDialog(
         editTransFat = if (item.transFatPer100g > 0.0) item.transFatPer100g.toString().removeSuffix(".0") else ""
         editUnitLabel = item.customUnitLabel
         editUnitGrams = if (item.customUnitGrams > 0.0) item.customUnitGrams.toString().removeSuffix(".0") else ""
+        editMicro = MicronutrientDraft.fromCustomFoodInput(item)
     }
 
     fun runParseAsync(raw: String, fromFileName: String? = null) {
@@ -380,8 +382,8 @@ fun SmartFoodImportDialog(
                         ) {
                             Text(
                                 text = tr(
-                                    "راهنما: لینک صفحه ماده غذایی (مثلاً سایت فیتامین) را وارد کنید، پرامپت آماده را کپی کرده به هوش مصنوعی (ChatGPT / Gemini) بدهید و خروجی را در تب «۲. ثبت خروجی AI» بچسبانید.",
-                                    "Paste a nutrition page URL, copy the prompt to your AI assistant, then paste the AI response in Tab 2."
+                                    "راهنما: لینک صفحه یا نام ماده غذایی را وارد کنید، پرامپت کامل (شامل کالری، ماکروها، نمک، ۱۱ ماده معدنی و ۱۳ ویتامین) را کپی کرده به هوش مصنوعی بدهید و خروجی JSON را در تب ۲ بچسبانید.",
+                                    "Enter a URL or food name, copy the full prompt (calories, macros, salt, 11 minerals & 13 vitamins) to your AI, then paste the JSON in Tab 2."
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = InkMuted,
@@ -982,11 +984,17 @@ fun SmartFoodImportDialog(
                                 )
                             }
 
+                            MicronutrientFieldsSection(
+                                draft = editMicro,
+                                onChange = { editMicro = it },
+                                initiallyExpanded = editMicro.filledCount() > 0
+                            )
+
                             fun buildEditedInput(): CustomFoodInput? {
                                 val cleanName = editName.trim()
                                 val cals = PersianTextUtils.parseDoubleOrNull(editCal) ?: -1.0
                                 if (cleanName.isBlank() || cals < 0.0) return null
-                                return CustomFoodInput(
+                                val base = CustomFoodInput(
                                     name = cleanName,
                                     category = editCategory,
                                     caloriesPer100g = cals,
@@ -999,6 +1007,7 @@ fun SmartFoodImportDialog(
                                     customUnitLabel = editUnitLabel.trim(),
                                     customUnitGrams = PersianTextUtils.parseDoubleOrNull(editUnitGrams) ?: 0.0
                                 )
+                                return editMicro.applyTo(base)
                             }
 
                             val validEdited = editName.isNotBlank() && (PersianTextUtils.parseDoubleOrNull(editCal) ?: -1.0) >= 0.0
@@ -1191,6 +1200,18 @@ fun SmartFoodImportDialog(
                                                     color = InkMuted
                                                 )
                                             }
+                                        }
+                                        val microFilled = remember(item) { MicronutrientDraft.fromCustomFoodInput(item).filledCount() }
+                                        if (microFilled > 0) {
+                                            Text(
+                                                text = tr(
+                                                    "ریزمغذی‌ها: ${fmtInt(microFilled)} از ۲۴ مورد ثبت‌شده",
+                                                    "Micronutrients: $microFilled/24 populated"
+                                                ),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = EmeraldPrimary,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
                                         }
                                     }
                                 }

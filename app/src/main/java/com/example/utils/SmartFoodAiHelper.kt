@@ -90,14 +90,15 @@ object SmartFoodAiHelper {
             }
             appendLine()
             appendLine("نکات مهم:")
-            appendLine("۱. تمام مقادیر کالری، پروتئین، کربوهیدرات، چربی، قند، نمک و چربی ترانس را بر اساس هر ۱۰۰ گرم و با اعداد انگلیسی (0-9) بنویس.")
-            appendLine("۲. اگر در صفحه امکان باز کردن مستقیم لینک نداشتی، بر اساس نام محصول و داده‌های معتبر تغذیه‌ای (مانند فیتامین / USDA) مقادیر دقیق هر ۱۰۰ گرم را پر کن.")
-            appendLine("۳. فیلد category را دقیقاً یکی از این دسته‌ها انتخاب کن:")
+            appendLine("۱. تمام مقادیر درشت‌مغذی‌ها (کالری، پروتئین، کربوهیدرات، چربی، قند، نمک و چربی ترانس) و ریزمغذی‌ها (۱۱ ماده معدنی و ۱۳ ویتامین) را بر اساس هر ۱۰۰ گرم و با اعداد انگلیسی (0-9) بنویس.")
+            appendLine("۲. دقت به واحدها الزامی است: فیلدهای دارای Mg بر حسب میلی‌گرم (mg)، فیلدهای دارای Mcg بر حسب میکروگرم (mcg) و درشت‌مغذی‌ها/قند/نمک/ترانس بر حسب گرم (g) باشند. اگر مقداری موجود یا دقیق نبود 0 بگذار.")
+            appendLine("۳. اگر در صفحه امکان باز کردن مستقیم لینک نداشتی، بر اساس نام محصول و داده‌های معتبر تغذیه‌ای (مانند فیتامین / USDA) مقادیر دقیق هر ۱۰۰ گرم را پر کن.")
+            appendLine("۴. فیلد category را دقیقاً یکی از این دسته‌ها انتخاب کن:")
             appendLine("   $categoriesList")
-            appendLine("۴. در unitLabel رایج‌ترین واحد مصرفی آن غذا را بنویس (مثل: عدد، قاشق غذاخوری، لیوان، پیمانه، کف دست، برش، بسته، یا گرم) و در unitGrams وزن یک واحد آن را به گرم بنویس (اگر فقط گرمی است unitLabel را \"گرم\" و unitGrams را 1 بگذار).")
-            appendLine("۵. اگر چند محصول یا چند نوع مختلف در لینک بود، می‌توانی به‌صورت آرایه JSON برگردانی.")
+            appendLine("۵. در unitLabel رایج‌ترین واحد مصرفی آن غذا را بنویس (مثل: عدد، قاشق غذاخوری، لیوان، پیمانه، کف دست، برش، بسته، یا گرم) و در unitGrams وزن یک واحد آن را به گرم بنویس (اگر فقط گرمی است unitLabel را \"گرم\" و unitGrams را 1 بگذار).")
+            appendLine("۶. اگر چند محصول یا چند نوع مختلف در لینک بود، می‌توانی به‌صورت آرایه JSON برگردانی.")
             appendLine()
-            appendLine("قالب دقیق خروجی JSON:")
+            appendLine("قالب دقیق خروجی JSON (تمام کلیدها را دقیقاً حفظ کن):")
             appendLine("```json")
             appendLine("{")
             appendLine("  \"name\": \"${foodName.ifBlank { "پسته تازه" }}\",")
@@ -109,6 +110,30 @@ object SmartFoodAiHelper {
             appendLine("  \"sugarPer100g\": 7.7,")
             appendLine("  \"saltPer100g\": 0.0,")
             appendLine("  \"transFatPer100g\": 0.0,")
+            appendLine("  \"calciumMgPer100g\": 105,")
+            appendLine("  \"ironMgPer100g\": 3.9,")
+            appendLine("  \"magnesiumMgPer100g\": 121,")
+            appendLine("  \"phosphorusMgPer100g\": 490,")
+            appendLine("  \"potassiumMgPer100g\": 1025,")
+            appendLine("  \"sodiumMgPer100g\": 1,")
+            appendLine("  \"zincMgPer100g\": 2.2,")
+            appendLine("  \"copperMgPer100g\": 1.3,")
+            appendLine("  \"manganeseMgPer100g\": 1.2,")
+            appendLine("  \"seleniumMcgPer100g\": 7,")
+            appendLine("  \"iodineMcgPer100g\": 0,")
+            appendLine("  \"vitaminAMcgPer100g\": 26,")
+            appendLine("  \"vitaminCMgPer100g\": 5.6,")
+            appendLine("  \"vitaminDMcgPer100g\": 0,")
+            appendLine("  \"vitaminEMgPer100g\": 2.9,")
+            appendLine("  \"vitaminKMcgPer100g\": 13.2,")
+            appendLine("  \"vitaminB1MgPer100g\": 0.87,")
+            appendLine("  \"vitaminB2MgPer100g\": 0.16,")
+            appendLine("  \"vitaminB3MgPer100g\": 1.3,")
+            appendLine("  \"vitaminB5MgPer100g\": 0.52,")
+            appendLine("  \"vitaminB6MgPer100g\": 1.7,")
+            appendLine("  \"vitaminB7McgPer100g\": 0,")
+            appendLine("  \"vitaminB9McgPer100g\": 51,")
+            appendLine("  \"vitaminB12McgPer100g\": 0,")
             appendLine("  \"unitLabel\": \"عدد\",")
             appendLine("  \"unitGrams\": 1.5")
             appendLine("}")
@@ -267,14 +292,34 @@ object SmartFoodAiHelper {
                 map[k.toString().trim().lowercase(Locale.ROOT)] = v
             }
         }
-        // Merge nested per100g / nutrition / macros object if present
-        val nested = (map["per100g"] ?: map["per_100g"] ?: map["nutrition"] ?: map["macros"]) as? Map<*, *>
-        nested?.forEach { (k, v) ->
-            if (k != null) {
-                val key = k.toString().trim().lowercase(Locale.ROOT)
-                if (!map.containsKey(key)) map[key] = v
+        // Merge nested per100g / nutrition / macros / micronutrients / minerals / vitamins objects if present
+        fun mergeNested(obj: Any?) {
+            val nested = obj as? Map<*, *> ?: return
+            nested.forEach { (k, v) ->
+                if (k != null) {
+                    val key = k.toString().trim().lowercase(Locale.ROOT)
+                    if (!map.containsKey(key)) map[key] = v
+                }
             }
         }
+        listOf("per100g", "per_100g", "nutrition", "macros", "micronutrients", "micro_nutrients", "minerals", "vitamins").forEach { key ->
+            mergeNested(map[key])
+        }
+        // Also merge nested vitamins/minerals inside per100g if present
+        (map["per100g"] as? Map<*, *>)?.let { p100 ->
+            mergeNested(p100["micronutrients"])
+            mergeNested(p100["minerals"])
+            mergeNested(p100["vitamins"])
+        }
+        // Add underscore-stripped & space-stripped normalized aliases for resilient AI output parsing
+        val compactKeys = mutableMapOf<String, Any?>()
+        map.forEach { (k, v) ->
+            val compact = k.replace("_", "").replace("-", "").replace(" ", "")
+            if (compact.isNotEmpty() && !map.containsKey(compact) && !compactKeys.containsKey(compact)) {
+                compactKeys[compact] = v
+            }
+        }
+        map.putAll(compactKeys)
 
         val name = firstString(map, listOf("name", "foodname", "food_name", "title", "label", "نام", "نام غذا", "نام محصول"))
             ?.trim()
@@ -337,30 +382,30 @@ object SmartFoodAiHelper {
             transFatPer100g = round2(transFat.coerceIn(0.0, 100.0)),
             customUnitLabel = unitLabel,
             customUnitGrams = if (unitLabel.isNotBlank() && unitGrams > 0.0) round1(unitGrams.coerceAtMost(5000.0)) else 0.0,
-            calciumMgPer100g = round2(micro("calciummgper100g", "calciummg", "calcium")),
-            ironMgPer100g = round2(micro("ironmgper100g", "ironmg", "iron")),
-            magnesiumMgPer100g = round2(micro("magnesiummgper100g", "magnesiummg", "magnesium")),
-            phosphorusMgPer100g = round2(micro("phosphorusmgper100g", "phosphorusmg", "phosphorus")),
-            potassiumMgPer100g = round2(micro("potassiummgper100g", "potassiummg", "potassium")),
-            sodiumMgPer100g = round2(micro("sodiummgper100g", "sodiummg", "sodium")),
-            zincMgPer100g = round2(micro("zincmgper100g", "zincmg", "zinc")),
-            copperMgPer100g = round3(micro("coppermgper100g", "coppermg", "copper")),
-            manganeseMgPer100g = round3(micro("manganesemgper100g", "manganesemg", "manganese")),
-            seleniumMcgPer100g = round2(micro("seleniummcgper100g", "seleniummcg", "selenium")),
-            iodineMcgPer100g = round2(micro("iodinemcgper100g", "iodinemcg", "iodine")),
-            vitaminAMcgPer100g = round2(micro("vitaminamcgper100g", "vitaminamcg", "vitamina")),
-            vitaminCMgPer100g = round2(micro("vitamincmgper100g", "vitamincmg", "vitaminc")),
-            vitaminDMcgPer100g = round2(micro("vitamindmcgper100g", "vitamindmcg", "vitamind")),
-            vitaminEMgPer100g = round2(micro("vitaminemgper100g", "vitaminemg", "vitamine")),
-            vitaminKMcgPer100g = round2(micro("vitaminkmcgper100g", "vitaminkmcg", "vitamink")),
-            vitaminB1MgPer100g = round3(micro("vitaminb1mgper100g", "vitaminb1mg", "vitaminb1")),
-            vitaminB2MgPer100g = round3(micro("vitaminb2mgper100g", "vitaminb2mg", "vitaminb2")),
-            vitaminB3MgPer100g = round3(micro("vitaminb3mgper100g", "vitaminb3mg", "vitaminb3")),
-            vitaminB5MgPer100g = round3(micro("vitaminb5mgper100g", "vitaminb5mg", "vitaminb5")),
-            vitaminB6MgPer100g = round3(micro("vitaminb6mgper100g", "vitaminb6mg", "vitaminb6")),
-            vitaminB7McgPer100g = round2(micro("vitaminb7mcgper100g", "vitaminb7mcg", "vitaminb7")),
-            vitaminB9McgPer100g = round2(micro("vitaminb9mcgper100g", "vitaminb9mcg", "vitaminb9")),
-            vitaminB12McgPer100g = round2(micro("vitaminb12mcgper100g", "vitaminb12mcg", "vitaminb12"))
+            calciumMgPer100g = round2(micro("calciummgper100g", "calciummg", "calcium", "کلسیم")),
+            ironMgPer100g = round2(micro("ironmgper100g", "ironmg", "iron", "آهن")),
+            magnesiumMgPer100g = round2(micro("magnesiummgper100g", "magnesiummg", "magnesium", "منیزیم")),
+            phosphorusMgPer100g = round2(micro("phosphorusmgper100g", "phosphorusmg", "phosphorus", "فسفر")),
+            potassiumMgPer100g = round2(micro("potassiummgper100g", "potassiummg", "potassium", "پتاسیم")),
+            sodiumMgPer100g = round2(micro("sodiummgper100g", "sodiummg", "sodium", "سدیم")),
+            zincMgPer100g = round2(micro("zincmgper100g", "zincmg", "zinc", "روی", "زینک")),
+            copperMgPer100g = round3(micro("coppermgper100g", "coppermg", "copper", "مس")),
+            manganeseMgPer100g = round3(micro("manganesemgper100g", "manganesemg", "manganese", "منگنز")),
+            seleniumMcgPer100g = round2(micro("seleniummcgper100g", "seleniummcg", "selenium", "سلنیوم")),
+            iodineMcgPer100g = round2(micro("iodinemcgper100g", "iodinemcg", "iodine", "ید")),
+            vitaminAMcgPer100g = round2(micro("vitaminamcgper100g", "vitaminamcg", "vitamina", "vita", "ویتامینa", "ویتامینآ")),
+            vitaminCMgPer100g = round2(micro("vitamincmgper100g", "vitamincmg", "vitaminc", "vitc", "ویتامینc", "ویتامینث")),
+            vitaminDMcgPer100g = round2(micro("vitamindmcgper100g", "vitamindmcg", "vitamind", "vitd", "ویتامینd", "ویتامیندی")),
+            vitaminEMgPer100g = round2(micro("vitaminemgper100g", "vitaminemg", "vitamine", "vite", "ویتامینe", "ویتامینای")),
+            vitaminKMcgPer100g = round2(micro("vitaminkmcgper100g", "vitaminkmcg", "vitamink", "vitk", "ویتامینk")),
+            vitaminB1MgPer100g = round3(micro("vitaminb1mgper100g", "vitaminb1mg", "vitaminb1", "thiamin", "thiamine", "b1", "تیامین", "ویتامینb1")),
+            vitaminB2MgPer100g = round3(micro("vitaminb2mgper100g", "vitaminb2mg", "vitaminb2", "riboflavin", "b2", "ریبوفلاوین", "ویتامینb2")),
+            vitaminB3MgPer100g = round3(micro("vitaminb3mgper100g", "vitaminb3mg", "vitaminb3", "niacin", "b3", "نیاسین", "ویتامینb3")),
+            vitaminB5MgPer100g = round3(micro("vitaminb5mgper100g", "vitaminb5mg", "vitaminb5", "pantothenic", "pantothenicacid", "b5", "پانتوتنیک", "ویتامینb5")),
+            vitaminB6MgPer100g = round3(micro("vitaminb6mgper100g", "vitaminb6mg", "vitaminb6", "pyridoxine", "b6", "ویتامینb6")),
+            vitaminB7McgPer100g = round2(micro("vitaminb7mcgper100g", "vitaminb7mcg", "vitaminb7", "biotin", "b7", "بیوتین", "ویتامینb7")),
+            vitaminB9McgPer100g = round2(micro("vitaminb9mcgper100g", "vitaminb9mcg", "vitaminb9", "folatemcgper100g", "folatemcg", "folate", "folicacid", "b9", "فولات", "ویتامینb9")),
+            vitaminB12McgPer100g = round2(micro("vitaminb12mcgper100g", "vitaminb12mcg", "vitaminb12", "b12", "cobalamin", "ویتامینb12"))
         )
     }
 
